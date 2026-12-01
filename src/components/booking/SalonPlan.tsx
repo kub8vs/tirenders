@@ -1,6 +1,6 @@
 "use client";
 
-import { SIMULATORS, type SimDef } from "@/config/site";
+import { SIMULATORS, zl, type SimDef } from "@/config/site";
 
 type Props = {
   free: string[] | null; // null = nie wybrano godziny
@@ -38,7 +38,7 @@ export default function SalonPlan({ free, selected, onSelect, price, lang }: Pro
           const soon = s.status !== "ACTIVE";
           const isFree = !soon && (free === null || free.includes(s.id));
           const isSel = selected.includes(s.id);
-          const body = s.priceGroup === "STANDARD";
+          const body = s.priceGroup === "STANDARD" || s.priceGroup === "PREMIUM";
           const p = price(s);
           return (
             <g
@@ -76,7 +76,7 @@ export default function SalonPlan({ free, selected, onSelect, price, lang }: Pro
                   {s.name}
                 </text>
                 <text y="19.6" textAnchor="middle" className="sub">
-                  {soon ? (lang === "pl" ? "wkrótce" : "soon") : isFree ? (p ? `${p} zł` : "") : lang === "pl" ? "zajęte" : "taken"}
+                  {soon ? (lang === "pl" ? "wkrótce" : "soon") : isFree ? (p ? `${zl(p)} zł` : "") : lang === "pl" ? "zajęte" : "taken"}
                 </text>
               </g>
             </g>

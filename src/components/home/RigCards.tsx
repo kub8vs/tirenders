@@ -29,7 +29,7 @@ export default function RigCards({ lang, soon, from }: { lang: "pl" | "en"; soon
             {s.status !== "ACTIVE" ? (
               <span className="rig-tag soon">{soon}</span>
             ) : (
-              <span className="rig-tag">{s.dof ? `${s.dof}DOF` : s.priceGroup === "GT3" ? "GT3" : lang === "pl" ? "Karoseria" : "Car body"}</span>
+              <span className="rig-tag">{s.dof ? `${s.dof}DOF` : s.priceGroup === "GT3" ? "F1" : lang === "pl" ? "Karoseria" : "Car body"}</span>
             )}
           </span>
           <span className="rig-body">
@@ -37,7 +37,7 @@ export default function RigCards({ lang, soon, from }: { lang: "pl" | "en"; soon
             <span>{s.body[lang]}</span>
           </span>
           <span className="rig-foot">
-            <span>15–90 min</span>
+            <span>15–120 min</span>
             <span>
               {from} <b>{PRICES[s.priceGroup][15]} zł</b>
             </span>

@@ -12,7 +12,7 @@ const splitName = (n = "") => { const [f = "", ...r] = n.trim().split(/\s+/); re
 const T = {
   pl: {
     step1: "Ile jedziesz?",
-    longer: "Dłużej niż 90 min albo cały salon na wyłączność? Zadzwoń:",
+    longer: "Dłużej niż 120 min albo cały salon na wyłączność? Zadzwoń:",
     step2: "Kiedy?",
     pickHour: "Godzina",
     closed: "zamknięte",
@@ -66,7 +66,7 @@ const T = {
   },
   en: {
     step1: "How long are you driving?",
-    longer: "Longer than 90 min or the whole venue to yourself? Call us:",
+    longer: "Longer than 120 min or the whole venue to yourself? Call us:",
     step2: "When?",
     pickHour: "Time",
     closed: "closed",

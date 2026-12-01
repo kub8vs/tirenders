@@ -11,7 +11,7 @@ import { zoned } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
-const TYPE: Record<string, string> = { STANDARD: "Karoseria auta", GT3: "Kokpit wyścigowy GT3", MOTION5: "Platforma ruchu 5DOF", MOTION6: "Platforma ruchu 6DOF" };
+const TYPE: Record<string, string> = { STANDARD: "Karoseria auta", PREMIUM: "Karoseria auta", GT3: "Kokpit Formuły 1", MOTION5: "Platforma ruchu 5DOF", MOTION6: "Platforma ruchu 6DOF" };
 const STATUS: Record<string, string> = { ACTIVE: "Działa", COMING_SOON: "W budowie", OUT_OF_SERVICE: "Serwis" };
 
 export default async function Page({ searchParams }: { searchParams: { p?: string } }) {

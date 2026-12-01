@@ -43,7 +43,7 @@ const pl = {
     howEyebrow: "Jak to działa",
     howTitle: "Od kliknięcia do startu: *2 minuty.*",
     steps: [
-      ["Wybierz czas", "Od 15 do 90 minut. Dłużej? Zadzwoń."],
+      ["Wybierz czas", "Od 15 do 120 minut. Dłużej? Zadzwoń."],
       ["Wskaż stanowisko", "Na planie salonu widzisz, co jest wolne."],
       ["Zapłać BLIK-iem", "Albo kartą, Apple Pay, Google Pay. Slot trzymamy 10 minut."],
       ["Wjedź na tor", "Kod rezerwacji dostajesz mailem i SMS-em. O starcie przypomnimy."],
@@ -66,7 +66,7 @@ const pl = {
     contact: "Kontakt",
     addressSoon: "Adres ogłosimy przed otwarciem",
     phoneSoon: "Numer telefonu wkrótce",
-    longer: "Sesje powyżej 90 min i wyłączność całego salonu ustalasz telefonicznie.",
+    longer: "Sesje powyżej 120 min i wyłączność całego salonu ustalasz telefonicznie.",
     madeFor: "Tirenders × 2Real Simracing",
   },
 };
@@ -116,7 +116,7 @@ const en: Dict = {
     howEyebrow: "How it works",
     howTitle: "From click to lights out: *2 minutes.*",
     steps: [
-      ["Pick a duration", "15 to 90 minutes. Longer? Call us."],
+      ["Pick a duration", "15 to 120 minutes. Longer? Call us."],
       ["Choose a rig", "The venue map shows what's free."],
       ["Pay with BLIK", "Or card, Apple Pay, Google Pay. We hold the slot for 10 minutes."],
       ["Hit the track", "Your booking code comes by email and SMS. We'll remind you."],
@@ -139,7 +139,7 @@ const en: Dict = {
     contact: "Contact",
     addressSoon: "Address announced before opening",
     phoneSoon: "Phone number coming soon",
-    longer: "Sessions over 90 min and full-venue hire are arranged by phone.",
+    longer: "Sessions over 120 min and full-venue hire are arranged by phone.",
     madeFor: "Tirenders × 2Real Simracing",
   },
 };
