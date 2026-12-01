@@ -2,7 +2,7 @@
 
 const pl = {
   meta: {
-    title: "Tirenders × 2Real Simracing · Warszawa",
+    title: "2Real Simracing · Symulatory jazdy w Warszawie",
     description: "Pierwszy w Polsce salon sim racingu w prawdziwych karoseriach aut. 7 stanowisk, platformy ruchu 5DOF i 6DOF. Warszawa, od 11.12.",
   },
   nav: { offer: "Oferta", pricing: "Cennik", booking: "Rezerwacja", shop: "Sklep", about: "O nas", faq: "FAQ" },
@@ -75,7 +75,7 @@ type Dict = typeof pl;
 
 const en: Dict = {
   meta: {
-    title: "Tirenders × 2Real Simracing · Warsaw",
+    title: "2Real Simracing · Racing simulators in Warsaw",
     description: "Poland's first sim racing venue built inside real car bodies. 7 rigs, 5DOF and 6DOF motion platforms. Warsaw, from 11 Dec.",
   },
   nav: { offer: "Offer", pricing: "Pricing", booking: "Book", shop: "Shop", about: "About", faq: "FAQ" },

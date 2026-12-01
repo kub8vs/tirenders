@@ -16,11 +16,11 @@ const race = Racing_Sans_One({ subsets: ["latin", "latin-ext"], weight: "400", v
 export function generateMetadata(): Metadata {
   const d = getDict();
   return {
-    title: { default: d.meta.title, template: `%s · Tirenders` },
+    title: { default: d.meta.title, template: `%s · 2Real Simracing` },
     description: d.meta.description,
     metadataBase: new URL(siteUrl()),
     openGraph: { title: d.meta.title, description: d.meta.description, images: ["/img/foto/og.jpg"], type: "website" },
-    icons: { icon: "/icon.svg" },
+    icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/icon.png", type: "image/png" }], apple: "/apple-touch-icon.png" },
   };
 }
 
