@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import ProfileForm from "@/components/account/ProfileForm";
 import SignOut from "@/components/account/SignOut";
+import AccountExtras from "@/components/account/AccountExtras";
 import { simById } from "@/config/site";
 import { currentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -94,6 +95,7 @@ export default async function Page() {
             </Link>
           )}
           <SignOut label={tr(l, { pl: "Wyloguj się", en: "Sign out" })} />
+          <AccountExtras lang={l} staff={staff} />
         </aside>
       </div>
       <style>{`

@@ -12,7 +12,7 @@ export default async function Page() {
       <h1>Zespół</h1>
       <p className="muted" style={{ marginBottom: 20, maxWidth: "72ch" }}>
         Właściciel widzi wszystko. Recepcja widzi tylko dzisiejszych gości, kalendarz, rezerwacje telefoniczne i sprzedaż, bez przychodów. Księgowość widzi tylko raporty Excel.
-        Po dodaniu osoba dostaje maila z linkiem do ustawienia hasła i loguje się na tirenders.pl/panel.
+        Po dodaniu osoba dostaje maila z linkiem do ustawienia hasła i loguje się na 2realsimracing.com/panel.
       </p>
       <TeamAdmin me={me.email} team={team.map((u) => ({ email: u.email, name: u.name, role: u.role, hasPassword: !!u.passwordHash }))} />
     </>

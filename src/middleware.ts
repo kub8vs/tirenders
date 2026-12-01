@@ -1,34 +1,58 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-// Strona „Wkrótce” przed otwarciem: gdy COMING_SOON=1, na tirenders.pl obcy widzą tylko licznik.
-// Pełna strona do pokazywania działa w tym czasie pod 2realsimracing.vercel.app (bez indeksowania w Google).
-// Na tirenders.pl licznik widzi każdy, także właściciel (stary dostęp przez ciasteczko „podglad” jest wyłączony).
-const GATED = (host: string) => host === "tirenders.pl" || host.endsWith(".tirenders.pl");
+// Domeny:
+// - 2realsimracing.com (+ www): główna domena. Gdy COMING_SOON=1, pokazuje tylko licznik do otwarcia.
+// - *.vercel.app (tirenders-symulatory.vercel.app): cała strona z panelem, prywatna. Wejście tylko
+//   przez link ?dostep=DOSTEP_KEY, który zapisuje ciasteczko na 90 dni. Bez niego: „nie znaleziono”.
+// - tirenders.pl: wycofana, zawsze „nie znaleziono”.
+const MAIN = (h: string) => h === "2realsimracing.com" || h.endsWith(".2realsimracing.com");
+const DEAD = (h: string) => h === "tirenders.pl" || h.endsWith(".tirenders.pl");
+const PRIVATE = (h: string) => h.endsWith(".vercel.app");
+const COOKIE = "dostep";
+const hidden = { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" };
+
+function notFound(req: NextRequest) {
+  if (req.nextUrl.pathname.startsWith("/api/")) return NextResponse.json({ error: "not_found" }, { status: 404, headers: hidden });
+  return new NextResponse(NOT_FOUND, { status: 404, headers: { ...hidden, "Content-Type": "text/html; charset=utf-8" } });
+}
 
 export function middleware(req: NextRequest) {
-  const key = process.env.PREVIEW_KEY;
-  if (process.env.COMING_SOON !== "1" || !key) return NextResponse.next();
-  if (!GATED(req.nextUrl.hostname)) {
+  const host = (req.headers.get("host") || req.nextUrl.hostname).split(":")[0].toLowerCase();
+  if (DEAD(host)) return notFound(req);
+
+  if (PRIVATE(host)) {
+    const key = process.env.DOSTEP_KEY;
+    if (!key) return notFound(req);
+    const url = req.nextUrl;
+    if (url.searchParams.get(COOKIE) === key) {
+      url.searchParams.delete(COOKIE);
+      const res = NextResponse.redirect(url);
+      res.cookies.set(COOKIE, key, { httpOnly: true, secure: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 90, path: "/" });
+      res.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return res;
+    }
+    if (req.cookies.get(COOKIE)?.value !== key) return notFound(req);
     const res = NextResponse.next();
     res.headers.set("X-Robots-Tag", "noindex, nofollow");
     return res;
   }
 
-  const url = req.nextUrl;
-  const headers = { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" };
-  if (url.pathname.startsWith("/api/")) return NextResponse.json({ error: "wkrotce" }, { status: 403, headers });
-  const res = new NextResponse(PAGE, { status: 200, headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
-  if (req.cookies.get("podglad")) res.cookies.delete("podglad");
-  return res;
+  if (MAIN(host) && process.env.COMING_SOON === "1") {
+    if (req.nextUrl.pathname.startsWith("/api/")) return NextResponse.json({ error: "wkrotce" }, { status: 403, headers: hidden });
+    return new NextResponse(PAGE, { status: 200, headers: { "Cache-Control": "no-store", "Content-Type": "text/html; charset=utf-8" } });
+  }
+  return NextResponse.next();
 }
+
+const NOT_FOUND = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>404</title><style>html,body{height:100%;margin:0;background:#000;color:#777;font:15px/1.4 Helvetica,Arial,sans-serif;display:grid;place-items:center}</style></head><body>404 · Nie znaleziono</body></html>`;
 
 export const config = {
   // Pliki strony, zadania automatyczne, powiadomienia Tpay i health działają zawsze.
-  matcher: ["/((?!_next/|_vercel/|img/|video/|icon\\.svg|favicon\\.ico|api/cron/|api/tpay/notify|api/health).*)"],
+  matcher: ["/((?!_next/|_vercel/|img/|video/|dokumenty/|icon\\.svg|icon\\.png|apple-touch-icon\\.png|favicon\\.ico|api/cron/|api/tpay/notify|api/health).*)"],
 };
 
 const PAGE = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#000"><title>2Real Simracing · Otwarcie 11.12</title><link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#000"><title>2Real Simracing · Symulatory jazdy w Warszawie</title><meta name="description" content="Symulatory wyścigowe w prawdziwych karoseriach aut. Warszawa, ul. Postępu 11. Otwarcie 11 grudnia."><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/icon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
 *{box-sizing:border-box;margin:0}html,body{height:100%;background:#000;color:#f4f4f2;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
 body{background:radial-gradient(ellipse 80% 55% at 50% 100%,rgba(255,42,42,.16),transparent 70%),#000}

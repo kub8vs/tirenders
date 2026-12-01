@@ -27,7 +27,7 @@ export function bookableDates() {
   const out: { date: string; open: boolean }[] = [];
   for (let i = 0; i <= BOOKING.maxDaysAhead; i++) {
     const date = addDays(today, i);
-    out.push({ date, open: !!HOURS[dowOf(date)] });
+    out.push({ date, open: !!HOURS[dowOf(date)] && date >= BOOKING.firstDay });
   }
   return out;
 }

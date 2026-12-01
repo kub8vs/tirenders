@@ -44,7 +44,7 @@ export function confirmationEmail(b: Booking) {
     body: `Cześć ${b.name.split(" ")[0]}, Twoje stanowisko czeka.${rows(b, l)}
 <p style="text-align:center;margin:24px 0"><span style="display:inline-block;background:#fff;color:#000;padding:14px 26px;border-radius:14px;font-size:30px;font-weight:700;letter-spacing:.18em">${b.code}</span></p>
 <p style="margin:0 0 16px">Na recepcji podaj ten kod albo swoje imię i nazwisko. Prosimy o przybycie do salonu <b style="color:#fff">${BOOKING.arriveEarlyMin} minut przed godziną rezerwacji</b>: ustawimy fotel, pedały i powiemy, gdzie hamować.</p>
-<p style="margin:0 0 22px">Odwołanie bez kosztów do ${BOOKING.freeCancelHours} h przed startem. Później możesz już tylko przełożyć termin (do ${BOOKING.rescheduleHours} h przed).</p>
+<p style="margin:0 0 22px">Odwołanie z pełnym zwrotem co najmniej ${BOOKING.freeCancelHours} h przed startem. Później możesz już tylko przełożyć termin (aż do startu). Regulamin w załączniku.</p>
 ${btn(manageUrl(b.code), "Zarządzaj rezerwacją")}`,
   };
   const en = {
@@ -53,7 +53,7 @@ ${btn(manageUrl(b.code), "Zarządzaj rezerwacją")}`,
     body: `Hi ${b.name.split(" ")[0]}, your rig is waiting.${rows(b, l)}
 <p style="text-align:center;margin:24px 0"><span style="display:inline-block;background:#fff;color:#000;padding:14px 26px;border-radius:14px;font-size:30px;font-weight:700;letter-spacing:.18em">${b.code}</span></p>
 <p style="margin:0 0 16px">At the front desk give us this code or your full name. Please arrive at the venue <b style="color:#fff">${BOOKING.arriveEarlyMin} minutes before your booking time</b> so we can set your seat and pedals and tell you where to brake.</p>
-<p style="margin:0 0 22px">Free cancellation up to ${BOOKING.freeCancelHours} h before the start. After that you can only reschedule (up to ${BOOKING.rescheduleHours} h before).</p>
+<p style="margin:0 0 22px">Full refund if cancelled at least ${BOOKING.freeCancelHours} h before the start. After that you can only reschedule (until the start). Terms attached.</p>
 ${btn(manageUrl(b.code), "Manage booking")}`,
   };
   const t = l === "pl" ? pl : en;

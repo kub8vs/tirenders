@@ -6,9 +6,10 @@ export const SITE = {
   salon: "2Real Simracing",
   city: "Warszawa",
   openingDate: "2026-12-11", // TODO: potwierdzić godzinę otwarcia
-  address: null as string | null, // TODO: adres salonu („nie wiadomo jeszcze”)
-  phone: null as string | null, // TODO: numer do rezerwacji > 90 min i wyłączności salonu
-  email: "rezerwacje@tirenders.pl", // TODO: adres po zakupie domeny
+  address: "ul. Postępu 11, 02-676 Warszawa" as string | null,
+  phone: "+48 733 675 464" as string | null,
+  email: "2realsimracing@gmail.com",
+  company: "SDRC sp. z o.o., ul. Błońska 8, 05-820 Piastów, NIP 5342707515",
   instagram: {
     tirenders: "https://www.instagram.com/tirenders_/",
     salon: "https://www.instagram.com/2realsimracing/",
@@ -19,15 +20,15 @@ export const SITE = {
   vatRate: 23,
 };
 
-// Godziny otwarcia: 0 = niedziela … 6 = sobota. TODO: Tirenders podaje „nie wiem” – to przykład.
+// Godziny otwarcia wg regulaminu (§ 7, 1.12.2026): 0 = niedziela … 6 = sobota.
 export const HOURS: Record<number, { open: string; close: string } | null> = {
-  0: { open: "12:00", close: "22:00" },
-  1: { open: "14:00", close: "22:00" },
-  2: { open: "14:00", close: "22:00" },
-  3: { open: "14:00", close: "22:00" },
-  4: { open: "14:00", close: "22:00" },
-  5: { open: "12:00", close: "24:00" },
-  6: { open: "10:00", close: "24:00" },
+  0: { open: "11:00", close: "22:00" },
+  1: { open: "15:00", close: "22:00" },
+  2: { open: "15:00", close: "22:00" },
+  3: { open: "15:00", close: "22:00" },
+  4: { open: "15:00", close: "22:00" },
+  5: { open: "14:00", close: "23:00" },
+  6: { open: "11:00", close: "23:00" },
 };
 
 export const BOOKING = {
@@ -35,11 +36,12 @@ export const BOOKING = {
   slotStepMin: 15, // sesje startują co 15 min
   bufferMin: 15, // przerwa po każdej sesji (ankieta: 15–20 min)
   minLeadMin: 60, // najpóźniej godzinę przed
-  maxDaysAhead: 14, // maks. 2 tygodnie do przodu
+  maxDaysAhead: 14, // maks. 2 tygodnie do przodu (regulamin § 5 ust. 2)
+  firstDay: "2026-12-11", // online nie da się zarezerwować wcześniej (otwarcie publiczne); obsługa w panelu może
   holdMin: 10, // tyle czasu slot czeka na płatność
   payLinkHours: 24, // rezerwacja przez telefon: tyle czasu klient ma na zapłatę linkiem z SMS-a (maks. 24 h)
-  freeCancelHours: 12, // > 12 h przed: odwołanie i zwrot 100%
-  rescheduleHours: 2, // 12–2 h przed: tylko zmiana terminu; < 2 h: nic
+  freeCancelHours: 3, // regulamin § 8: co najmniej 3 h przed: odwołanie i zwrot 100%
+  rescheduleHours: 0, // później: zmiana terminu aż do startu sesji (bez limitu zmian)
   arriveEarlyMin: 15, // prosimy być w salonie 15 min przed startem
 };
 
