@@ -9,40 +9,78 @@ export const appUrl = siteUrl;
 type L = "pl" | "en";
 const lang = (b: { locale: string }): L => (b.locale === "en" ? "en" : "pl");
 
-function shell(title: string, body: string) {
-  return `<!doctype html><html><body style="margin:0;background:#050505;color:#eaeaea;font-family:Helvetica,Arial,sans-serif">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#050505"><tr><td align="center" style="padding:32px 16px">
-<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%">
-<tr><td style="padding-bottom:28px;font-weight:700;letter-spacing:.32em;font-size:13px;color:#fff">TIRENDERS <span style="color:#777;letter-spacing:.2em">× ${SITE.salon.toUpperCase()}</span></td></tr>
-<tr><td style="font-size:30px;line-height:1.1;color:#fff;font-weight:600;padding-bottom:18px">${title}</td></tr>
-<tr><td style="font-size:15px;line-height:1.6;color:#bdbdbd">${body}</td></tr>
-<tr><td style="padding-top:36px;font-size:12px;color:#666;line-height:1.6">${SITE.salon} · ${SITE.city}${SITE.address ? " · " + SITE.address : ""}<br>${SITE.email}</td></tr>
-</table></td></tr></table></body></html>`;
+// Wygląd maili: czarne tło jak na stronie, logo 2Real, czerwona linia startowa, białe CTA z czarną strzałką.
+// Obrazki zawsze z 2realsimracing.com (folder /img jest poza licznikiem i bramką, więc działa też przed otwarciem).
+const ASSET = "https://2realsimracing.com/img/mail";
+const RED = "#ff2a2a";
+const FONT = "'Helvetica Neue',Helvetica,Arial,sans-serif";
+
+type ShellOpts = { hero?: boolean; kicker?: string; preheader?: string };
+
+function shell(title: string, body: string, o: ShellOpts = {}) {
+  const lights = Array.from({ length: 5 }, () => `<td style="padding:0 3px"><div style="width:10px;height:10px;border-radius:50%;background:${RED};box-shadow:0 0 8px ${RED}"></div></td>`).join("");
+  const links = [
+    ["Rezerwacja", `${appUrl()}/rezerwacja`],
+    ["Cennik", `${appUrl()}/cennik`],
+    ["Regulamin", `${appUrl()}/regulamin`],
+  ].map(([t, h]) => `<a href="${h}" style="color:#8c8c8c;text-decoration:none">${t}</a>`).join(`<span style="color:#333"> &nbsp;·&nbsp; </span>`);
+  return `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${title}</title></head>
+<body style="margin:0;padding:0;background:#000;color:#f4f4f2;font-family:${FONT};-webkit-font-smoothing:antialiased">
+${o.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${o.preheader}</div>` : ""}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000" bgcolor="#000000"><tr><td align="center" style="padding:28px 12px 40px">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#070707;border:1px solid #1a1a1a;border-radius:18px;overflow:hidden" bgcolor="#070707">
+<tr><td style="height:3px;line-height:3px;font-size:0;background:${RED};background-image:linear-gradient(90deg,${RED},#ff8a00)">&nbsp;</td></tr>
+<tr><td align="center" style="padding:34px 32px 26px"><a href="${appUrl()}" style="text-decoration:none"><img src="${ASSET}/2real-logo.png" width="190" height="64" alt="2Real Simracing by Tirenders" style="display:block;border:0;width:190px;height:auto;color:#fff;font-size:20px;font-weight:700"></a></td></tr>
+${o.hero ? `<tr><td style="padding:0"><img src="${ASSET}/hero.jpg" width="560" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>` : ""}
+<tr><td style="padding:${o.hero ? "34px" : "6px"} 36px 0">
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:18px"><tr>${lights}${o.kicker ? `<td style="padding-left:12px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#8c8c8c">${o.kicker}</td>` : ""}</tr></table>
+<div style="font-size:32px;line-height:1.08;font-weight:800;font-style:italic;letter-spacing:-.01em;color:#fff;text-transform:uppercase;margin:0 0 18px">${title}</div>
+<div style="font-size:15px;line-height:1.65;color:#bdbdbd">${body}</div>
+</td></tr>
+<tr><td style="padding:36px 36px 0"><div style="height:1px;background:#1d1d1d;line-height:1px;font-size:0">&nbsp;</div></td></tr>
+<tr><td style="padding:22px 36px 30px;font-size:12px;line-height:1.7;color:#5a5a5a">
+<b style="color:#bdbdbd">${SITE.salon}</b> · ${SITE.address && SITE.address.includes(SITE.city) ? SITE.address : [SITE.address, SITE.city].filter(Boolean).join(", ")}<br>
+${SITE.phone ? `<a href="tel:${SITE.phone.replace(/\s/g, "")}" style="color:#8c8c8c;text-decoration:none">${SITE.phone}</a> · ` : ""}<a href="mailto:${SITE.email}" style="color:#8c8c8c;text-decoration:none">${SITE.email}</a><br>
+<div style="padding-top:10px">${links}</div>
+</td></tr>
+</table>
+<div style="padding-top:18px;font-size:11px;color:#3a3a3a;font-family:${FONT}">Prawdziwe auto. Prawdziwy ruch. Ty prowadzisz.</div>
+</td></tr></table></body></html>`;
 }
 
-function rows(b: Booking, l: L) {
+function rows(b: Booking, l: L, withCode = true) {
   const sim = simById(b.simulatorId);
-  const r = (k: string, v: string) =>
-    `<tr><td style="padding:10px 0;border-bottom:1px solid #1d1d1d;color:#777;font-size:13px">${k}</td><td style="padding:10px 0;border-bottom:1px solid #1d1d1d;color:#fff;text-align:right">${v}</td></tr>`;
-  return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0">${[
-    r(l === "pl" ? "Kiedy" : "When", fmtLong(b.start, l)),
-    r(l === "pl" ? "Stanowisko" : "Rig", sim?.name ?? b.simulatorId),
-    r(l === "pl" ? "Czas" : "Duration", `${b.durationMin} min`),
-    r(l === "pl" ? "Zapłacono" : "Paid", pln(b.priceGross, l)),
-    r(l === "pl" ? "Kod" : "Code", `<b style="letter-spacing:.2em">${b.code}</b>`),
-  ].join("")}</table>`;
+  const list: [string, string][] = [
+    [l === "pl" ? "Kiedy" : "When", fmtLong(b.start, l)],
+    [l === "pl" ? "Stanowisko" : "Rig", sim?.name ?? b.simulatorId],
+    [l === "pl" ? "Czas" : "Duration", `${b.durationMin} min`],
+    [l === "pl" ? "Zapłacono" : "Paid", pln(b.priceGross, l)],
+    [l === "pl" ? "Kod" : "Code", `<span style="letter-spacing:.2em;color:${RED}">${b.code}</span>`],
+  ].slice(0, withCode ? 5 : 4) as [string, string][];
+  const r = ([k, v]: [string, string], i: number) => {
+    const line = i < list.length - 1 ? "border-bottom:1px solid #1d1d1d;" : "";
+    return `<tr><td style="padding:12px 16px;${line}color:#8c8c8c;font-size:13px">${k}</td><td style="padding:12px 16px;${line}color:#fff;text-align:right;font-size:14px;font-weight:600">${v}</td></tr>`;
+  };
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;background:#0d0d0d;border:1px solid #1d1d1d;border-radius:14px;border-collapse:separate">${list.map(r).join("")}</table>`;
 }
+
+/** Kod rezerwacji jak bilet: duży, kursywa, czerwona kreska z boku. */
+const ticket = (code: string, label: string) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0"><tr><td align="center" style="background:#fff;border-radius:14px;border-left:6px solid ${RED};padding:16px 20px">
+<div style="font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:#777;padding-bottom:4px">${label}</div>
+<div style="font-size:34px;line-height:1;font-weight:800;font-style:italic;letter-spacing:.16em;color:#000">${code}</div></td></tr></table>`;
 
 const btn = (href: string, label: string) =>
-  `<a href="${href}" style="display:inline-block;background:#fff;color:#000;text-decoration:none;padding:14px 26px;border-radius:999px;font-size:14px;font-weight:600">${label}</a>`;
+  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0"><tr><td style="background:#fff;border-radius:999px">
+<a href="${href}" style="display:inline-block;padding:15px 12px 15px 26px;color:#000;text-decoration:none;font-size:15px;font-weight:600;font-family:${FONT}">${label}&nbsp;&nbsp;<span style="display:inline-block;width:30px;height:30px;line-height:30px;border-radius:50%;background:#000;color:#fff;text-align:center;font-size:15px;vertical-align:middle">&rarr;</span></a></td></tr></table>`;
 
 export function confirmationEmail(b: Booking) {
   const l = lang(b);
   const pl = {
     subject: `Pole position zajęte · ${fmtDate(b.start, l, { day: "numeric", month: "long" })}, ${fmtTime(b.start)}`,
     title: "Pole position zajęte.",
-    body: `Cześć ${b.name.split(" ")[0]}, Twoje stanowisko czeka.${rows(b, l)}
-<p style="text-align:center;margin:24px 0"><span style="display:inline-block;background:#fff;color:#000;padding:14px 26px;border-radius:14px;font-size:30px;font-weight:700;letter-spacing:.18em">${b.code}</span></p>
+    body: `Cześć ${b.name.split(" ")[0]}, Twoje stanowisko czeka.${rows(b, l, false)}
+${ticket(b.code, l === "pl" ? "Twój kod na recepcji" : "Your code at the desk")}
 <p style="margin:0 0 16px">Na recepcji podaj ten kod albo swoje imię i nazwisko. Prosimy o przybycie do salonu <b style="color:#fff">${BOOKING.arriveEarlyMin} minut przed godziną rezerwacji</b>: ustawimy fotel, pedały i powiemy, gdzie hamować.</p>
 <p style="margin:0 0 22px">Odwołanie z pełnym zwrotem co najmniej ${BOOKING.freeCancelHours} h przed startem. Później możesz już tylko przełożyć termin (aż do startu). Regulamin w załączniku.</p>
 ${btn(manageUrl(b.code), "Zarządzaj rezerwacją")}`,
@@ -50,14 +88,14 @@ ${btn(manageUrl(b.code), "Zarządzaj rezerwacją")}`,
   const en = {
     subject: `Pole position secured · ${fmtDate(b.start, l, { day: "numeric", month: "long" })}, ${fmtTime(b.start)}`,
     title: "Pole position secured.",
-    body: `Hi ${b.name.split(" ")[0]}, your rig is waiting.${rows(b, l)}
-<p style="text-align:center;margin:24px 0"><span style="display:inline-block;background:#fff;color:#000;padding:14px 26px;border-radius:14px;font-size:30px;font-weight:700;letter-spacing:.18em">${b.code}</span></p>
+    body: `Hi ${b.name.split(" ")[0]}, your rig is waiting.${rows(b, l, false)}
+${ticket(b.code, l === "pl" ? "Twój kod na recepcji" : "Your code at the desk")}
 <p style="margin:0 0 16px">At the front desk give us this code or your full name. Please arrive at the venue <b style="color:#fff">${BOOKING.arriveEarlyMin} minutes before your booking time</b> so we can set your seat and pedals and tell you where to brake.</p>
 <p style="margin:0 0 22px">Full refund if cancelled at least ${BOOKING.freeCancelHours} h before the start. After that you can only reschedule (until the start). Terms attached.</p>
 ${btn(manageUrl(b.code), "Manage booking")}`,
   };
   const t = l === "pl" ? pl : en;
-  return { subject: t.subject, html: shell(t.title, t.body), text: `${t.title} ${fmtLong(b.start, l)} · ${simById(b.simulatorId)?.name} · ${b.durationMin} min · ${b.code}` };
+  return { subject: t.subject, html: shell(t.title, t.body, { hero: true, kicker: l === "pl" ? "Rezerwacja potwierdzona" : "Booking confirmed", preheader: `${fmtLong(b.start, l)} · ${simById(b.simulatorId)?.name ?? ""}` }), text: `${t.title} ${fmtLong(b.start, l)} · ${simById(b.simulatorId)?.name} · ${b.durationMin} min · ${b.code}` };
 }
 
 export function confirmationSms(b: Booking) {
@@ -80,7 +118,7 @@ export function reminder24(b: Booking) {
     l === "pl"
       ? `TIRENDERS: Jutro o ${t} masz ${sim} (${b.durationMin} min). Kod: ${b.code}. Do zobaczenia!`
       : `TIRENDERS: Tomorrow at ${t} you're on ${sim} (${b.durationMin} min). Code: ${b.code}. See you!`;
-  return { email: { subject: email.subject, html: shell(email.title, email.body) }, sms };
+  return { email: { subject: email.subject, html: shell(email.title, email.body, { hero: true, kicker: l === "pl" ? "Przypomnienie" : "Reminder" }) }, sms };
 }
 
 export function reminder10(b: Booking) {
@@ -94,15 +132,15 @@ export function reminder10(b: Booking) {
     l === "pl"
       ? `TIRENDERS: Za 10 min start! ${sim}, kod ${b.code}. Podaj go na recepcji.`
       : `TIRENDERS: Lights out in 10 min! ${sim}, code ${b.code}. Give it at the desk.`;
-  return { email: { subject: email.subject, html: shell(email.title, email.body) }, sms };
+  return { email: { subject: email.subject, html: shell(email.title, email.body, { kicker: l === "pl" ? "Lights out" : "Lights out" }) }, sms };
 }
 
 export function reviewEmail(b: Booking) {
   const l = lang(b);
   const url = process.env.GOOGLE_REVIEW_URL || SITE.instagram.salon;
   return l === "pl"
-    ? { subject: "Jak było na torze?", html: shell("Jak było na torze?", `Dzięki za wizytę. Jeśli było grubo, zostaw nam opinię w Google: to dla nas paliwo.<p style="margin:24px 0">${btn(url, "Wystaw opinię")}</p>Następna sesja? <a href="${appUrl()}/rezerwacja" style="color:#fff">Zarezerwuj kolejny stint</a>.`) }
-    : { subject: "How was the track?", html: shell("How was the track?", `Thanks for coming by. If it was a blast, leave us a Google review: it's fuel for us.<p style="margin:24px 0">${btn(url, "Leave a review")}</p>Next session? <a href="${appUrl()}/rezerwacja" style="color:#fff">Book another stint</a>.`) };
+    ? { subject: "Jak było na torze?", html: shell("Jak było na torze?", `Dzięki za wizytę. Jeśli było grubo, zostaw nam opinię w Google: to dla nas paliwo.<div style="margin:24px 0">${btn(url, "Wystaw opinię")}</div>Następna sesja? <a href="${appUrl()}/rezerwacja" style="color:#fff">Zarezerwuj kolejny stint</a>.`, { hero: true, kicker: "Po jeździe" }) }
+    : { subject: "How was the track?", html: shell("How was the track?", `Thanks for coming by. If it was a blast, leave us a Google review: it's fuel for us.<div style="margin:24px 0">${btn(url, "Leave a review")}</div>Next session? <a href="${appUrl()}/rezerwacja" style="color:#fff">Book another stint</a>.`, { hero: true, kicker: "After the race" }) };
 }
 
 export function cancelledEmail(b: Booking, refund: number, reason: "customer" | "conflict" | "admin") {
@@ -113,15 +151,15 @@ export function cancelledEmail(b: Booking, refund: number, reason: "customer" | 
       ? l === "pl" ? "Płatność dotarła po czasie, a ktoś zdążył zająć ten termin. Przepraszamy, zwracamy całą kwotę." : "Your payment arrived after the hold expired and someone took the slot. Sorry, we're refunding the full amount."
       : l === "pl" ? "Rezerwacja została odwołana." : "Your booking has been cancelled.";
   return l === "pl"
-    ? { subject: `Rezerwacja ${b.code} odwołana`, html: shell("Rezerwacja odwołana.", `${why}${rows(b, l)}<p>${money}</p>${btn(`${appUrl()}/rezerwacja`, "Wybierz nowy termin")}`) }
-    : { subject: `Booking ${b.code} cancelled`, html: shell("Booking cancelled.", `${why}${rows(b, l)}<p>${money}</p>${btn(`${appUrl()}/rezerwacja`, "Pick a new slot")}`) };
+    ? { subject: `Rezerwacja ${b.code} odwołana`, html: shell("Rezerwacja odwołana.", `${why}${rows(b, l)}<p>${money}</p>${btn(`${appUrl()}/rezerwacja`, "Wybierz nowy termin")}`, { kicker: "Odwołanie" }) }
+    : { subject: `Booking ${b.code} cancelled`, html: shell("Booking cancelled.", `${why}${rows(b, l)}<p>${money}</p>${btn(`${appUrl()}/rezerwacja`, "Pick a new slot")}`, { kicker: "Cancellation" }) };
 }
 
 export function rescheduledEmail(b: Booking) {
   const l = lang(b);
   return l === "pl"
-    ? { subject: `Nowy termin: ${fmtLong(b.start, l)}`, html: shell("Termin zmieniony.", `Zapisaliśmy nowy termin.${rows(b, l)}${btn(manageUrl(b.code), "Zarządzaj rezerwacją")}`) }
-    : { subject: `New time: ${fmtLong(b.start, l)}`, html: shell("Rescheduled.", `Your new slot is saved.${rows(b, l)}${btn(manageUrl(b.code), "Manage booking")}`) };
+    ? { subject: `Nowy termin: ${fmtLong(b.start, l)}`, html: shell("Termin zmieniony.", `Zapisaliśmy nowy termin.${rows(b, l)}${btn(manageUrl(b.code), "Zarządzaj rezerwacją")}`, { kicker: "Zmiana terminu" }) }
+    : { subject: `New time: ${fmtLong(b.start, l)}`, html: shell("Rescheduled.", `Your new slot is saved.${rows(b, l)}${btn(manageUrl(b.code), "Manage booking")}`, { kicker: "New time" }) };
 }
 
 /** Rezerwacja przez telefon: link do zapłaty (całość grupy w jednej płatności). */
@@ -136,7 +174,7 @@ export function payLinkEmail(list: Booking[]) {
       "Termin czeka na Ciebie.",
       `Cześć ${b.name.split(" ")[0]}, zarezerwowaliśmy dla Ciebie: <b style="color:#fff">${sims}</b>, ${fmtLong(b.start, "pl")}, ${b.durationMin} min.
 <p>Do zapłaty: <b style="color:#fff">${pln(total, "pl")}</b>${list.reduce((a, x) => a + x.discountAmount, 0) > 0 ? ` (po rabacie ${pln(list.reduce((a, x) => a + x.discountAmount, 0), "pl")})` : ""} (BLIK, karta, Apple Pay, Google Pay). Termin trzymamy do <b style="color:#fff">${until}</b>, potem wraca do sprzedaży.</p>
-<p style="margin:24px 0">${btn(payUrl(b.code), "Zapłać i potwierdź")}</p>`,
+<div style="margin:24px 0">${btn(payUrl(b.code), "Zapłać i potwierdź")}</div>`,
     ),
     text: `Zapłać ${pln(total, "pl")} za rezerwację ${b.code}: ${payUrl(b.code)}`,
   };
@@ -153,20 +191,20 @@ export function payLinkSms(list: Booking[]) {
 export function staffEmail(b: Booking) {
   return {
     subject: `Nowa rezerwacja ${b.code} · ${fmtLong(b.start, "pl")}`,
-    html: shell("Nowa rezerwacja", `${rows(b, "pl")}<p>Klient: ${b.name} · ${b.email} · ${b.phone}</p><p><a style="color:#fff" href="${appUrl()}/panel">Otwórz panel</a></p>`),
+    html: shell("Nowa rezerwacja", `${rows(b, "pl")}<p>Klient: ${b.name} · ${b.email} · ${b.phone}</p><p><a style="color:#fff" href="${appUrl()}/panel">Otwórz panel</a></p>`, { kicker: "Panel" }),
   };
 }
 
 export function magicEmail(url: string, l: L) {
   return l === "pl"
-    ? { subject: "Twój link do logowania", html: shell("Wsiadaj.", `Kliknij, żeby się zalogować. Link działa 20 minut i tylko raz.<p style="margin:24px 0">${btn(url, "Zaloguj się")}</p>Jeśli to nie Ty, zignoruj tę wiadomość.`) }
-    : { subject: "Your sign-in link", html: shell("Jump in.", `Click to sign in. The link works for 20 minutes, once.<p style="margin:24px 0">${btn(url, "Sign in")}</p>If this wasn't you, ignore this email.`) };
+    ? { subject: "Twój link do logowania", html: shell("Wsiadaj.", `Kliknij, żeby się zalogować. Link działa 20 minut i tylko raz.<div style="margin:24px 0">${btn(url, "Zaloguj się")}</div>Jeśli to nie Ty, zignoruj tę wiadomość.`, { kicker: "Logowanie" }) }
+    : { subject: "Your sign-in link", html: shell("Jump in.", `Click to sign in. The link works for 20 minutes, once.<div style="margin:24px 0">${btn(url, "Sign in")}</div>If this wasn't you, ignore this email.`, { kicker: "Sign in" }) };
 }
 
 export function passwordEmail(url: string, invite: boolean) {
   return invite
-    ? { subject: "Dostęp do panelu 2Real Simracing", html: shell("Witaj w zespole.", `Masz dostęp do panelu salonu. Kliknij, żeby ustawić swoje hasło. Link działa 24 godziny i tylko raz.<p style="margin:24px 0">${btn(url, "Ustaw hasło")}</p>Potem logujesz się na ${appUrl()}/panel swoim e-mailem i hasłem.`) }
-    : { subject: "Ustaw hasło do panelu", html: shell("Nowe hasło.", `Kliknij, żeby ustawić hasło do panelu. Link działa 24 godziny i tylko raz.<p style="margin:24px 0">${btn(url, "Ustaw hasło")}</p>Jeśli to nie Ty, zignoruj tę wiadomość: obecne hasło dalej działa.`) };
+    ? { subject: "Dostęp do panelu 2Real Simracing", html: shell("Witaj w zespole.", `Masz dostęp do panelu salonu. Kliknij, żeby ustawić swoje hasło. Link działa 24 godziny i tylko raz.<div style="margin:24px 0">${btn(url, "Ustaw hasło")}</div>Potem logujesz się na ${appUrl()}/panel swoim e-mailem i hasłem.`, { kicker: "Panel salonu" }) }
+    : { subject: "Ustaw hasło do panelu", html: shell("Nowe hasło.", `Kliknij, żeby ustawić hasło do panelu. Link działa 24 godziny i tylko raz.<div style="margin:24px 0">${btn(url, "Ustaw hasło")}</div>Jeśli to nie Ty, zignoruj tę wiadomość: obecne hasło dalej działa.`, { kicker: "Panel salonu" }) };
 }
 
 export function reportEmail(title: string, summary: string) {
