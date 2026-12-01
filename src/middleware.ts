@@ -10,7 +10,8 @@ export function middleware(req: NextRequest) {
   if (process.env.COMING_SOON !== "1" || !key) return NextResponse.next();
   if (!GATED(req.nextUrl.hostname)) {
     const res = NextResponse.next();
-    res.headers.set("X-Robots-Tag", "noindex, nofollow");
+    // Główna domena 2realsimracing.com ma być w Google, kopie *.vercel.app nie.
+    if (!/(^|\.)2realsimracing\.com$/.test(req.nextUrl.hostname)) res.headers.set("X-Robots-Tag", "noindex, nofollow");
     return res;
   }
 

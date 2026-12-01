@@ -48,9 +48,9 @@ const T = {
   },
 };
 
-export default function AuthForm({ lang, next, google, apple, error }: { lang: "pl" | "en"; next: string; google: boolean; apple: boolean; error?: string }) {
+export default function AuthForm({ lang, next, google, apple, error, register }: { lang: "pl" | "en"; next: string; google: boolean; apple: boolean; error?: string; register?: boolean }) {
   const t = T[lang];
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register">(register ? "register" : "login");
   const [f, setF] = useState({ email: "", password: "", name: "", phone: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(error ? { ok: false, text: t.bad } : null);
   const [busy, setBusy] = useState(false);

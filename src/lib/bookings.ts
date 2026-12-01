@@ -6,7 +6,7 @@ import { sendEmail, sendSms } from "./notify";
 import { createCheckout, expireCheckout, paymentStatus, refund, type PayMethod } from "./payments";
 import { quote } from "./pricing";
 import { serviceBlocks, services } from "./sims";
-import { cancelledEmail, confirmationEmail, confirmationSms, rescheduledEmail, staffEmail } from "./templates";
+import { appUrl, cancelledEmail, confirmationEmail, confirmationSms, rescheduledEmail, staffEmail } from "./templates";
 import { MIN } from "./time";
 import { bookingCode } from "./tokens";
 
@@ -201,7 +201,9 @@ async function markOnePaid(bookingId: string, ref: { provider: string; ref?: str
 
 async function afterPaid(b: Booking) {
   const m = confirmationEmail(b);
-  await sendEmail({ to: b.email, subject: m.subject, html: m.html, text: m.text, bookingId: b.id });
+  // Regulamin § 5 ust. 8: potwierdzenie z regulaminem w załączniku.
+  const terms = [{ filename: "Regulamin-2realsimracing.pdf", path: `${appUrl()}/dokumenty/regulamin-2realsimracing.pdf` }];
+  await sendEmail({ to: b.email, subject: m.subject, html: m.html, text: m.text, attachments: terms, bookingId: b.id });
   if (smsLead(b)) await sendSms(b.phone, confirmationSms(b), b.id);
   // Rezerwacja zrobiona w ciągu 24 h: przypomnienie 24 h nie ma sensu.
   if (b.start.getTime() - Date.now() < 24 * 60 * MIN) await prisma.booking.update({ where: { id: b.id }, data: { remind24At: new Date(0) } });
@@ -216,9 +218,10 @@ async function afterPaid(b: Booking) {
 export function refundPolicy(b: Booking, now = new Date()) {
   const hoursLeft = (b.start.getTime() - now.getTime()) / 3_600_000;
   return {
-    canCancel: b.status === "PAID" && hoursLeft >= BOOKING.freeCancelHours,
-    canReschedule: b.status === "PAID" && hoursLeft >= BOOKING.rescheduleHours,
-    refund: hoursLeft >= BOOKING.freeCancelHours ? b.priceGross : 0,
+    // Regulamin § 8 ust. 5: po zmianie terminu później niż 3 h przed sesją zwrot już nie wraca.
+    canCancel: b.status === "PAID" && hoursLeft >= BOOKING.freeCancelHours && !b.lateChange,
+    canReschedule: b.status === "PAID" && hoursLeft > BOOKING.rescheduleHours,
+    refund: hoursLeft >= BOOKING.freeCancelHours && !b.lateChange ? b.priceGross : 0,
   };
 }
 
@@ -266,6 +269,7 @@ export async function rescheduleBooking(id: string, newStart: Date, newSimId: st
         simulatorId,
         remind24At: newStart.getTime() - Date.now() < 24 * 60 * MIN ? new Date(0) : null,
         remind10At: null,
+        lateChange: b.lateChange || b.start.getTime() - Date.now() < BOOKING.freeCancelHours * 3_600_000,
       },
     });
   }).catch((e) => {

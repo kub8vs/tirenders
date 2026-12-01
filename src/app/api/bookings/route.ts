@@ -50,6 +50,8 @@ async function handle(req: Request) {
   if (holds >= 3) return NextResponse.json({ error: "too_many_holds" }, { status: 429 });
 
   const user = await currentUser();
+  // Regulamin § 3 ust. 3: rezerwacja przez stronę wymaga Konta.
+  if (!user) return NextResponse.json({ error: "login_required" }, { status: 401 });
   try {
     const { booking, checkoutUrl } = await createBooking({
       simulatorIds,

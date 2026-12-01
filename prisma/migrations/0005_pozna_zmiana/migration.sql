@@ -1,0 +1,1 @@
+ALTER TABLE "Booking" ADD COLUMN "lateChange" BOOLEAN NOT NULL DEFAULT false;

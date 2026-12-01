@@ -43,9 +43,9 @@ const T = {
     codeBad: "Ten kod nie działa albo wygasł",
     terms1: "Akceptuję ",
     terms2: "regulamin",
-    terms3: ` i zasady odwołania: bez kosztów do ${BOOKING.freeCancelHours} h przed, później tylko zmiana terminu (do ${BOOKING.rescheduleHours} h przed).`,
+    terms3: ` i zasady odwołania: pełny zwrot przy odwołaniu co najmniej ${BOOKING.freeCancelHours} h przed, później już tylko zmiana terminu (aż do startu). Rozumiem, że przy usłudze na konkretny dzień i godzinę nie przysługuje 14-dniowe prawo odstąpienia (art. 38 pkt 12 ustawy o prawach konsumenta).`,
     summary: "Podsumowanie",
-    pay: "Przejdź do płatności",
+    pay: "Rezerwuję i płacę",
     paying: "Łączę z płatnością…",
     hold: "Po kliknięciu trzymamy ten termin 10 minut, aż zapłacisz.",
     methods: "Płatność obsługuje Tpay.",
@@ -60,8 +60,9 @@ const T = {
     busy: "Bardzo dużo osób rezerwuje w tej chwili. Kliknij jeszcze raz za kilka sekund.",
     change: "zmień",
     min: "min",
-    account: "Masz konto? Zaloguj się, a rezerwacja trafi do Twojego profilu.",
+    account: "Rezerwacja online wymaga bezpłatnego konta. Zaloguj się albo załóż konto, a potem wróć tutaj i dokończ rezerwację.",
     signin: "Zaloguj się",
+    signup: "Załóż konto",
   },
   en: {
     step1: "How long are you driving?",
@@ -96,9 +97,9 @@ const T = {
     codeBad: "This code doesn't work or has expired",
     terms1: "I accept the ",
     terms2: "terms",
-    terms3: ` and the cancellation policy: free up to ${BOOKING.freeCancelHours} h before, after that reschedule only (up to ${BOOKING.rescheduleHours} h before).`,
+    terms3: ` and the cancellation policy: full refund if cancelled at least ${BOOKING.freeCancelHours} h before, after that reschedule only (until the start). I understand there is no 14-day withdrawal right for a leisure service booked for a specific date and time.`,
     summary: "Summary",
-    pay: "Continue to payment",
+    pay: "Book and pay",
     paying: "Connecting to payment…",
     hold: "Once you click, we hold this slot for 10 minutes while you pay.",
     methods: "Payments handled by Tpay.",
@@ -113,8 +114,9 @@ const T = {
     busy: "Lots of people are booking right now. Click again in a few seconds.",
     change: "change",
     min: "min",
-    account: "Have an account? Sign in and the booking lands in your profile.",
+    account: "Online booking needs a free account. Sign in or create one, then come back here to finish.",
     signin: "Sign in",
+    signup: "Create account",
   },
 };
 
@@ -340,9 +342,13 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
             {t.step5}
           </h2>
           {!signedIn && (
-            <p className="hint" style={{ marginBottom: 16 }}>
-              {t.account} <Link href="/konto/logowanie?next=/rezerwacja" style={{ textDecoration: "underline" }}>{t.signin}</Link>
-            </p>
+            <div className="glass" style={{ padding: 20, marginBottom: 16, display: "grid", gap: 12 }}>
+              <p style={{ margin: 0 }}>{t.account}</p>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                <Link className="btn-white" href="/konto/logowanie?next=/rezerwacja" style={{ height: 48, padding: "0 22px" }}>{t.signin}</Link>
+                <Link className="btn-ghost" href="/konto/logowanie?next=/rezerwacja&rejestracja=1" style={{ height: 48, padding: "0 22px" }}>{t.signup}</Link>
+              </div>
+            </div>
           )}
           <div className="form-grid">
             <div className="field">
@@ -442,7 +448,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
                   </button>
                 ))}
               </div>
-            <button type="submit" className="btn-white" style={{ width: "100%", height: 58 }} disabled={!ready || busy}>
+            <button type="submit" className="btn-white" style={{ width: "100%", height: 58 }} disabled={!ready || busy || !signedIn}>
               {busy ? t.paying : t.pay}
             </button>
             </>

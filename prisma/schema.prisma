@@ -76,6 +76,7 @@ model Booking {
   checkedInAt     DateTime?
   // Korekta ceny na miejscu (recepcja): dopłata albo upust w groszach, z powodem. Rozliczana w salonie.
   priceAdjust     Int       @default(0)
+  lateChange      Boolean   @default(false)
   priceAdjustNote String?
   checkedInBy     String? // e-mail osoby z recepcji, która potwierdziła przyjście
   cancelledAt     DateTime?
