@@ -6,6 +6,7 @@ import { BookingError, createBooking, isBusyError } from "@/lib/bookings";
 import { prisma } from "@/lib/db";
 import { alarm } from "@/lib/alarm";
 import { allow, clientIp } from "@/lib/ratelimit";
+import { paymentsLive, testPayAllowed } from "@/lib/payments";
 
 const Body = z.object({
   simulatorId: z.string().max(40).optional(),
@@ -52,6 +53,8 @@ async function handle(req: Request) {
   const user = await currentUser();
   // Regulamin § 3 ust. 3: rezerwacja przez stronę wymaga Konta.
   if (!user) return NextResponse.json({ error: "login_required" }, { status: 401 });
+  // Bez kluczy Tpay (i bez bramki testowej) nie przyjmujemy rezerwacji online: klient trafiłby na pustą płatność.
+  if (!paymentsLive() && !testPayAllowed()) return NextResponse.json({ error: "payments_soon" }, { status: 503 });
   try {
     const { booking, checkoutUrl } = await createBooking({
       simulatorIds,
