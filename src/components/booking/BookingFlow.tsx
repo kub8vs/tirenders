@@ -58,6 +58,7 @@ const T = {
     invalid: "Sprawdź dane w formularzu.",
     server: "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.",
     busy: "Bardzo dużo osób rezerwuje w tej chwili. Kliknij jeszcze raz za kilka sekund.",
+    paymentsSoon: "Płatności online uruchamiamy lada dzień. Do tego czasu zarezerwujesz telefonicznie: +48 733 675 464.",
     change: "zmień",
     min: "min",
     account: "Rezerwacja online wymaga bezpłatnego konta. Zaloguj się albo załóż konto, a potem wróć tutaj i dokończ rezerwację.",
@@ -112,6 +113,7 @@ const T = {
     invalid: "Check the form details.",
     server: "Something went wrong on our side. Try again in a moment.",
     busy: "Lots of people are booking right now. Click again in a few seconds.",
+    paymentsSoon: "Online payments go live any day now. Until then, book by phone: +48 733 675 464.",
     change: "change",
     min: "min",
     account: "Online booking needs a free account. Sign in or create one, then come back here to finish.",
@@ -228,6 +230,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
     else if (d.error === "whole_salon") setError(t.wholeSalon);
     else if (d.error === "invalid") setError(t.invalid);
     else if (d.error === "busy") setError(t.busy);
+    else if (d.error === "payments_soon") setError(t.paymentsSoon);
     else setError(t.server);
   };
 
