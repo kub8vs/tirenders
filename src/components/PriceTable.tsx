@@ -1,4 +1,4 @@
-import { BOOKING, GROUP_DISCOUNTS, PRICES, SIMULATORS, WHOLE_SALON_PERCENT } from "@/config/site";
+import { BOOKING, GROUP_DISCOUNTS, PRICES, SIMULATORS, WHOLE_SALON_PERCENT, zl } from "@/config/site";
 
 // Cennik per stanowisko, tak jak podał Tirenders. Wszystkie kwoty brutto (z VAT).
 export default function PriceTable({ lang }: { lang: "pl" | "en" }) {
@@ -25,7 +25,7 @@ export default function PriceTable({ lang }: { lang: "pl" | "en" }) {
                   {s.status !== "ACTIVE" && <small>{lang === "pl" ? "Wkrótce" : "Coming soon"}</small>}
                 </td>
                 {BOOKING.durations.map((d) => (
-                  <td key={d}>{PRICES[s.priceGroup][d]} zł</td>
+                  <td key={d}>{zl(PRICES[s.priceGroup][d])} zł</td>
                 ))}
               </tr>
             ))}

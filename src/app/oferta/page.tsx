@@ -10,7 +10,7 @@ export default function Page() {
   const l = getLang();
   const formats = [
     { n: "15–30", pl: ["Szybki stint", "Wpadasz, ustawiamy fotel, jedziesz. *Idealne na pierwszy raz.*"], en: ["Quick stint", "Drop in, we set your seat, you drive. *Perfect for a first time.*"] },
-    { n: "45–90", pl: ["Pełny wyścig", "Kwalifikacje, wyścig i *rewanż z kumplem* na stanowisku obok."], en: ["Full race", "Qualifying, a race and a *rematch with your mate* on the next rig."] },
+    { n: "60–120", pl: ["Pełny wyścig", "Kwalifikacje, wyścig i *rewanż z kumplem* na stanowisku obok."], en: ["Full race", "Qualifying, a race and a *rematch with your mate* on the next rig."] },
     { n: "90+", pl: ["Cały salon", "Urodziny, firma, liga znajomych. *Wszystkie stanowiska dla Was.* Ustalamy telefonicznie."], en: ["Whole venue", "Birthday, company event, a league with friends. *All rigs to yourselves.* Arranged by phone."] },
   ];
   return (

@@ -4,7 +4,7 @@ import Cta from "@/components/Cta";
 import Rich from "@/components/Rich";
 import Split from "@/components/Split";
 import VideoLoop from "@/components/VideoLoop";
-import { BOOKING, PRICES, SIMULATORS, simById } from "@/config/site";
+import { BOOKING, PRICES, SIMULATORS, simById, zl } from "@/config/site";
 import { SIM_CLIPS } from "@/config/media";
 import { getLang, tr } from "@/lib/i18n";
 
@@ -19,7 +19,8 @@ export function generateMetadata({ params }: { params: { id: string } }) {
 // Krótkie opisy do czasu, aż Tirenders przyśle finalne teksty (klient: „opisy dopracujemy wspólnie”).
 const KIND: Record<string, { pl: string; en: string }> = {
   STANDARD: { pl: "Pełna karoseria", en: "Full car body" },
-  GT3: { pl: "Kokpit wyścigowy", en: "Race cockpit" },
+  PREMIUM: { pl: "Pełna karoseria", en: "Full car body" },
+  GT3: { pl: "Kokpit Formuły 1", en: "Formula 1 cockpit" },
   MOTION5: { pl: "Platforma ruchu 5DOF", en: "5DOF motion platform" },
   MOTION6: { pl: "Platforma ruchu 6DOF", en: "6DOF motion platform" },
 };
@@ -89,7 +90,7 @@ export default function Page({ params }: { params: { id: string } }) {
                   <span>
                     {d} <small>min</small>
                   </span>
-                  <b>{PRICES[s.priceGroup][d]} zł</b>
+                  <b>{zl(PRICES[s.priceGroup][d])} zł</b>
                 </li>
               ))}
             </ul>

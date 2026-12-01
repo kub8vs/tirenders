@@ -32,7 +32,7 @@ export const HOURS: Record<number, { open: string; close: string } | null> = {
 };
 
 export const BOOKING = {
-  durations: [15, 30, 45, 60, 90] as const,
+  durations: [15, 30, 60, 90, 120] as const,
   slotStepMin: 15, // sesje startują co 15 min
   bufferMin: 15, // przerwa po każdej sesji (ankieta: 15–20 min)
   minLeadMin: 60, // najpóźniej godzinę przed
@@ -45,18 +45,21 @@ export const BOOKING = {
   arriveEarlyMin: 15, // prosimy być w salonie 15 min przed startem
 };
 
-export type PriceGroup = "STANDARD" | "GT3" | "MOTION5" | "MOTION6";
+export type PriceGroup = "STANDARD" | "PREMIUM" | "GT3" | "MOTION5" | "MOTION6";
 export type Duration = (typeof BOOKING.durations)[number];
 
-// Cennik od Tirenders (14.10.2026). Kwoty brutto w PLN (z VAT, tyle płaci klient).
-// Rękawiczki (5 zł) są już wliczone w każdą cenę.
+// Cennik od klienta („Godziny otwarcia i cennik salonu”, 26.11.2026). Kwoty brutto w PLN za jedno stanowisko.
+// Grupa GT3 = stanowisko „Formuła 1” (id zostaje "gt3", bo tak jest w bazie). PREMIUM = Nissan 370Z.
 export const GLOVES_PRICE = 5;
 export const PRICES: Record<PriceGroup, Record<Duration, number>> = {
-  STANDARD: { 15: 79, 30: 99, 45: 139, 60: 179, 90: 229 },
-  GT3: { 15: 49, 30: 79, 45: 109, 60: 129, 90: 179 },
-  MOTION5: { 15: 79, 30: 129, 45: 189, 60: 209, 90: 279 },
-  MOTION6: { 15: 79, 30: 179, 45: 269, 60: 299, 90: 399 },
+  STANDARD: { 15: 69, 30: 119, 60: 189, 90: 269, 120: 339 },
+  PREMIUM: { 15: 79, 30: 129, 60: 219, 90: 319, 120: 399 },
+  GT3: { 15: 49, 30: 69, 60: 119, 90: 178.5, 120: 238 },
+  MOTION5: { 15: 79, 30: 129, 60: 219, 90: 319, 120: 399 },
+  MOTION6: { 15: 99, 30: 169, 60: 289, 90: 399, 120: 499 },
 };
+/** Cena do wyświetlenia: 178,5 → „178,50”, 69 → „69”. */
+export const zl = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ","));
 
 export type SimDef = {
   id: string;
@@ -76,8 +79,8 @@ export const SIMULATORS: SimDef[] = [
   { id: "dof5-a", name: "Motion 5DOF #1", body: { pl: "Platforma ruchu 5DOF: czujesz każdy krawężnik", en: "5DOF motion platform: feel every kerb" }, priceGroup: "MOTION5", status: "ACTIVE", dof: 5, plan: { x: 37, y: 22, r: 0 } },
   { id: "dof5-b", name: "Motion 5DOF #2", body: { pl: "Druga platforma 5DOF: ścigaj się z kumplem obok", en: "Second 5DOF rig: race your mate side by side" }, priceGroup: "MOTION5", status: "ACTIVE", dof: 5, plan: { x: 62, y: 22, r: 0 } },
   { id: "dof6", name: "Motion 6DOF", body: { pl: "Pełne 6 stopni swobody. Najmocniejsze stanowisko w salonie", en: "Full 6 degrees of freedom. The heaviest hitter in the room" }, priceGroup: "MOTION6", status: "ACTIVE", dof: 6, plan: { x: 87, y: 26, r: 8 } },
-  { id: "gt3", name: "GT3 Cockpit", body: { pl: "Kokpit wyścigowy GT3: kubeł, pasy, kierownica formułowa", en: "GT3 race cockpit: bucket seat, harness, formula wheel" }, priceGroup: "GT3", status: "ACTIVE", dof: null, plan: { x: 50, y: 62, r: 0 } },
-  { id: "nissan-370z", name: "Nissan 370Z", body: { pl: "Pełna karoseria Nissana 370Z (w budowie)", en: "Full Nissan 370Z body (being built)" }, priceGroup: "STANDARD", status: "COMING_SOON", dof: null, plan: { x: 82, y: 64, r: 4 } },
+  { id: "gt3", name: "Formuła 1", body: { pl: "Kokpit bolidu Formuły 1: pozycja jak w bolidzie, kierownica formułowa", en: "Formula 1 cockpit: single-seater driving position, formula wheel" }, priceGroup: "GT3", status: "ACTIVE", dof: null, plan: { x: 50, y: 62, r: 0 } },
+  { id: "nissan-370z", name: "Nissan 370Z", body: { pl: "Pełna karoseria Nissana 370Z (w budowie)", en: "Full Nissan 370Z body (being built)" }, priceGroup: "PREMIUM", status: "COMING_SOON", dof: null, plan: { x: 82, y: 64, r: 4 } },
 ];
 
 export const simById = (id: string) => SIMULATORS.find((s) => s.id === id);
