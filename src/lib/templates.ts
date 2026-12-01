@@ -14,6 +14,12 @@ const lang = (b: { locale: string }): L => (b.locale === "en" ? "en" : "pl");
 const ASSET = "https://2realsimracing.com/img/mail";
 const RED = "#ff2a2a";
 const FONT = "'Helvetica Neue',Helvetica,Arial,sans-serif";
+// Gmail na iPhonie w trybie ciemnym odwraca kolory (czarne tło robi się białe). Obejście:
+// tło jako obrazek (obrazków nie odwraca) + tekst w dwóch warstwach mix-blend-mode, które cofają odwrócenie.
+const BG0 = `${ASSET}/bg-0.png`;
+const BG7 = `${ASSET}/bg-7.png`;
+const bg = (url: string, color: string) => `background-color:${color};background-image:url('${url}');background-repeat:repeat`;
+const keep = (html: string) => `<div class="gm-s"><div class="gm-d">${html}</div></div>`;
 
 type ShellOpts = { hero?: boolean; kicker?: string; preheader?: string };
 
@@ -24,27 +30,27 @@ function shell(title: string, body: string, o: ShellOpts = {}) {
     ["Cennik", `${appUrl()}/cennik`],
     ["Regulamin", `${appUrl()}/regulamin`],
   ].map(([t, h]) => `<a href="${h}" style="color:#8c8c8c;text-decoration:none">${t}</a>`).join(`<span style="color:#333"> &nbsp;·&nbsp; </span>`);
-  return `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${title}</title></head>
-<body style="margin:0;padding:0;background:#000;color:#f4f4f2;font-family:${FONT};-webkit-font-smoothing:antialiased">
+  return `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${title}</title><style>u + .body .gm-s{background:#000;mix-blend-mode:screen}u + .body .gm-d{background:#000;mix-blend-mode:difference}</style></head>
+<body class="body" style="margin:0;padding:0;background:#000;color:#f4f4f2;font-family:${FONT};-webkit-font-smoothing:antialiased">
 ${o.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${o.preheader}</div>` : ""}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000" bgcolor="#000000"><tr><td align="center" style="padding:28px 12px 40px">
-<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#070707;border:1px solid #1a1a1a;border-radius:18px;overflow:hidden" bgcolor="#070707">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${bg(BG0, "#000")}" bgcolor="#000000" background="${BG0}"><tr><td align="center" style="padding:28px 12px 40px;${bg(BG0, "#000")}" background="${BG0}">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;${bg(BG7, "#070707")};border:1px solid #1a1a1a;border-radius:18px;overflow:hidden" bgcolor="#070707" background="${BG7}">
 <tr><td style="height:3px;line-height:3px;font-size:0;background:${RED};background-image:linear-gradient(90deg,${RED},#ff8a00)">&nbsp;</td></tr>
-<tr><td align="center" style="padding:34px 32px 26px"><a href="${appUrl()}" style="text-decoration:none"><img src="${ASSET}/2real-logo.png" width="190" height="64" alt="2Real Simracing by Tirenders" style="display:block;border:0;width:190px;height:auto;color:#fff;font-size:20px;font-weight:700"></a></td></tr>
+<tr><td align="center" style="padding:34px 32px 26px;${bg(BG7, "#070707")}" background="${BG7}"><a href="${appUrl()}" style="text-decoration:none"><img src="${ASSET}/2real-logo.png" width="190" height="64" alt="2Real Simracing by Tirenders" style="display:block;border:0;width:190px;height:auto;color:#fff;font-size:20px;font-weight:700"></a></td></tr>
 ${o.hero ? `<tr><td style="padding:0"><img src="${ASSET}/hero.jpg" width="560" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>` : ""}
-<tr><td style="padding:${o.hero ? "34px" : "6px"} 36px 0">
+<tr><td style="padding:${o.hero ? "34px" : "6px"} 36px 0;${bg(BG7, "#070707")}" background="${BG7}">${keep(`
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:18px"><tr>${lights}${o.kicker ? `<td style="padding-left:12px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#8c8c8c">${o.kicker}</td>` : ""}</tr></table>
 <div style="font-size:32px;line-height:1.08;font-weight:800;font-style:italic;letter-spacing:-.01em;color:#fff;text-transform:uppercase;margin:0 0 18px">${title}</div>
-<div style="font-size:15px;line-height:1.65;color:#bdbdbd">${body}</div>
+<div style="font-size:15px;line-height:1.65;color:#bdbdbd">${body}</div>`)}
 </td></tr>
-<tr><td style="padding:36px 36px 0"><div style="height:1px;background:#1d1d1d;line-height:1px;font-size:0">&nbsp;</div></td></tr>
-<tr><td style="padding:22px 36px 30px;font-size:12px;line-height:1.7;color:#5a5a5a">
+<tr><td style="padding:36px 36px 0;${bg(BG7, "#070707")}" background="${BG7}"><div style="height:1px;background:#1d1d1d;line-height:1px;font-size:0">&nbsp;</div></td></tr>
+<tr><td style="padding:22px 36px 30px;font-size:12px;line-height:1.7;color:#5a5a5a;${bg(BG7, "#070707")}" background="${BG7}">${keep(`
 <b style="color:#bdbdbd">${SITE.salon}</b> · ${SITE.address && SITE.address.includes(SITE.city) ? SITE.address : [SITE.address, SITE.city].filter(Boolean).join(", ")}<br>
 ${SITE.phone ? `<a href="tel:${SITE.phone.replace(/\s/g, "")}" style="color:#8c8c8c;text-decoration:none">${SITE.phone}</a> · ` : ""}<a href="mailto:${SITE.email}" style="color:#8c8c8c;text-decoration:none">${SITE.email}</a><br>
-<div style="padding-top:10px">${links}</div>
+<div style="padding-top:10px">${links}</div>`)}
 </td></tr>
 </table>
-<div style="padding-top:18px;font-size:11px;color:#3a3a3a;font-family:${FONT}">Prawdziwe auto. Prawdziwy ruch. Ty prowadzisz.</div>
+${keep(`<div style="padding-top:18px;font-size:11px;color:#3a3a3a;font-family:${FONT}">Prawdziwe auto. Prawdziwy ruch. Ty prowadzisz.</div>`)}
 </td></tr></table></body></html>`;
 }
 
