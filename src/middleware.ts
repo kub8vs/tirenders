@@ -9,6 +9,7 @@ const MAIN = (h: string) => h === "2realsimracing.com" || h.endsWith(".2realsimr
 const DEAD = (h: string) => h === "tirenders.pl" || h.endsWith(".tirenders.pl");
 const PRIVATE = (h: string) => h.endsWith(".vercel.app");
 const COOKIE = "dostep";
+const OPEN_PATHS = ["/zaplac", "/rezerwacja/zarzadzaj", "/rezerwacja/sukces", "/rezerwacja/anulowano", "/api/bookings", "/api/availability", "/api/tpay"];
 const hidden = { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" };
 
 function notFound(req: NextRequest) {
@@ -38,7 +39,10 @@ export function middleware(req: NextRequest) {
   }
 
   if (MAIN(host) && process.env.COMING_SOON === "1") {
-    if (req.nextUrl.pathname.startsWith("/api/")) return NextResponse.json({ error: "wkrotce" }, { status: 403, headers: hidden });
+    const p = req.nextUrl.pathname;
+    // Linki z maili i SMS-ów (płatność za rezerwację telefoniczną, zarządzanie rezerwacją) działają też przy liczniku.
+    if (OPEN_PATHS.some((x) => p === x || p.startsWith(x + "/"))) return NextResponse.next();
+    if (p.startsWith("/api/")) return NextResponse.json({ error: "wkrotce" }, { status: 403, headers: hidden });
     return new NextResponse(PAGE, { status: 200, headers: { "Cache-Control": "no-store", "Content-Type": "text/html; charset=utf-8" } });
   }
   return NextResponse.next();
@@ -52,7 +56,7 @@ export const config = {
 };
 
 const PAGE = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#000"><title>2Real Simracing · Symulatory jazdy w Warszawie</title><meta name="description" content="Symulatory wyścigowe w prawdziwych karoseriach aut. Warszawa, ul. Postępu 11. Otwarcie 11 grudnia."><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/icon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#000"><title>2Real Simracing · Symulatory jazdy w Warszawie</title><meta name="description" content="Symulatory wyścigowe w prawdziwych karoseriach aut. Warszawa, ul. Postępu 11. Otwarcie w sobotę 12 grudnia."><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/icon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
 *{box-sizing:border-box;margin:0}html,body{height:100%;background:#000;color:#f4f4f2;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
 body{background:radial-gradient(ellipse 80% 55% at 50% 100%,rgba(255,42,42,.16),transparent 70%),#000}
@@ -67,6 +71,10 @@ main{min-height:100%;display:flex;flex-direction:column;align-items:center;justi
 .sep{font-size:clamp(40px,12vw,96px);font-weight:300;line-height:1;color:#3a3a3a}
 .when{font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:#8c8c8c;line-height:1.9}
 .when span{color:#ff2a2a}
+.addr{display:flex;flex-direction:column;gap:6px;align-items:center;color:#f4f4f2;text-decoration:none;padding:16px 26px;border:1px solid rgba(255,255,255,.14);border-radius:999px;transition:border-color .25s,background .25s}
+.addr:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.04)}
+.addr b{font-size:clamp(18px,4.6vw,24px);font-weight:700;letter-spacing:.01em}.addr small{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#8c8c8c}
+.tel{color:#8c8c8c;text-decoration:none;font-size:13px;letter-spacing:.14em}
 </style></head><body><main>
 <img class="logo" src="/img/2real-logo.webp" alt="2Real Simracing by Tirenders" width="1109" height="384">
 <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -76,10 +84,12 @@ main{min-height:100%;display:flex;flex-direction:column;align-items:center;justi
 <div class="u"><b id="m">--</b><small>min</small></div><div class="sep">:</div>
 <div class="u"><b id="s">--</b><small>sek</small></div>
 </div>
-<p class="when">Otwarcie <span>11.12.2026</span> · Warszawa<br>Rezerwacje wkrótce</p>
+<p class="when">Otwarcie <span>sobota 12.12.2026 · 11:00</span></p>
+<a class="addr" href="https://maps.google.com/?q=ul.+Post%C4%99pu+11,+02-676+Warszawa" target="_blank" rel="noopener"><b>ul. Postępu 11</b><small>02-676 Warszawa · Mokotów</small></a>
+<a class="tel" href="tel:+48733675464">+48 733 675 464</a>
 </main>
 <script>
-var T=Date.parse("2026-12-11T10:00:00+01:00"),L=document.querySelectorAll(".lights i");
+var T=Date.parse("2026-12-12T11:00:00+01:00"),L=document.querySelectorAll(".lights i");
 function p(n){return n<10?"0"+n:""+n}
 function t(){var r=Math.max(0,T-Date.now()),x=Math.floor(r/1e3);
 document.getElementById("d").textContent=p(Math.floor(x/86400));document.getElementById("h").textContent=p(Math.floor(x%86400/3600));
