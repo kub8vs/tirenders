@@ -10,31 +10,38 @@ type Props = {
   lang: "pl" | "en";
 };
 
-// Plan salonu z góry. Karoserie rysujemy jako sylwetki aut, ringi jako kokpity.
+// Plan salonu z góry: wszystkie stanowiska w jednym rzędzie, od prawej Nissan, E46, M4, Formuła, potem platformy ruchu.
+// Recepcja na dole. Karoserie rysujemy jako sylwetki aut, ringi jako kokpity.
+const ORDER = ["dof5-a", "dof5-b", "dof6", "gt3", "bmw-m4", "bmw-e46", "nissan-370z"];
+const W = 210;
+const H = 72;
+const pos = (id: string) => {
+  const i = ORDER.indexOf(id);
+  return { x: 21 + (i < 0 ? 0 : i) * 28, y: 27 };
+};
+
 export default function SalonPlan({ free, selected, onSelect, price, lang }: Props) {
+  const list = [...SIMULATORS].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
   return (
     <div className="plan">
-      <svg viewBox="0 0 100 92" role="group" aria-label={lang === "pl" ? "Plan salonu" : "Venue map"}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={lang === "pl" ? "Plan salonu" : "Venue map"}>
         <defs>
           <pattern id="grid" width="4" height="4" patternUnits="userSpaceOnUse">
             <path d="M4 0H0V4" fill="none" stroke="rgba(255,255,255,.04)" strokeWidth=".2" />
           </pattern>
-          <radialGradient id="pool" cx="50%" cy="45%" r="60%">
+          <radialGradient id="pool" cx="50%" cy="40%" r="70%">
             <stop offset="0" stopColor="rgba(255,255,255,.07)" />
             <stop offset="1" stopColor="rgba(255,255,255,0)" />
           </radialGradient>
         </defs>
-        <rect x="1" y="1" width="98" height="90" rx="3" fill="#060606" stroke="rgba(255,255,255,.12)" strokeWidth=".3" />
-        <rect x="1" y="1" width="98" height="90" rx="3" fill="url(#grid)" />
-        <rect x="1" y="1" width="98" height="90" rx="3" fill="url(#pool)" />
-        <text x="50" y="49" textAnchor="middle" fontSize="2.4" fill="rgba(255,255,255,.28)" letterSpacing=".6">
-          {lang === "pl" ? "STREFA OBSŁUGI" : "PIT WALL"}
+        <rect x="1" y="1" width={W - 2} height={H - 2} rx="3" fill="#060606" stroke="rgba(255,255,255,.12)" strokeWidth=".3" />
+        <rect x="1" y="1" width={W - 2} height={H - 2} rx="3" fill="url(#grid)" />
+        <rect x="1" y="1" width={W - 2} height={H - 2} rx="3" fill="url(#pool)" />
+        <rect x={W / 2 - 22} y={H - 11} width="44" height="6" rx="1.2" fill="#141414" stroke="rgba(255,255,255,.3)" strokeWidth=".3" />
+        <text x={W / 2} y={H - 7.1} textAnchor="middle" fontSize="2.3" fill="rgba(255,255,255,.55)" letterSpacing=".6">
+          {lang === "pl" ? "RECEPCJA" : "RECEPTION"}
         </text>
-        <path d="M42 89v-4h16v4" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth=".3" />
-        <text x="50" y="87.4" textAnchor="middle" fontSize="1.9" fill="rgba(255,255,255,.4)">
-          {lang === "pl" ? "WEJŚCIE" : "ENTRANCE"}
-        </text>
-        {SIMULATORS.map((s) => {
+        {list.map((s) => {
           const soon = s.status !== "ACTIVE";
           const isFree = !soon && (free === null || free.includes(s.id));
           const isSel = selected.includes(s.id);
@@ -43,7 +50,7 @@ export default function SalonPlan({ free, selected, onSelect, price, lang }: Pro
           return (
             <g
               key={s.id}
-              transform={`translate(${s.plan.x} ${s.plan.y}) rotate(${s.plan.r})`}
+              transform={`translate(${pos(s.id).x} ${pos(s.id).y})`}
               className={`rig-node ${isFree ? "free" : "busy"} ${isSel ? "sel" : ""}`}
               role="button"
               tabIndex={isFree ? 0 : -1}
@@ -71,7 +78,7 @@ export default function SalonPlan({ free, selected, onSelect, price, lang }: Pro
               {s.dof && (
                 <circle cx="0" cy="0" r="7.6" className="dofring" strokeDasharray={s.dof === 6 ? "1.2 .8" : "2 1.4"} />
               )}
-              <g transform={`rotate(${-s.plan.r})`}>
+              <g>
                 <text y="16.4" textAnchor="middle" className="lbl">
                   {s.name}
                 </text>
@@ -84,8 +91,8 @@ export default function SalonPlan({ free, selected, onSelect, price, lang }: Pro
         })}
       </svg>
       <style jsx>{`
-        .plan { border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #030303; }
-        svg { display: block; width: 100%; height: auto; font-family: var(--font); }
+        .plan { border-radius: 18px; overflow-x: auto; border: 1px solid var(--line); background: #030303; }
+        svg { display: block; width: 100%; min-width: 640px; height: auto; font-family: var(--font); }
         :global(.rig-node) { cursor: pointer; outline: none; }
         :global(.rig-node .hit) { fill: transparent; }
         :global(.rig-node .shape), :global(.rig-node .shape rect) { fill: #1c1c1c; stroke: rgba(255,255,255,.35); stroke-width: .3; transition: fill .25s, stroke .25s; }
