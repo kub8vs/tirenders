@@ -462,7 +462,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
               </p>
             </div>
           )}
-          <label className="check" style={{ marginTop: 14 }}>
+          <label className="check" style={{ marginTop: 14, fontSize: 12, lineHeight: 1.45, color: "rgba(255,255,255,.45)" }}>
             <input id="bk-terms" type="checkbox" checked={form.terms} onChange={(e) => setForm({ ...form, terms: e.target.checked })} />
             <span>
               {t.terms1}

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Cta from "@/components/Cta";
 import Rich from "@/components/Rich";
 import Split from "@/components/Split";
+import { SIM_STORIES } from "@/content/sims";
 import VideoLoop from "@/components/VideoLoop";
 import { BOOKING, PRICES, SIMULATORS, simById, zl } from "@/config/site";
 import { SIM_CLIPS } from "@/config/media";
@@ -100,6 +101,28 @@ export default function Page({ params }: { params: { id: string } }) {
           </div>
         </div>
       </section>
+
+      {SIM_STORIES[s.id] && (
+        <section className="section">
+          <div className="wrap sim-story">
+            <div>
+              <p className="eyebrow" data-reveal>{SIM_STORIES[s.id].kicker}</p>
+              <Split text={SIM_STORIES[s.id].title} className="band-title" />
+              {SIM_STORIES[s.id].body.map((p, k) => (
+                <p key={k} data-reveal>
+                  <Rich text={p} />
+                </p>
+              ))}
+            </div>
+            <div className="band-gear" style={{ borderBottom: 0 }} data-reveal>
+              <p className="eyebrow" style={{ marginBottom: 16 }}>{tr(l, { pl: "Wyposażenie", en: "Equipment" })}</p>
+              <ul style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
+                {SIM_STORIES[s.id].gear.map((g) => <li key={g}>{g}</li>)}
+              </ul>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="section">
         <div className="wrap sim-next">
