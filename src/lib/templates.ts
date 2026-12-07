@@ -193,6 +193,12 @@ export function magicEmail(url: string, l: L) {
     : { subject: "Your sign-in link", html: shell("Jump in.", `Click to sign in. The link works for 20 minutes, once.<div style="margin:24px 0">${btn(url, "Sign in")}</div>If this wasn't you, ignore this email.`, { kicker: "Sign in" }) };
 }
 
+export function resetEmail(url: string, l: L) {
+  return l === "pl"
+    ? { subject: "Zmiana hasła", html: shell("Nowe hasło.", `Ktoś (mamy nadzieję, że Ty) poprosił o zmianę hasła. Kliknij, żeby ustawić nowe. Link działa godzinę i tylko raz.<div style="margin:24px 0">${btn(url, "Ustaw nowe hasło")}</div>Jeśli to nie Ty, zignoruj tę wiadomość: obecne hasło dalej działa.`, { kicker: "Konto" }) }
+    : { subject: "Reset your password", html: shell("New password.", `Someone (hopefully you) asked to reset your password. Click to set a new one. The link works for an hour, once.<div style="margin:24px 0">${btn(url, "Set a new password")}</div>If this wasn't you, ignore this email: your current password still works.`, { kicker: "Account" }) };
+}
+
 export function passwordEmail(url: string, invite: boolean) {
   return invite
     ? { subject: "Dostęp do panelu 2Real Simracing", html: shell("Witaj w zespole.", `Masz dostęp do panelu salonu. Kliknij, żeby ustawić swoje hasło. Link działa 24 godziny i tylko raz.<div style="margin:24px 0">${btn(url, "Ustaw hasło")}</div>Potem logujesz się na ${appUrl()}/panel swoim e-mailem i hasłem.`, { kicker: "Panel salonu" }) }
