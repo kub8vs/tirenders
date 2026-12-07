@@ -21,6 +21,7 @@ export default async function Page() {
       <div className="head">
         <h1>Rozliczenia</h1>
         <div className="row">
+          <Link className="btn-ghost" href="/panel/rozliczenia/okres" style={{ height: 46, display: "inline-flex", alignItems: "center" }}>Wybierz okres</Link>
           {!!list.length && <Link className="btn-ghost" href="/panel/rozliczenia/druk" style={{ height: 46, display: "inline-flex", alignItems: "center" }}>PDF wszystkich</Link>}
           <SettleButton />
         </div>
