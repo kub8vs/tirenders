@@ -2,7 +2,7 @@ import { prisma } from "./db";
 import { sendEmail, sendSms } from "./notify";
 import { smsLead } from "./bookings";
 import { expireCheckout } from "./payments";
-import { reminder10, reminder24, reviewEmail } from "./templates";
+import { reminder24, reminderSms, reviewEmail } from "./templates";
 import { MIN } from "./time";
 
 /** Uruchamiane co minutę (Vercel Cron lub zewnętrzny ping). */
@@ -17,27 +17,25 @@ export async function tick(now = new Date()) {
     out.expired++;
   }
 
-  // 2. Przypomnienie 24 h przed (mail + SMS).
+  // 2. Przypomnienie 24 h przed: tylko mail (potwierdzenia i przypomnienia mailowe są darmowe).
   const due24 = await prisma.booking.findMany({
-    where: { status: "PAID", remind24At: null, start: { lte: new Date(now.getTime() + 24 * 60 * MIN), gt: new Date(now.getTime() + 60 * MIN) } },
+    where: { status: "PAID", remind24At: null, start: { lte: new Date(now.getTime() + 24 * 60 * MIN), gt: new Date(now.getTime() + 3 * 60 * MIN) } },
   });
   for (const b of due24) {
     const r = reminder24(b);
     await prisma.booking.update({ where: { id: b.id }, data: { remind24At: now } });
     await sendEmail({ to: b.email, ...r.email, bookingId: b.id });
-    if (smsLead(b)) await sendSms(b.phone, r.sms, b.id);
     out.r24++;
   }
 
-  // 3. 10 min przed (mail + SMS).
-  const due10 = await prisma.booking.findMany({
-    where: { status: "PAID", remind10At: null, start: { lte: new Date(now.getTime() + 10 * MIN), gt: new Date(now.getTime() - 5 * MIN) } },
+  // 3. SMS 2 h przed (jedyny SMS do klienta; pole remind10At = "przypomnienie SMS wysłane").
+  // Okno 90–120 min: kto zarezerwował na ostatnią chwilę, nie dostaje SMS-a "za 2 godziny".
+  const due2h = await prisma.booking.findMany({
+    where: { status: "PAID", remind10At: null, start: { lte: new Date(now.getTime() + 120 * MIN), gt: new Date(now.getTime() + 90 * MIN) } },
   });
-  for (const b of due10) {
-    const r = reminder10(b);
+  for (const b of due2h) {
     await prisma.booking.update({ where: { id: b.id }, data: { remind10At: now } });
-    await sendEmail({ to: b.email, ...r.email, bookingId: b.id });
-    if (smsLead(b)) await sendSms(b.phone, r.sms, b.id);
+    if (smsLead(b)) await sendSms(b.phone, reminderSms(b), b.id);
     out.r10++;
   }
 

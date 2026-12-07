@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: { b?: strin
               <span className="eyebrow">{tr(l, { pl: "Kod rezerwacji", en: "Booking code" })}</span>
               <b style={{ fontSize: 40, fontWeight: 500, letterSpacing: ".18em" }}>{b.code}</b>
               <span style={{ color: "var(--muted)", maxWidth: "44ch" }}>
-                {tr(l, { pl: "Wysłaliśmy go też mailem i SMS-em. Na recepcji podaj ten kod albo imię i nazwisko.", en: "We've also sent it by email and SMS. Give this code or your name at the front desk." })}
+                {tr(l, { pl: "Wysłaliśmy go też mailem. Na recepcji podaj ten kod albo imię i nazwisko.", en: "We've also sent it by email. Give this code or your name at the front desk." })}
               </span>
             </div>
           </div>

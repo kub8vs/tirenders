@@ -104,14 +104,6 @@ ${btn(manageUrl(b.code), "Manage booking")}`,
   return { subject: t.subject, html: shell(t.title, t.body, { hero: true, kicker: l === "pl" ? "Rezerwacja potwierdzona" : "Booking confirmed", preheader: `${fmtLong(b.start, l)} · ${simById(b.simulatorId)?.name ?? ""}` }), text: `${t.title} ${fmtLong(b.start, l)} · ${simById(b.simulatorId)?.name} · ${b.durationMin} min · ${b.code}` };
 }
 
-export function confirmationSms(b: Booking) {
-  const sim = simById(b.simulatorId)?.name;
-  const when = `${fmtDate(b.start, "pl", { day: "2-digit", month: "2-digit" })} ${fmtTime(b.start)}`;
-  return lang(b) === "pl"
-    ? `TIRENDERS: Rezerwacja potwierdzona. ${when}, ${sim}, ${b.durationMin} min. Kod: ${b.code}. Na recepcji podaj kod albo imie i nazwisko, badz ${BOOKING.arriveEarlyMin} min wczesniej. Zarzadzaj: ${manageUrl(b.code)}`
-    : `TIRENDERS: Booking confirmed. ${when}, ${sim}, ${b.durationMin} min. Code: ${b.code}. Give the code or your name at the desk, ${BOOKING.arriveEarlyMin} min early. Manage: ${manageUrl(b.code)}`;
-}
-
 export function reminder24(b: Booking) {
   const l = lang(b);
   const sim = simById(b.simulatorId)?.name;
@@ -127,18 +119,12 @@ export function reminder24(b: Booking) {
   return { email: { subject: email.subject, html: shell(email.title, email.body, { hero: true, kicker: l === "pl" ? "Przypomnienie" : "Reminder" }) }, sms };
 }
 
-export function reminder10(b: Booking) {
-  const l = lang(b);
+// Jedyny SMS do klienta: 2 h przed startem. Bez polskich znaków, żeby zmieścić się w 1 SMS-ie (160 znaków).
+export function reminderSms(b: Booking) {
   const sim = simById(b.simulatorId)?.name;
-  const email =
-    l === "pl"
-      ? { subject: "Za 10 minut start", title: "Za 10 minut start.", body: `Stanowisko <b style="color:#fff">${sim}</b> jest gotowe. Na recepcji podaj kod <b style="color:#fff">${b.code}</b> albo imię i nazwisko.` }
-      : { subject: "Lights out in 10 minutes", title: "Lights out in 10 minutes.", body: `Rig <b style="color:#fff">${sim}</b> is ready. Give the code <b style="color:#fff">${b.code}</b> or your name at the desk.` };
-  const sms =
-    l === "pl"
-      ? `TIRENDERS: Za 10 min start! ${sim}, kod ${b.code}. Podaj go na recepcji.`
-      : `TIRENDERS: Lights out in 10 min! ${sim}, code ${b.code}. Give it at the desk.`;
-  return { email: { subject: email.subject, html: shell(email.title, email.body, { kicker: l === "pl" ? "Lights out" : "Lights out" }) }, sms };
+  return lang(b) === "pl"
+    ? `Widzimy sie za 2 godziny w ${sim}! Start ${fmtTime(b.start)}, ul. Postepu 11 (wjazd od Marynarskiej). Kod: ${b.code}. Badz ${BOOKING.arriveEarlyMin} min wczesniej. 2Real Simracing`
+    : `See you in 2 hours in the ${sim}! Start ${fmtTime(b.start)}, Postepu 11 (enter from Marynarska). Code: ${b.code}. Come ${BOOKING.arriveEarlyMin} min early. 2Real Simracing`;
 }
 
 export function reviewEmail(b: Booking) {
