@@ -1,6 +1,8 @@
 // Galeria w dwóch taśmach jadących w przeciwne strony, zdjęcia w naturalnych kolorach.
-const ROW_A = ["/img/foto/supra-nad-symulatorem.webp", "/img/foto/kokpit-symulator.webp", "/img/foto/baltic-supra.webp", "/img/foto/drift-m3.webp", "/img/foto/ekipa-tirenders.webp", "/img/foto/supra-2real.webp", "/img/foto/baltic-namiot.webp"];
-const ROW_B = ["/img/foto/m4-noc.webp", "/img/foto/silnik-m.webp", "/img/foto/baltic-supra-2.webp", "/img/foto/drift-czarne-m.webp", "/img/foto/bluza-tirenders.webp", "/img/foto/symulator-transport.webp", "/img/foto/wiszaca-supra.webp"];
+// Zdjęcia z salonu (grudzień 2026) przemieszane z ekipą i autami Tirenders.
+const F = (n: string) => `/img/foto/${n}.webp`;
+const ROW_A = ["salon-m4-ekrany", "supra-nad-symulatorem", "salon-370z", "kokpit-symulator", "salon-otwarcie-goscie", "baltic-supra", "salon-platformy-ruchu", "drift-m3", "salon-logo-ty-nie-grasz", "ekipa-tirenders", "salon-ekipa", "supra-2real"].map(F);
+const ROW_B = ["salon-e46-kokpit", "m4-noc", "salon-grafika-maska", "silnik-m", "salon-strefa-370z", "baltic-supra-2", "salon-kierownica-bmw", "drift-czarne-m", "salon-platforma-6dof", "wiszaca-supra", "salon-370z-tyl", "symulator-transport"].map(F);
 
 function Row({ imgs, reverse, offset }: { imgs: string[]; reverse?: boolean; offset: number }) {
   const items = [...imgs, ...imgs];
