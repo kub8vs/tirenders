@@ -118,6 +118,7 @@ export const ADMIN_ACCESS = {
   finance: ["OWNER"],
   reports: ["OWNER", "ACCOUNTING"],
   invoices: ["OWNER", "ACCOUNTING"],
+  settlements: ["OWNER"],
   codes: ["OWNER"],
   users: ["OWNER"],
   logs: ["OWNER"],

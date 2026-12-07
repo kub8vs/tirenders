@@ -126,3 +126,28 @@
   .adm-side, .adm-top, .no-print { display: none !important; }
   .adm-main { padding: 0; }
 }
+
+/* Rozliczenia: dokument na ekranie i na kartce A4 */
+.settle { background: #fff; color: #111; border-radius: 14px; padding: 36px; margin-bottom: 28px; font-size: 13px; }
+.settle h2 { font-size: 26px; margin: 4px 0 2px; color: #000; }
+.settle h3 { font-size: 15px; margin: 22px 0 8px; color: #000; }
+.settle p, .settle-kicker { color: #555; margin: 0; }
+.settle-kicker { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.settle-head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-end; border-bottom: 2px solid #000; padding-bottom: 16px; margin-bottom: 16px; }
+.settle-total { text-align: right; }
+.settle-total span { display: block; color: #555; font-size: 12px; }
+.settle-total b { font-size: 28px; color: #000; }
+.settle table { width: 100%; border-collapse: collapse; }
+.settle th, .settle td { color: #111; border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; font-weight: 400; background: none; }
+.settle thead th { font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #555; }
+.settle-sum td, .settle-cols td, .settle-list td:last-child { text-align: right; white-space: nowrap; }
+.settle-sum tr.strong th, .settle-sum tr.strong td { font-weight: 700; border-top: 2px solid #000; }
+.settle-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media (max-width: 700px) { .settle { padding: 18px; } .settle-cols { grid-template-columns: 1fr; } .settle-list { display: block; overflow-x: auto; } }
+@media print {
+  .settle { border-radius: 0; padding: 0; margin: 0; break-after: page; font-size: 10.5px; }
+  .settle:last-child { break-after: auto; }
+  .settle tr { break-inside: avoid; }
+  @page { size: A4; margin: 14mm; }
+  body { background: #fff !important; }
+}

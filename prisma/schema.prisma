@@ -169,3 +169,17 @@ model NotificationLog {
   bookingId String?
   createdAt DateTime @default(now())
 }
+
+/// Rozliczenie okresu: od końca poprzedniego rozliczenia do `to` (automatycznie 1. dnia miesiąca albo przyciskiem w panelu).
+model Settlement {
+  id        String   @id @default(cuid())
+  number    String   @unique // R/2026/001
+  from      DateTime
+  to        DateTime
+  auto      Boolean  @default(false)
+  createdBy String?
+  totals    Json // podsumowanie zamrożone w chwili rozliczenia
+  createdAt DateTime @default(now())
+
+  @@index([to])
+}
