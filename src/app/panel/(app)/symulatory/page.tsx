@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { Heat } from "@/components/panel/Charts";
 import PeriodTabs, { periodOf } from "@/components/panel/PeriodTabs";
+import SimBlocks from "@/components/panel/SimBlocks";
 import SimService from "@/components/panel/SimService";
 import { PRICES } from "@/config/site";
 import { staffUser } from "@/lib/auth";
 import { pln } from "@/lib/pricing";
-import { liveSims, serviceBoard } from "@/lib/sims";
+import { blockBoard, liveSims, serviceBoard } from "@/lib/sims";
 import { heatmap, lastDays, openMinutes, pct, periodStats } from "@/lib/stats";
 import { zoned } from "@/lib/time";
 
@@ -18,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: { p?: strin
   if (!(await staffUser("sims"))) redirect("/panel");
   const days = periodOf(searchParams.p);
   const r = lastDays(days);
-  const [s, sims, service] = await Promise.all([periodStats(r), liveSims(), serviceBoard()]);
+  const [s, sims, service, blocks] = await Promise.all([periodStats(r), liveSims(), serviceBoard(), blockBoard()]);
   const open = openMinutes(r);
   return (
     <>
@@ -28,6 +29,8 @@ export default async function Page({ searchParams }: { searchParams: { p?: strin
       </div>
       <h2 style={{ marginTop: 0 }}>Serwis</h2>
       <SimService rows={service} />
+      <h2>Wyłączenia na event</h2>
+      <SimBlocks sims={service.map((x) => ({ id: x.id, name: x.name }))} rows={blocks} />
       <h2>Statystyki stanowisk</h2>
       <div className="cards">
         {sims.map((sim) => {

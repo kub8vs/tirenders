@@ -45,8 +45,8 @@ const pl = {
     steps: [
       ["Wybierz czas", "Od 15 do 120 minut. Dłużej? Zadzwoń."],
       ["Wskaż stanowisko", "Na planie salonu widzisz, co jest wolne."],
-      ["Zapłać BLIK-iem", "Albo kartą, Apple Pay, Google Pay. Slot trzymamy 10 minut."],
-      ["Wjedź na tor", "Kod rezerwacji dostajesz mailem i SMS-em. O starcie przypomnimy."],
+      ["Zapłać BLIK-iem", "Albo szybkim przelewem. Slot trzymamy 10 minut."],
+      ["Wjedź na tor", "Kod rezerwacji dostajesz mailem. 2 godziny przed startem przypomnimy SMS-em."],
     ],
     pricingEyebrow: "Cennik",
     pricingTitle: "Płacisz za *minuty na torze.*",
@@ -118,8 +118,8 @@ const en: Dict = {
     steps: [
       ["Pick a duration", "15 to 120 minutes. Longer? Call us."],
       ["Choose a rig", "The venue map shows what's free."],
-      ["Pay with BLIK", "Or card, Apple Pay, Google Pay. We hold the slot for 10 minutes."],
-      ["Hit the track", "Your booking code comes by email and SMS. We'll remind you."],
+      ["Pay with BLIK", "Or a fast bank transfer. We hold the slot for 10 minutes."],
+      ["Hit the track", "Your booking code comes by email. We'll text you 2 hours before the start."],
     ],
     pricingEyebrow: "Pricing",
     pricingTitle: "You pay for *minutes on track.*",

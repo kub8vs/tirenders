@@ -24,6 +24,10 @@ const T = {
     exists: "To konto już istnieje. Zaloguj się albo użyj linku na e-mail.",
     invalid: "Hasło musi mieć min. 8 znaków, a imię min. 2 litery.",
     rate: "Za dużo prób. Odczekaj chwilę.",
+    forgot: "Nie pamiętasz hasła?",
+    forgotTitle: "Wpisz e-mail konta. Wyślemy link do ustawienia nowego hasła.",
+    forgotSend: "Wyślij link do zmiany hasła",
+    forgotSent: "Jeśli to konto istnieje, link jest już w skrzynce. Działa godzinę.",
   },
   en: {
     title: "Jump in.",
@@ -45,12 +49,16 @@ const T = {
     exists: "This account already exists. Sign in or use the email link.",
     invalid: "Password needs at least 8 characters and name at least 2 letters.",
     rate: "Too many attempts. Wait a moment.",
+    forgot: "Forgot your password?",
+    forgotTitle: "Enter your account email. We'll send a link to set a new password.",
+    forgotSend: "Send reset link",
+    forgotSent: "If this account exists, the link is in your inbox. It works for an hour.",
   },
 };
 
 export default function AuthForm({ lang, next, google, apple, error, register }: { lang: "pl" | "en"; next: string; google: boolean; apple: boolean; error?: string; register?: boolean }) {
   const t = T[lang];
-  const [mode, setMode] = useState<"login" | "register">(register ? "register" : "login");
+  const [mode, setMode] = useState<"login" | "register" | "forgot">(register ? "register" : "login");
   const [f, setF] = useState({ email: "", password: "", name: "", phone: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(error ? { ok: false, text: t.bad } : null);
   const [busy, setBusy] = useState(false);
@@ -83,6 +91,35 @@ export default function AuthForm({ lang, next, google, apple, error, register }:
       if (d.dev) setDevLink(d.dev);
     } else setMsg({ ok: false, text: r.status === 429 ? t.rate : t.invalid });
   };
+
+  const forgot = async () => {
+    if (!/\S+@\S+\.\S+/.test(f.email)) return setMsg({ ok: false, text: t.email });
+    setBusy(true);
+    const r = await fetch("/api/auth/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: f.email, lang }) });
+    const d = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (r.ok) {
+      setMsg({ ok: true, text: t.forgotSent });
+      if (d.dev) setDevLink(d.dev);
+    } else setMsg({ ok: false, text: r.status === 429 ? t.rate : t.invalid });
+  };
+  const linkBtn = { background: "none", border: 0, color: "var(--muted)", cursor: "pointer", textDecoration: "underline", fontSize: 14, justifySelf: "start", padding: 0 } as const;
+
+  if (mode === "forgot")
+    return (
+      <form onSubmit={(e) => { e.preventDefault(); forgot(); }} style={{ display: "grid", gap: 18 }} noValidate>
+        <h1 style={{ fontSize: "clamp(44px, 7vw, 80px)" }}>{t.forgot}</h1>
+        <p>{t.forgotTitle}</p>
+        <div className="field">
+          <label htmlFor="f-email">{t.email}</label>
+          <input id="f-email" className="input" type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+        </div>
+        <button className="btn-white" type="submit" disabled={busy}>{t.forgotSend}</button>
+        {msg && <p className={msg.ok ? "ok" : "err"} role="status">{msg.text}</p>}
+        {devLink && <p className="notice">Tryb lokalny: <a href={devLink}>otwórz link</a></p>}
+        <button type="button" style={linkBtn} onClick={() => { setMode("login"); setMsg(null); }}>{t.toLogin}</button>
+      </form>
+    );
 
   return (
     <div style={{ display: "grid", gap: 26 }}>
@@ -125,6 +162,11 @@ export default function AuthForm({ lang, next, google, apple, error, register }:
         <div className="field">
           <label htmlFor="a-pass">{t.password}</label>
           <input id="a-pass" className="input" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+          {mode === "login" && (
+            <button type="button" style={{ ...linkBtn, marginTop: 8, fontSize: 13 }} onClick={() => { setMode("forgot"); setMsg(null); setDevLink(null); }}>
+              {t.forgot}
+            </button>
+          )}
         </div>
         <button className="btn-white" type="submit" disabled={busy}>
           {mode === "login" ? t.signin : t.register}

@@ -2,11 +2,11 @@ import { Prisma, type Booking } from "@prisma/client";
 import { BOOKING, SITE, simById } from "@/config/site";
 import { isFree, validStart } from "./availability";
 import { prisma } from "./db";
-import { sendEmail, sendSms } from "./notify";
+import { sendEmail } from "./notify";
 import { createCheckout, expireCheckout, paymentStatus, refund, type PayMethod } from "./payments";
 import { quote } from "./pricing";
 import { serviceBlocks, services } from "./sims";
-import { appUrl, cancelledEmail, confirmationEmail, confirmationSms, rescheduledEmail, staffEmail } from "./templates";
+import { appUrl, cancelledEmail, confirmationEmail, rescheduledEmail, staffEmail } from "./templates";
 import { MIN } from "./time";
 import { alarm } from "./alarm";
 import { InvoiceBuyer, invoicesLive, issueInvoice } from "./invoices";
@@ -87,7 +87,7 @@ export async function createBooking(input: NewBooking) {
   // a o tym, kto dostał termin, decyduje ograniczenie booking_no_overlap w bazie.
   await releaseStaleHolds(prisma, ids, input.start, end);
   const service = await services();
-  for (const id of ids) if (serviceBlocks(service, id, input.start) || !(await isFree(prisma, id, input.start, end))) throw new BookingError("slot_taken");
+  for (const id of ids) if (serviceBlocks(service, id, input.start, end) || !(await isFree(prisma, id, input.start, end))) throw new BookingError("slot_taken");
   const firstName = input.firstName.trim();
   const lastName = input.lastName.trim();
   const email = input.email.trim().toLowerCase();
@@ -219,7 +219,6 @@ async function afterPaid(b: Booking) {
   // Regulamin § 5 ust. 8: potwierdzenie z regulaminem w załączniku.
   const terms = [{ filename: "Regulamin-2realsimracing.pdf", path: `${appUrl()}/dokumenty/regulamin-2realsimracing.pdf` }];
   await sendEmail({ to: b.email, subject: m.subject, html: m.html, text: m.text, attachments: terms, bookingId: b.id });
-  if (smsLead(b)) await sendSms(b.phone, confirmationSms(b), b.id);
   // Rezerwacja zrobiona w ciągu 24 h: przypomnienie 24 h nie ma sensu.
   if (b.start.getTime() - Date.now() < 24 * 60 * MIN) await prisma.booking.update({ where: { id: b.id }, data: { remind24At: new Date(0) } });
   const staff = process.env.STAFF_NOTIFY_EMAIL;
@@ -271,8 +270,8 @@ export async function rescheduleBooking(id: string, newStart: Date, newSimId: st
   if (!sim || sim.status !== "ACTIVE") throw new BookingError("invalid");
   // Zmiana na droższe stanowisko wymagałaby dopłaty – klient może wybrać tylko tę samą grupę cenową.
   if (by === "customer" && sim.priceGroup !== simById(b.simulatorId)?.priceGroup) throw new BookingError("not_allowed");
-  if (serviceBlocks(await services(), simulatorId, newStart)) throw new BookingError("slot_taken");
   const end = new Date(newStart.getTime() + b.durationMin * MIN);
+  if (serviceBlocks(await services(), simulatorId, newStart, end)) throw new BookingError("slot_taken");
   const updated = await prisma.$transaction(async (tx) => {
     await releaseStaleHolds(tx, [simulatorId], newStart, end);
     if (!(await isFree(tx, simulatorId, newStart, end, b.id))) throw new BookingError("slot_taken");
