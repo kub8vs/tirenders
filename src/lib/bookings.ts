@@ -8,6 +8,8 @@ import { quote } from "./pricing";
 import { serviceBlocks, services } from "./sims";
 import { appUrl, cancelledEmail, confirmationEmail, confirmationSms, rescheduledEmail, staffEmail } from "./templates";
 import { MIN } from "./time";
+import { alarm } from "./alarm";
+import { InvoiceBuyer, invoicesLive, issueInvoice } from "./invoices";
 import { bookingCode } from "./tokens";
 
 export class BookingError extends Error {
@@ -60,6 +62,7 @@ export type NewBooking = {
   note?: string;
   markPaid?: boolean; // tylko panel obsługi
   payLink?: boolean; // tylko panel obsługi: klient płaci linkiem z SMS-a, termin czeka do BOOKING.payLinkHours
+  invoice?: InvoiceBuyer | null; // dane do faktury na firmę
   method?: PayMethod; // metoda wybrana na stronie (BLIK, karta, Google Pay, Apple Pay)
 };
 
@@ -122,6 +125,7 @@ export async function createBooking(input: NewBooking) {
     paymentMethod: input.markPaid ? "ONSITE" : null,
     holdExpiresAt: input.markPaid ? null : holdUntil,
     source: input.source ?? "ONLINE",
+    ...(input.invoice ? { invoiceBuyer: input.invoice } : {}),
     note: input.note ?? (q.groupPercent ? `Rabat grupowy ${q.groupPercent}% (${ids.length} stanowisk)` : undefined),
     locale,
   }));
@@ -148,14 +152,25 @@ export const smsLead = (b: Booking) => !b.groupId || b.groupId === b.code;
 /** Wywoływane przez powiadomienie Tpay albo bramkę testową. Idempotentne. */
 export async function markPaid(bookingId: string, ref: { provider: string; ref?: string; method?: string }) {
   const first = await prisma.booking.findUnique({ where: { id: bookingId } });
-  if (!first?.groupId) return markOnePaid(bookingId, ref);
+  if (!first?.groupId) return invoiceAfterPaid(await markOnePaid(bookingId, ref));
   const group = await prisma.booking.findMany({ where: { groupId: first.groupId }, orderBy: { createdAt: "asc" } });
   let out = first;
   for (const g of group) {
     const r = await markOnePaid(g.id, ref);
     if (g.id === first.id && r) out = r;
   }
-  return out;
+  return invoiceAfterPaid(out);
+}
+
+/** Klient zaznaczył fakturę na firmę: wystawiamy ją w Fakturowni i wysyłamy mailem. Błąd nie psuje rezerwacji (alarm + ponowienie w panelu). */
+async function invoiceAfterPaid<T extends Booking | null>(b: T): Promise<T> {
+  if (!b || b.status !== "PAID" || !b.invoiceBuyer || b.invoiceNumber || !invoicesLive()) return b;
+  try {
+    await issueInvoice(b);
+  } catch (e) {
+    await alarm("faktura", e);
+  }
+  return b;
 }
 
 /** Zapasowe potwierdzenie płatności po powrocie z Tpay (gdy powiadomienie się spóźnia albo nie dociera). */

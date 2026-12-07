@@ -7,6 +7,8 @@ import { sendEmail } from "@/lib/notify";
 import { pln } from "@/lib/pricing";
 import { buildWorkbook, dayRange, monthRange, yesterdayWarsaw } from "@/lib/report";
 import { reportEmail } from "@/lib/templates";
+import { createSettlement, monthStartWarsaw, type SettlementTotals } from "@/lib/settlements";
+import { appUrl } from "@/lib/templates";
 import { todayWarsaw, zoned } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -37,8 +39,9 @@ async function daily() {
       });
   }
 
+  const settled = await monthlySettlement();
   const to = (process.env.REPORT_EMAILS || "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (!to.length) return NextResponse.json({ desk: desk.length, skipped: "REPORT_EMAILS not set" });
+  if (!to.length) return NextResponse.json({ desk: desk.length, skipped: "REPORT_EMAILS not set", settled });
 
   const y = yesterdayWarsaw();
   const day = await buildWorkbook(dayRange(y), `Raport dzienny ${y}`);
@@ -58,5 +61,22 @@ async function daily() {
       await sendEmail({ to: addr, subject: `Raport miesięczny ${label}`, html: reportEmail(`Raport ${label}`, summary(month.data)), attachments: [{ filename: `tirenders-raport-${label}.xlsx`, content: month.buffer }] });
     monthly = true;
   }
-  return NextResponse.json({ desk: desk.length, day: y, monthly });
+  return NextResponse.json({ desk: desk.length, day: y, monthly, settled });
+}
+
+/** 1. dnia miesiąca: rozliczenie od poprzedniego rozliczenia do północy i mail do właścicieli z linkiem do PDF. */
+async function monthlySettlement() {
+  if (zoned(new Date()).d !== 1) return null;
+  const s = await createSettlement(monthStartWarsaw(), { auto: true });
+  if (!s) return null;
+  const t = s.totals as SettlementTotals;
+  const owners = (await prisma.user.findMany({ where: { role: "OWNER" }, select: { email: true } })).map((u) => u.email);
+  const extra = (process.env.REPORT_EMAILS || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const link = `${appUrl()}/panel/rozliczenia/${s.id}`;
+  const html = reportEmail(
+    `Rozliczenie ${s.number}`,
+    `<p>Rezerwacje: <b style="color:#fff">${t.bookings}</b> · ${pln(t.bookingsGross)}<br>Zwroty: ${pln(t.refundsGross)}<br>Sprzedaż w salonie: ${pln(t.salesGross)}<br>Razem brutto: <b style="color:#fff">${pln(t.totalGross)}</b> (netto ${pln(t.net)}, VAT ${pln(t.vat)})<br>Faktury na firmy: ${t.invoices.length} · ${pln(t.invoicedGross)}</p><p><a href="${link}" style="color:#fff">Otwórz rozliczenie i pobierz PDF</a></p>`,
+  );
+  for (const addr of [...new Set([...owners, ...extra])]) await sendEmail({ to: addr, subject: `Rozliczenie ${s.number}`, html });
+  return s.number;
 }

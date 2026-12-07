@@ -6,6 +6,7 @@ import { BookingError, createBooking, isBusyError } from "@/lib/bookings";
 import { prisma } from "@/lib/db";
 import { alarm } from "@/lib/alarm";
 import { allow, clientIp } from "@/lib/ratelimit";
+import { InvoiceBuyer } from "@/lib/invoices";
 import { paymentsLive, testPayAllowed } from "@/lib/payments";
 
 const Body = z.object({
@@ -21,6 +22,7 @@ const Body = z.object({
   terms: z.literal(true),
   lang: z.enum(["pl", "en"]).default("pl"),
   method: z.enum(["blik", "card", "gpay", "apay"]).default("blik"),
+  invoice: InvoiceBuyer.nullable().optional(),
 });
 
 export async function POST(req: Request) {
@@ -68,6 +70,7 @@ async function handle(req: Request) {
       userId: user?.id,
       locale: d.lang,
       method: d.method,
+      invoice: d.invoice ?? null,
     });
     return NextResponse.json({ id: booking.id, code: booking.code, holdExpiresAt: booking.holdExpiresAt, checkoutUrl });
   } catch (e) {
