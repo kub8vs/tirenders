@@ -22,6 +22,8 @@ export default function RigCards({ lang, soon, from }: { lang: "pl" | "en"; soon
           data-reveal
           data-delay={(i % 4) * 90}
         >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="rig-photo" src={s.photo} alt="" loading="lazy" decoding="async" />
           <span className="rig-num" aria-hidden="true">
             #{i + 1}
           </span>
@@ -37,7 +39,11 @@ export default function RigCards({ lang, soon, from }: { lang: "pl" | "en"; soon
             <span>{s.body[lang]}</span>
           </span>
           <span className="rig-foot">
-            <span>15–120 min</span>
+            <span className="rig-modes">
+              {s.modes.map((m) => (
+                <i key={m}>{m === "drift" ? "Drift" : "Race"}</i>
+              ))}
+            </span>
             <span>
               {from} <b>{PRICES[s.priceGroup][15]} zł</b>
             </span>

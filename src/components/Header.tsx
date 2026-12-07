@@ -31,14 +31,16 @@ export default function Header({ t, lang }: { t: Dict; lang: Lang }) {
   }, [path]);
 
   const links: [string, string][] = [
+    ["/", t.nav.home],
     ["/oferta", t.nav.offer],
     ["/cennik", t.nav.pricing],
     ["/rezerwacja", t.nav.booking],
     ["/sklep", t.nav.shop],
     ["/o-nas", t.nav.about],
     ["/faq", t.nav.faq],
+    ["/jak-dojechac", t.nav.directions],
   ];
-  const cur = (href: string) => (path === href || path.startsWith(href + "/") ? "page" : undefined);
+  const cur = (href: string) => (path === href || (href !== "/" && path.startsWith(href + "/")) ? "page" : undefined);
   const switchLang = () => {
     document.cookie = `lang=${lang === "pl" ? "en" : "pl"}; path=/; max-age=31536000; samesite=lax`;
     router.refresh();
@@ -63,13 +65,6 @@ export default function Header({ t, lang }: { t: Dict; lang: Lang }) {
           <button className="lang" type="button" onClick={switchLang} aria-label={lang === "pl" ? "Switch to English" : "Przełącz na polski"}>
             {lang === "pl" ? "EN" : "PL"}
           </button>
-          <span className="status-pill">
-            <span className="dot" aria-hidden="true" />
-            <span>
-              {t.pill.status}
-              <small>{t.pill.city}</small>
-            </span>
-          </span>
           <Link href={data?.user ? "/konto" : "/konto/logowanie"} className="btn-white acct-pill">
             {data?.user ? t.account.account : t.account.signIn}
           </Link>

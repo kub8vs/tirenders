@@ -3,8 +3,8 @@ import Hero from "@/components/hero/Hero";
 import ColorGallery from "@/components/home/ColorGallery";
 import Reel from "@/components/home/Reel";
 import HowTrack from "@/components/home/HowTrack";
+import SalonMap from "@/components/SalonMap";
 import RigCards from "@/components/home/RigCards";
-import SectorStrip from "@/components/home/SectorStrip";
 import Manifesto from "@/components/Manifesto";
 import Marquee from "@/components/Marquee";
 import PriceTable from "@/components/PriceTable";
@@ -22,13 +22,7 @@ export default function Home() {
     <>
       <Hero t={d.hero} />
 
-      <section className="section" id="start">
-        <div className="wrap">
-          <SectorStrip specs={d.hero.specs} />
-        </div>
-      </section>
-
-      <section className="section rigs-section">
+      <section className="section rigs-section" id="start">
         <div className="wrap">
           <div className="sec-head">
             <p className="eyebrow" data-reveal>{h.rigsEyebrow}</p>
@@ -122,6 +116,26 @@ export default function Home() {
             <img src="/img/foto/merch-tirenders.webp" alt="Koszulka Tirenders" loading="lazy" data-parallax="0.12" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/img/himera/wkrotce-dostepne-g0.jpg" alt="Kominiarka Himery" loading="lazy" data-parallax="-0.12" />
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="wrap split map-split">
+          <div className="sec-head" style={{ marginBottom: 0 }}>
+            <p className="eyebrow" data-reveal>{tr(l, { pl: "Jak dojechać", en: "Getting here" })}</p>
+            <Split text={tr(l, { pl: "Postępu 11, *Warszawa.*", en: "Postępu 11, *Warsaw.*" })} className="sec-title" />
+            <p className="sec-lead" data-reveal>
+              <Rich text={tr(l, { pl: "Wjazd od *Marynarskiej*, drugą bramą na Postępu. Parking na miejscu, wejście główne od ul. Postępu.", en: "Drive in from *Marynarska* through the second gate on Postępu. Parking on site, main entrance on Postępu." })} />
+            </p>
+            <div data-reveal>
+              <Cta href="/jak-dojechac" ghost>
+                {tr(l, { pl: "Pełny dojazd", en: "Full directions" })}
+              </Cta>
+            </div>
+          </div>
+          <div data-reveal>
+            <SalonMap size="mini" lang={l} />
           </div>
         </div>
       </section>

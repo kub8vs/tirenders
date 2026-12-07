@@ -108,35 +108,6 @@ export default function PricingInfo({ lang }: { lang: "pl" | "en" }) {
         </div>
       </section>
 
-      {/* oś czasu odwołań */}
-      <section className="pi-card pi-anim">
-        <div className="pi-text" style={{ maxWidth: "none" }}>
-          <h2>{t.cancelTitle}</h2>
-          <p>{t.cancelLead}</p>
-        </div>
-        <div className="tl">
-          <div className="tl-bar">
-            {t.zones.map(([c]) => (
-              <span key={c} className={`tl-seg ${c}`} />
-            ))}
-          </div>
-          <div className="tl-marks">
-            {t.marks.map((m) => (
-              <span key={m}>{m}</span>
-            ))}
-          </div>
-          <div className="tl-zones">
-            {t.zones.map(([c, a, b]) => (
-              <div key={c} className={`tl-zone ${c}`}>
-                <i className="lamp" />
-                <b>{a}</b>
-                <span>{b}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* płatności + hold */}
       <div className="pi-row">
         <section className="pi-card pi-anim">
@@ -184,6 +155,35 @@ export default function PricingInfo({ lang }: { lang: "pl" | "en" }) {
         </div>
       </section>
 
+      {/* oś czasu odwołań */}
+      <section className="pi-card pi-anim pi-cancel">
+        <div className="pi-text" style={{ maxWidth: "none" }}>
+          <h2>{t.cancelTitle}</h2>
+          <p>{t.cancelLead}</p>
+        </div>
+        <div className="tl">
+          <div className="tl-bar">
+            {t.zones.map(([c]) => (
+              <span key={c} className={`tl-seg ${c}`} />
+            ))}
+          </div>
+          <div className="tl-marks">
+            {t.marks.map((m) => (
+              <span key={m}>{m}</span>
+            ))}
+          </div>
+          <div className="tl-zones">
+            {t.zones.map(([c, a, b]) => (
+              <div key={c} className={`tl-zone ${c}`}>
+                <i className="lamp" />
+                <b>{a}</b>
+                <span>{b}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <style jsx>{`
         .pi { display: grid; gap: 12px; }
         .pi-card { border: 1px solid var(--line); border-radius: 22px; background: #070707; padding: clamp(22px, 3vw, 40px); position: relative; overflow: hidden; }
@@ -210,6 +210,14 @@ export default function PricingInfo({ lang }: { lang: "pl" | "en" }) {
         .in .free-list li:nth-child(3) { transition-delay: .3s; }
         .free-list b { color: #9ff0c0; font-weight: 500; }
 
+        .pi-cancel { padding: clamp(18px, 2.2vw, 26px); }
+        .pi-cancel .pi-text h2 { font-size: clamp(20px, 2vw, 26px); }
+        .pi-cancel .pi-text p { font-size: 14px; }
+        .pi-cancel .tl { margin-top: 20px; }
+        .pi-cancel .tl-zones { gap: 8px; margin-top: 16px; }
+        .pi-cancel .tl-zone { padding: 12px 14px; border-radius: 12px; }
+        .pi-cancel .tl-zone b { font-size: 14px; }
+        .pi-cancel .tl-zone span { font-size: 13px; }
         .tl { margin-top: 36px; }
         .tl-bar { display: grid; grid-template-columns: 3fr 2fr 1fr; gap: 4px; height: 10px; }
         .tl-seg { border-radius: 6px; transform: scaleX(0); transform-origin: left; transition: transform .9s cubic-bezier(.6,0,.2,1); }

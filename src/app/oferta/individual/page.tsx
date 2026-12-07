@@ -17,7 +17,7 @@ export default function Page() {
   return (
     <>
       <div className="wrap page-hero">
-        <p className="eyebrow">{tr(l, { pl: "Oferta", en: "Offer" })} / Individual</p>
+        <p className="eyebrow">{tr(l, { pl: "Nasze symulatory", en: "Our simulators" })} / Individual</p>
         <Split as="h1" text={tr(l, { pl: "Oferta *szyta pod Ciebie.*", en: "An offer *built around you.*" })} />
         <p>
           <Rich text={tr(l, { pl: "Masz pomysł, który nie mieści się w cenniku? *Napisz albo zadzwoń*, a ustalimy szczegóły razem.", en: "Got an idea that doesn't fit the price list? *Message or call us* and we'll work out the details together." })} />
