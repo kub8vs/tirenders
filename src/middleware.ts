@@ -74,7 +74,7 @@ main{min-height:100%;display:flex;flex-direction:column;align-items:center;justi
 .addr{display:flex;flex-direction:column;gap:6px;align-items:center;color:#f4f4f2;text-decoration:none;padding:16px 26px;border:1px solid rgba(255,255,255,.14);border-radius:999px;transition:border-color .25s,background .25s}
 .addr:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.04)}
 .addr b{font-size:clamp(18px,4.6vw,24px);font-weight:700;letter-spacing:.01em}.addr small{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#8c8c8c}
-.tel{color:#8c8c8c;text-decoration:none;font-size:13px;letter-spacing:.14em}
+.ig{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}.ig a{color:#8c8c8c;text-decoration:none;font-size:13px;letter-spacing:.14em;border-bottom:1px solid #333;padding-bottom:2px}.ig a:hover{color:#fff;border-color:#fff}
 </style></head><body><main>
 <img class="logo" src="/img/2real-logo.webp" alt="2Real Simracing by Tirenders" width="1109" height="384">
 <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -86,7 +86,7 @@ main{min-height:100%;display:flex;flex-direction:column;align-items:center;justi
 </div>
 <p class="when">Otwarcie <span>piątek 11.12.2026 · 14:00</span></p>
 <a class="addr" href="https://maps.google.com/?q=ul.+Post%C4%99pu+11,+02-676+Warszawa" target="_blank" rel="noopener"><b>ul. Postępu 11</b><small>02-676 Warszawa · Mokotów</small></a>
-<a class="tel" href="tel:+48733675464">+48 733 675 464</a>
+<nav class="ig"><a href="https://www.instagram.com/2realsimracing/" target="_blank" rel="noopener">@2realsimracing</a><a href="https://www.instagram.com/tirenders_/" target="_blank" rel="noopener">@tirenders_</a></nav>
 </main>
 <script>
 var T=Date.parse("2026-12-11T14:00:00+01:00"),L=document.querySelectorAll(".lights i");
