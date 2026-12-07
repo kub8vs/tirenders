@@ -11,6 +11,8 @@ export default function PanelShell({ groups, email, role, children }: { groups: 
   const path = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
+  // Wyjście: wylogowanie i powrót na stronę główną.
+  const exit = () => signOut({ callbackUrl: "/" });
   // Najdłuższy pasujący adres jest aktywny (żeby /panel nie świecił się na każdej podstronie).
   const all = groups.flatMap((g) => g.items.map(([h]) => h));
   const active = all.filter((h) => path === h || path.startsWith(h + "/")).sort((a, b) => b.length - a.length)[0];
@@ -18,7 +20,10 @@ export default function PanelShell({ groups, email, role, children }: { groups: 
     <div className="adm">
       <div className="adm-top">
         <Link href="/panel"><img src="/img/2real-logo-sm.webp" alt="2Real Simracing" width={520} height={180} /></Link>
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="adm-side">{open ? "Zamknij" : "Menu"}</button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button type="button" onClick={exit}>Wyjdź</button>
+          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="adm-side">{open ? "Zamknij" : "Menu"}</button>
+        </div>
       </div>
       <aside id="adm-side" className={`adm-side${open ? " open" : ""}`}>
         <Link href="/panel" className="adm-brand">
@@ -38,7 +43,7 @@ export default function PanelShell({ groups, email, role, children }: { groups: 
         <div className="adm-me">
           {email}
           <small>{role}</small>
-          <button type="button" onClick={() => signOut({ callbackUrl: "/panel/logowanie" })}>Wyloguj</button>
+          <button type="button" className="adm-exit" onClick={exit}>Wyjdź z panelu</button>
         </div>
       </aside>
       <div className="adm-main">{children}</div>
