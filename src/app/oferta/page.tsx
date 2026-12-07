@@ -4,7 +4,7 @@ import Rich from "@/components/Rich";
 import Split from "@/components/Split";
 import { getLang, tr } from "@/lib/i18n";
 
-export const metadata = { title: "Oferta" };
+export const metadata = { title: "Nasze symulatory" };
 
 export default function Page() {
   const l = getLang();
@@ -16,8 +16,8 @@ export default function Page() {
   return (
     <>
       <div className="wrap page-hero">
-        <p className="eyebrow">{tr(l, { pl: "Oferta", en: "Offer" })}</p>
-        <Split as="h1" text={tr(l, { pl: "Prawdziwe auta. *Wirtualny tor.*", en: "Real cars. *Virtual track.*" })} />
+        <p className="eyebrow">{tr(l, { pl: "Stanowiska", en: "Rigs" })}</p>
+        <Split as="h1" text={tr(l, { pl: "Nasze *symulatory.*", en: "Our *simulators.*" })} />
         <p>
           <Rich
             text={tr(l, {

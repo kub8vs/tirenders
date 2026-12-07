@@ -10,7 +10,7 @@ import { analyticsReady, sum, visits } from "@/lib/vercelAnalytics";
 export const dynamic = "force-dynamic";
 
 const DEVICE: Record<string, string> = { mobile: "Telefon", desktop: "Komputer", tablet: "Tablet" };
-const PAGE: Record<string, string> = { "/": "Strona główna", "/rezerwacja": "Rezerwacja", "/oferta": "Oferta", "/cennik": "Cennik", "/faq": "FAQ", "/o-nas": "O nas", "/regulamin": "Regulamin", "/sklep": "Sklep" };
+const PAGE: Record<string, string> = { "/": "Strona główna", "/rezerwacja": "Rezerwacja", "/oferta": "Nasze symulatory", "/cennik": "Cennik", "/faq": "FAQ", "/o-nas": "O nas", "/regulamin": "Regulamin", "/sklep": "Sklep" };
 
 export default async function Page({ searchParams }: { searchParams: { p?: string } }) {
   if (!(await staffUser("site"))) redirect("/panel");

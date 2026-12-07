@@ -17,6 +17,11 @@ export const SITE = {
   },
   himeraShop: "https://himeradrop.com",
   timezone: "Europe/Warsaw",
+  // Pinezki na mapie dojazdu. parking: null = jeszcze bez dokładnej lokalizacji (czekamy na współrzędne).
+  geo: {
+    salon: { lat: 52.1780179, lon: 20.9960611 },
+    parking: null as { lat: number; lon: number } | null,
+  },
   vatRate: 23,
 };
 
@@ -68,19 +73,22 @@ export type SimDef = {
   priceGroup: PriceGroup;
   status: "ACTIVE" | "COMING_SOON" | "OUT_OF_SERVICE";
   dof: number | null;
+  // Tryby jazdy: drift wymaga hamulca ręcznego i sprzęgła, więc nie wszędzie się da.
+  modes: ("drift" | "race")[];
+  photo: string;
   // pozycja na planie salonu (0–100)
   plan: { x: number; y: number; r: number };
 };
 
 // 7 stanowisk wg Tirenders (14.10.2026): BMW E46 dołączyło jako trzecia karoseria.
 export const SIMULATORS: SimDef[] = [
-  { id: "bmw-m4", name: "BMW M4 F82", body: { pl: "Pełna karoseria BMW M4 F82, oryginalny kokpit", en: "Full BMW M4 F82 body, original cockpit" }, priceGroup: "STANDARD", status: "ACTIVE", dof: null, plan: { x: 13, y: 26, r: -8 } },
-  { id: "bmw-e46", name: "BMW E46", body: { pl: "Pełna karoseria BMW E46, oryginalny kokpit", en: "Full BMW E46 body, original cockpit" }, priceGroup: "STANDARD", status: "ACTIVE", dof: null, plan: { x: 18, y: 64, r: -4 } },
-  { id: "dof5-a", name: "Motion 5DOF #1", body: { pl: "Platforma ruchu 5DOF: czujesz każdy krawężnik", en: "5DOF motion platform: feel every kerb" }, priceGroup: "MOTION5", status: "ACTIVE", dof: 5, plan: { x: 37, y: 22, r: 0 } },
-  { id: "dof5-b", name: "Motion 5DOF #2", body: { pl: "Druga platforma 5DOF: ścigaj się z kumplem obok", en: "Second 5DOF rig: race your mate side by side" }, priceGroup: "MOTION5", status: "ACTIVE", dof: 5, plan: { x: 62, y: 22, r: 0 } },
-  { id: "dof6", name: "Motion 6DOF", body: { pl: "Pełne 6 stopni swobody. Najmocniejsze stanowisko w salonie", en: "Full 6 degrees of freedom. The heaviest hitter in the room" }, priceGroup: "MOTION6", status: "ACTIVE", dof: 6, plan: { x: 87, y: 26, r: 8 } },
-  { id: "gt3", name: "Formuła 1", body: { pl: "Kokpit bolidu Formuły 1: pozycja jak w bolidzie, kierownica formułowa", en: "Formula 1 cockpit: single-seater driving position, formula wheel" }, priceGroup: "GT3", status: "ACTIVE", dof: null, plan: { x: 50, y: 62, r: 0 } },
-  { id: "nissan-370z", name: "Nissan 370Z", body: { pl: "Pełna karoseria Nissana 370Z (w budowie)", en: "Full Nissan 370Z body (being built)" }, priceGroup: "PREMIUM", status: "COMING_SOON", dof: null, plan: { x: 82, y: 64, r: 4 } },
+  { id: "bmw-m4", name: "BMW M4 F82", body: { pl: "Pełna karoseria BMW M4 F82, oryginalny kokpit", en: "Full BMW M4 F82 body, original cockpit" }, priceGroup: "STANDARD", status: "ACTIVE", dof: null, modes: ["drift", "race"], photo: "/img/foto/salon-m4-ekrany.webp", plan: { x: 13, y: 26, r: -8 } },
+  { id: "bmw-e46", name: "BMW E46", body: { pl: "Pełna karoseria BMW E46, oryginalny kokpit", en: "Full BMW E46 body, original cockpit" }, priceGroup: "STANDARD", status: "ACTIVE", dof: null, modes: ["drift", "race"], photo: "/img/foto/salon-e46-kokpit.webp", plan: { x: 18, y: 64, r: -4 } },
+  { id: "dof5-a", name: "Motion 5DOF #1", body: { pl: "Platforma ruchu 5DOF: czujesz każdy krawężnik", en: "5DOF motion platform: feel every kerb" }, priceGroup: "MOTION5", status: "ACTIVE", dof: 5, modes: ["race"], photo: "/img/foto/salon-platformy-ruchu.webp", plan: { x: 37, y: 22, r: 0 } },
+  { id: "dof5-b", name: "Motion 5DOF #2", body: { pl: "Druga platforma 5DOF: ścigaj się z kumplem obok", en: "Second 5DOF rig: race your mate side by side" }, priceGroup: "MOTION5", status: "ACTIVE", dof: 5, modes: ["drift", "race"], photo: "/img/foto/kokpit-symulator.webp", plan: { x: 62, y: 22, r: 0 } },
+  { id: "dof6", name: "Motion 6DOF", body: { pl: "Pełne 6 stopni swobody. Najmocniejsze stanowisko w salonie", en: "Full 6 degrees of freedom. The heaviest hitter in the room" }, priceGroup: "MOTION6", status: "ACTIVE", dof: 6, modes: ["drift", "race"], photo: "/img/foto/salon-platforma-6dof.webp", plan: { x: 87, y: 26, r: 8 } },
+  { id: "gt3", name: "Formuła 1", body: { pl: "Kokpit bolidu Formuły 1: pozycja jak w bolidzie, kierownica formułowa", en: "Formula 1 cockpit: single-seater driving position, formula wheel" }, priceGroup: "GT3", status: "ACTIVE", dof: null, modes: ["race"], photo: "/img/foto/symulator-transport.webp", plan: { x: 50, y: 62, r: 0 } },
+  { id: "nissan-370z", name: "Nissan 370Z", body: { pl: "Pełna karoseria Nissana 370Z, oryginalny kokpit", en: "Full Nissan 370Z body, original cockpit" }, priceGroup: "PREMIUM", status: "ACTIVE", dof: null, modes: ["drift", "race"], photo: "/img/foto/salon-370z.webp", plan: { x: 82, y: 64, r: 4 } },
 ];
 
 export const simById = (id: string) => SIMULATORS.find((s) => s.id === id);

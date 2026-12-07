@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export function generateMetadata({ params }: { params: { id: string } }) {
   const s = simById(params.id);
-  return { title: s ? s.name : "Oferta" };
+  return { title: s ? s.name : "Nasze symulatory" };
 }
 
 // Krótkie opisy do czasu, aż Tirenders przyśle finalne teksty (klient: „opisy dopracujemy wspólnie”).
@@ -37,6 +37,7 @@ export default function Page({ params }: { params: { id: string } }) {
   const specs: [string, string][] = [
     [tr(l, { pl: "Typ", en: "Type" }), KIND[s.priceGroup][l]],
     [tr(l, { pl: "Ruch", en: "Motion" }), s.dof ? `${s.dof}DOF` : tr(l, { pl: "Statyczne", en: "Static" })],
+    [tr(l, { pl: "Tryby jazdy", en: "Driving modes" }), s.modes.map((m) => (m === "drift" ? "Drift" : "Race")).join(" / ")],
     [tr(l, { pl: "Czas jazdy", en: "Session" }), `${BOOKING.durations[0]}–${BOOKING.durations[BOOKING.durations.length - 1]} min`],
     [tr(l, { pl: "Status", en: "Status" }), active ? tr(l, { pl: "Dostępne", en: "Available" }) : tr(l, { pl: "W budowie", en: "Being built" })],
   ];
@@ -44,7 +45,7 @@ export default function Page({ params }: { params: { id: string } }) {
     <>
       <div className="wrap page-hero sim-hero">
         <p className="eyebrow">
-          <Link href="/oferta">{tr(l, { pl: "Oferta", en: "Offer" })}</Link> / {tr(l, { pl: "Stanowisko", en: "Rig" })} #{i + 1}
+          <Link href="/oferta">{tr(l, { pl: "Nasze symulatory", en: "Our simulators" })}</Link> / {tr(l, { pl: "Stanowisko", en: "Rig" })} #{i + 1}
         </p>
         <Split as="h1" text={rest.length ? `${first} *${rest.join(" ")}*` : `*${first}*`} />
         <p>
@@ -66,13 +67,14 @@ export default function Page({ params }: { params: { id: string } }) {
 
       <section className="section" style={{ paddingTop: 0 }}>
         <div className="wrap sim-grid">
-          <div className={`sim-media ${clip ? "" : "is-empty"}`} data-reveal>
+          <div className="sim-media" data-reveal>
             {clip ? (
               <VideoLoop clip={clip} className="sim-video" label={`${s.name}: ${tr(l, { pl: "nagranie z jazdy", en: "onboard footage" })}`} />
             ) : (
-              <span className="sim-num" aria-hidden="true">#{i + 1}</span>
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={s.photo} alt={s.name} className="sim-video" style={{ objectFit: "cover", width: "100%", height: "100%" }} />
             )}
-            <span className="sim-media-tag">{clip ? "ONBOARD" : tr(l, { pl: "Zdjęcia wkrótce", en: "Photos soon" })}</span>
+            <span className="sim-media-tag">{clip ? "ONBOARD" : tr(l, { pl: "W salonie", en: "In the venue" })}</span>
           </div>
           <div className="sim-side" data-reveal data-delay={120}>
             <dl className="sim-specs">
