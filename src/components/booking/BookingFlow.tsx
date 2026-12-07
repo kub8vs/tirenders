@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BOOKING, GROUP_DISCOUNTS, PRICES, SIMULATORS, SITE, WHOLE_SALON_PERCENT, activeSims, groupPercent, simById, type SimDef } from "@/config/site";
 import SalonPlan from "./SalonPlan";
 
@@ -193,7 +193,18 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
       .then((r) => r.json())
       .then((d) => {
         setDates(d.dates);
-        setDate(d.dates.find((x: { open: boolean }) => x.open)?.date ?? null);
+        // Po zalogowaniu wracamy do tego, co klient już wybrał (czas, stanowiska, dzień, godzina).
+        let saved: { duration?: number; sims?: string[]; date?: string; start?: string } | null = null;
+        try {
+          saved = JSON.parse(sessionStorage.getItem("bk-pick") ?? "null");
+        } catch {}
+        const okDate = saved?.date && d.dates.some((x: { date: string; open: boolean }) => x.date === saved!.date && x.open);
+        if (saved && okDate) {
+          if (saved.duration && (BOOKING.durations as readonly number[]).includes(saved.duration)) setDuration(saved.duration);
+          if (saved.sims?.length) setSims(saved.sims.filter((x) => simById(x)?.status === "ACTIVE"));
+          setDate(saved.date!);
+          if (saved.start) setStart(saved.start);
+        } else setDate(d.dates.find((x: { open: boolean }) => x.open)?.date ?? null);
       });
   }, []);
 
@@ -271,6 +282,20 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
   };
 
   const picked = sims.map((x) => simById(x)!).filter(Boolean);
+  useEffect(() => {
+    if (!date) return;
+    try {
+      sessionStorage.setItem("bk-pick", JSON.stringify({ duration, sims, date, start }));
+    } catch {}
+  }, [duration, sims, date, start]);
+  // Dane i podsumowanie pokazujemy dopiero po wyborze stanowiska i godziny.
+  const chosen = !!(start && sims.length);
+  const finalRef = useRef<HTMLElement>(null);
+  const wasChosen = useRef(false);
+  useEffect(() => {
+    if (chosen && !wasChosen.current) setTimeout(() => finalRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    wasChosen.current = chosen;
+  }, [chosen]);
   const nActive = activeSims().length;
   const pct = groupPercent(sims.length);
   // następny próg rabatu: ile stanowisk brakuje i ile wtedy procent
@@ -375,7 +400,9 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
           )}
         </section>
 
-        <section className="bk-step">
+        {chosen && (
+        <section className="bk-step bk-final" ref={finalRef}>
+          <div className="bk-data">
           <h2>
             <span>04</span>
             {t.step5}
@@ -445,8 +472,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
               {t.terms3}
             </span>
           </label>
-        </section>
-      </div>
+          </div>
 
       <aside className="bk-side">
         <div className="bk-sum glass">
@@ -516,12 +542,17 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
           </p>
         </div>
       </aside>
+        </section>
+        )}
+      </div>
 
       <style jsx>{`
-        .bk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 340px); gap: clamp(24px, 4vw, 64px); align-items: start; }
+        .bk { display: block; }
         .bk-main { display: grid; gap: 48px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
         .bk-step { min-width: 0; }
-        .bk-plan { max-width: 560px; }
+        .bk-final { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: clamp(24px, 4vw, 64px); align-items: start; scroll-margin-top: 110px; animation: bkIn .5s cubic-bezier(.2,.8,.2,1); }
+        .bk-data { min-width: 0; }
+        @keyframes bkIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
         .pay-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
         .bk-step h2 { font-size: clamp(24px, 2.4vw, 34px); display: flex; gap: 16px; align-items: baseline; margin-bottom: 22px; }
         .bk-step h2 span { font-size: 12px; letter-spacing: .2em; color: var(--muted); }
@@ -549,7 +580,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
         .time.on { background: #fff; color: #000; border-color: #fff; }
         .time.on i { color: #555; }
         .time.dim { opacity: .4; }
-        .promo { margin-bottom: 18px; max-width: 560px; border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: grid; gap: 14px; background: radial-gradient(120% 140% at 100% 0%, rgba(255,42,42,.18), transparent 60%), #070707; transition: border-color .3s; }
+        .promo { margin-bottom: 18px; border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: grid; gap: 14px; background: radial-gradient(120% 140% at 100% 0%, rgba(255,42,42,.18), transparent 60%), #070707; transition: border-color .3s; }
         .promo.on { border-color: rgba(26,255,90,.45); }
         .promo-head { display: grid; gap: 4px; }
         .promo-head b { font-size: 18px; font-weight: 500; }
@@ -571,7 +602,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
         dd { margin: 0; text-align: right; }
         .bk-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 4px; }
         .bk-total b { font-size: 34px; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-        @media (max-width: 980px) { .bk { grid-template-columns: minmax(0, 1fr); } .bk-side { position: static; } }
+        @media (max-width: 980px) { .bk-final { grid-template-columns: minmax(0, 1fr); } .bk-side { position: static; } }
       `}</style>
     </form>
   );
