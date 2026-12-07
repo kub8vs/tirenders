@@ -2,6 +2,10 @@ import Cta from "@/components/Cta";
 import RigCards from "@/components/home/RigCards";
 import Rich from "@/components/Rich";
 import Split from "@/components/Split";
+import CarBand from "@/components/sims/CarBand";
+import DofExplainer from "@/components/sims/DofExplainer";
+import { SIMULATORS } from "@/config/site";
+import { SIM_STORIES } from "@/content/sims";
 import { getLang, tr } from "@/lib/i18n";
 
 export const metadata = { title: "Nasze symulatory" };
@@ -32,6 +36,58 @@ export default function Page() {
           <RigCards lang={l} soon={tr(l, { pl: "W budowie", en: "Being built" })} from={tr(l, { pl: "od", en: "from" })} />
         </div>
       </section>
+      <section className="section" id="ruch">
+        <div className="wrap">
+          <div className="sec-head">
+            <p className="eyebrow" data-reveal>{tr(l, { pl: "Symulatory ruchome", en: "Motion rigs" })}</p>
+            <Split className="sec-title" text={tr(l, { pl: "Poczuj, co dzieje się *z samochodem.*", en: "Feel what the car *is doing.*" })} />
+            <p className="sec-lead" data-reveal>
+              <Rich text={tr(l, { pl: "Tarki, mocne hamowanie, zmiana kierunku w drifcie, dobicie zawieszenia. Ruch platformy, siła na kierownicy i praca pedałów angażują *całe ciało*. Najedź na ruch i zobacz, jak pracuje kokpit.", en: "Kerbs, heavy braking, a direction change mid-drift, the suspension bottoming out. Platform motion, wheel force and pedals work your *whole body*. Hover a motion to see the cockpit move." })} />
+            </p>
+          </div>
+          <DofExplainer />
+          <div className="motion-table" data-reveal>
+            <table>
+              <thead>
+                <tr><th /><th>6DOF</th><th>5DOF #1</th><th>5DOF #2</th></tr>
+              </thead>
+              <tbody>
+                <tr><th>Ruch</th><td>6 stopni swobody, 6 siłowników</td><td>5 stopni swobody</td><td>5 stopni swobody</td></tr>
+                <tr><th>Kierownica</th><td>Simucube 2 Pro</td><td>Simucube 2 Pro</td><td>Simagic 28 Nm</td></tr>
+                <tr><th>Pedały</th><td>Simagic P1000</td><td>Heusinkveld</td><td>Heusinkveld</td></tr>
+                <tr><th>Ręczny</th><td>Hydrauliczny</td><td>Hydrauliczny Conspit</td><td>Hydrauliczny Conspit</td></tr>
+                <tr><th>Skrzynia</th><td>Shifter Fanatec ClubSport</td><td>—</td><td>—</td></tr>
+                <tr><th>Tryby</th><td>Drift / Race</td><td>Race</td><td>Drift / Race</td></tr>
+                <tr className="mt-cta"><th /><td><a href="/oferta/dof6">Więcej o 6DOF →</a></td><td><a href="/oferta/dof5-a">Więcej →</a></td><td><a href="/oferta/dof5-b">Więcej →</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="motion-note" data-reveal>
+            <Rich text={tr(l, { pl: "Szukasz *najmocniejszych wrażeń*? Zacznij od 6DOF. Jedziesz z kumplem? Weźcie *dwa 5DOF obok siebie* i porównajcie czasy.", en: "After the *strongest feel*? Start with 6DOF. Coming with a mate? Take *both 5DOF rigs side by side* and compare lap times." })} />
+          </p>
+        </div>
+      </section>
+
+      <section className="section" id="auta">
+        <div className="wrap">
+          <div className="sec-head">
+            <p className="eyebrow" data-reveal>{tr(l, { pl: "Prawdziwe samochody. Wirtualne trasy.", en: "Real cars. Virtual tracks." })}</p>
+            <Split className="sec-title" text={tr(l, { pl: "M4, E46 i 370Z. *Każde ma swoją historię.*", en: "M4, E46 and 370Z. *Each has a story.*" })} />
+            <p className="sec-lead" data-reveal>
+              <Rich text={tr(l, { pl: "Siadasz w samochodowym fotelu, przed Tobą ożywają *oryginalne zegary*. Zmieniasz bieg, ustawiasz nawiew. Każdy kilometr z symulatora trafia na *prawdziwy licznik* auta.", en: "You sit in a real car seat and the *original gauges* come alive. Shift gears, set the vents. Every kilometre in the sim lands on the car's *real odometer*." })} />
+            </p>
+          </div>
+          <div className="bands">
+            {(["bmw-m4", "bmw-e46", "nissan-370z"] as const).map((id, i) => (
+              <CarBand key={id} id={id} n={SIMULATORS.findIndex((s) => s.id === id) + 1} story={SIM_STORIES[id]} photo={{ "bmw-m4": "/img/foto/salon-m4-ekrany.webp", "bmw-e46": "/img/foto/salon-e46-kokpit.webp", "nissan-370z": "/img/foto/salon-370z-tyl.webp" }[id]} flip={i % 2 === 1} />
+            ))}
+          </div>
+          <div className="cta-row" style={{ marginTop: 50, justifyContent: "center" }} data-reveal>
+            <Cta href="/rezerwacja" big>{tr(l, { pl: "Wybierz auto i zarezerwuj", en: "Pick a car and book" })}</Cta>
+          </div>
+        </div>
+      </section>
+
       <section className="section">
         <div className="wrap">
           <div className="sec-head" data-reveal>

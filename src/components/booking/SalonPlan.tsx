@@ -82,7 +82,10 @@ export default function SalonPlan({ free, selected, onSelect, price, lang }: Pro
                 <text y="16.4" textAnchor="middle" className="lbl">
                   {s.name}
                 </text>
-                <text y="19.6" textAnchor="middle" className="sub">
+                <text y="19.4" textAnchor="middle" className="typ">
+                  {s.dof ? `${s.dof}DOF` : s.priceGroup === "GT3" ? "F1" : lang === "pl" ? "KAROSERIA" : "CAR BODY"} · {s.modes.map((m) => m.toUpperCase()).join(" / ")}
+                </text>
+                <text y="23.2" textAnchor="middle" className="sub">
                   {soon ? (lang === "pl" ? "wkrótce" : "soon") : isFree ? (p ? `${zl(p)} zł` : "") : lang === "pl" ? "zajęte" : "taken"}
                 </text>
               </g>
@@ -100,7 +103,8 @@ export default function SalonPlan({ free, selected, onSelect, price, lang }: Pro
         :global(.rig-node .shape .seat) { fill: #2a2a2a; }
         :global(.rig-node .dofring) { fill: none; stroke: rgba(255,255,255,.18); stroke-width: .25; }
         :global(.rig-node .lbl) { font-size: 2.3px; fill: #e5e5e5; }
-        :global(.rig-node .sub) { font-size: 1.9px; fill: #8a8a8a; }
+        :global(.rig-node .sub) { font-size: 2.5px; font-weight: 600; fill: #fff; }
+        :global(.rig-node .typ) { font-size: 1.55px; letter-spacing: .12px; fill: #ff6a6a; }
         :global(.rig-node.free:hover .shape), :global(.rig-node.free:focus-visible .shape), :global(.rig-node.free:hover .shape rect) { stroke: #fff; fill: #2b2b2b; }
         :global(.rig-node.busy) { cursor: not-allowed; opacity: .32; }
         :global(.rig-node.sel .shape), :global(.rig-node.sel .shape rect) { fill: #fff; stroke: #fff; }

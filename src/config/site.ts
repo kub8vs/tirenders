@@ -53,13 +53,13 @@ export const BOOKING = {
 export type PriceGroup = "STANDARD" | "PREMIUM" | "GT3" | "MOTION5" | "MOTION6";
 export type Duration = (typeof BOOKING.durations)[number];
 
-// Cennik od klienta („Godziny otwarcia i cennik salonu”, 26.11.2026). Kwoty brutto w PLN za jedno stanowisko.
+// Cennik od klienta („Godziny otwarcia i cennik salonu”, 7.12.2026). Kwoty brutto w PLN za jedno stanowisko.
 // Grupa GT3 = stanowisko „Formuła 1” (id zostaje "gt3", bo tak jest w bazie). PREMIUM = Nissan 370Z.
 export const GLOVES_PRICE = 5;
 export const PRICES: Record<PriceGroup, Record<Duration, number>> = {
   STANDARD: { 15: 69, 30: 119, 60: 189, 90: 269, 120: 339 },
   PREMIUM: { 15: 79, 30: 129, 60: 219, 90: 319, 120: 399 },
-  GT3: { 15: 49, 30: 69, 60: 119, 90: 178.5, 120: 238 },
+  GT3: { 15: 49, 30: 69, 60: 119, 90: 179, 120: 238 },
   MOTION5: { 15: 79, 30: 129, 60: 219, 90: 319, 120: 399 },
   MOTION6: { 15: 99, 30: 169, 60: 289, 90: 399, 120: 499 },
 };

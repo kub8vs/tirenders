@@ -156,32 +156,13 @@ export default function PricingInfo({ lang }: { lang: "pl" | "en" }) {
       </section>
 
       {/* oś czasu odwołań */}
-      <section className="pi-card pi-anim pi-cancel">
-        <div className="pi-text" style={{ maxWidth: "none" }}>
-          <h2>{t.cancelTitle}</h2>
-          <p>{t.cancelLead}</p>
-        </div>
-        <div className="tl">
-          <div className="tl-bar">
-            {t.zones.map(([c]) => (
-              <span key={c} className={`tl-seg ${c}`} />
-            ))}
-          </div>
-          <div className="tl-marks">
-            {t.marks.map((m) => (
-              <span key={m}>{m}</span>
-            ))}
-          </div>
-          <div className="tl-zones">
-            {t.zones.map(([c, a, b]) => (
-              <div key={c} className={`tl-zone ${c}`}>
-                <i className="lamp" />
-                <b>{a}</b>
-                <span>{b}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+      <section className="pi-fine">
+        <b>{t.cancelTitle}</b>
+        {t.zones.map(([c, a, b]) => (
+          <span key={c}>
+            {a}: {b}
+          </span>
+        ))}
       </section>
 
       <style jsx>{`
@@ -210,6 +191,8 @@ export default function PricingInfo({ lang }: { lang: "pl" | "en" }) {
         .in .free-list li:nth-child(3) { transition-delay: .3s; }
         .free-list b { color: #9ff0c0; font-weight: 500; }
 
+        .pi-fine { display: grid; gap: 2px; margin-top: 18px; padding: 0 4px; font-size: 11.5px; line-height: 1.5; color: rgba(255,255,255,.38); max-width: 80ch; }
+        .pi-fine b { font-weight: 500; color: rgba(255,255,255,.5); }
         .pi-cancel { padding: clamp(18px, 2.2vw, 26px); }
         .pi-cancel .pi-text h2 { font-size: clamp(20px, 2vw, 26px); }
         .pi-cancel .pi-text p { font-size: 14px; }
