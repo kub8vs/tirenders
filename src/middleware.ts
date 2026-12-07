@@ -56,7 +56,7 @@ export const config = {
 };
 
 const PAGE = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#000"><title>2Real Simracing · Symulatory jazdy w Warszawie</title><meta name="description" content="Symulatory wyścigowe w prawdziwych karoseriach aut. Warszawa, ul. Postępu 11. Otwarcie w sobotę 12 grudnia."><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/icon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#000"><title>2Real Simracing · Symulatory jazdy w Warszawie</title><meta name="description" content="Symulatory wyścigowe w prawdziwych karoseriach aut. Warszawa, ul. Postępu 11. Otwarcie w piątek 11 grudnia."><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/icon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
 *{box-sizing:border-box;margin:0}html,body{height:100%;background:#000;color:#f4f4f2;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
 body{background:radial-gradient(ellipse 80% 55% at 50% 100%,rgba(255,42,42,.16),transparent 70%),#000}
@@ -84,12 +84,12 @@ main{min-height:100%;display:flex;flex-direction:column;align-items:center;justi
 <div class="u"><b id="m">--</b><small>min</small></div><div class="sep">:</div>
 <div class="u"><b id="s">--</b><small>sek</small></div>
 </div>
-<p class="when">Otwarcie <span>sobota 12.12.2026 · 11:00</span></p>
+<p class="when">Otwarcie <span>piątek 11.12.2026 · 14:00</span></p>
 <a class="addr" href="https://maps.google.com/?q=ul.+Post%C4%99pu+11,+02-676+Warszawa" target="_blank" rel="noopener"><b>ul. Postępu 11</b><small>02-676 Warszawa · Mokotów</small></a>
 <a class="tel" href="tel:+48733675464">+48 733 675 464</a>
 </main>
 <script>
-var T=Date.parse("2026-12-12T11:00:00+01:00"),L=document.querySelectorAll(".lights i");
+var T=Date.parse("2026-12-11T14:00:00+01:00"),L=document.querySelectorAll(".lights i");
 function p(n){return n<10?"0"+n:""+n}
 function t(){var r=Math.max(0,T-Date.now()),x=Math.floor(r/1e3);
 document.getElementById("d").textContent=p(Math.floor(x/86400));document.getElementById("h").textContent=p(Math.floor(x%86400/3600));
