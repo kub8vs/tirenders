@@ -87,7 +87,7 @@ export async function createBooking(input: NewBooking) {
   // a o tym, kto dostał termin, decyduje ograniczenie booking_no_overlap w bazie.
   await releaseStaleHolds(prisma, ids, input.start, end);
   const service = await services();
-  for (const id of ids) if (serviceBlocks(service, id, input.start) || !(await isFree(prisma, id, input.start, end))) throw new BookingError("slot_taken");
+  for (const id of ids) if (serviceBlocks(service, id, input.start, end) || !(await isFree(prisma, id, input.start, end))) throw new BookingError("slot_taken");
   const firstName = input.firstName.trim();
   const lastName = input.lastName.trim();
   const email = input.email.trim().toLowerCase();
@@ -270,8 +270,8 @@ export async function rescheduleBooking(id: string, newStart: Date, newSimId: st
   if (!sim || sim.status !== "ACTIVE") throw new BookingError("invalid");
   // Zmiana na droższe stanowisko wymagałaby dopłaty – klient może wybrać tylko tę samą grupę cenową.
   if (by === "customer" && sim.priceGroup !== simById(b.simulatorId)?.priceGroup) throw new BookingError("not_allowed");
-  if (serviceBlocks(await services(), simulatorId, newStart)) throw new BookingError("slot_taken");
   const end = new Date(newStart.getTime() + b.durationMin * MIN);
+  if (serviceBlocks(await services(), simulatorId, newStart, end)) throw new BookingError("slot_taken");
   const updated = await prisma.$transaction(async (tx) => {
     await releaseStaleHolds(tx, [simulatorId], newStart, end);
     if (!(await isFree(tx, simulatorId, newStart, end, b.id))) throw new BookingError("slot_taken");

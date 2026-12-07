@@ -35,6 +35,30 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
       .catch(() => {});
     return () => c.abort();
   }, [f.sims, f.duration]);
+  // Kalendarz zajętości wybranego dnia: kto już jeździ, serwis i eventy. Klik w wolne pole ustawia godzinę i stanowisko.
+  type Busy = { sim: string; start: string; end: string; label: string; kind: string };
+  const [occ, setOcc] = useState<{ open: string; close: string; busy: Busy[] } | null>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    setOcc(null);
+    fetch(`/api/admin/occupancy?date=${f.date}`, { signal: c.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d?.open && setOcc(d))
+      .catch(() => {});
+    return () => c.abort();
+  }, [f.date, msg]);
+  const day = days.find((x) => x.date === f.date);
+  const cells = day ? Array.from({ length: Math.floor((day.close - day.open) / step) }, (_, i) => day.open + i * step) : [];
+  const minOf = (iso: string) => {
+    const p = new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso)).split(":");
+    let m = Number(p[0]) * 60 + Number(p[1]);
+    if (day && m < day.open && new Date(iso) > new Date(occ?.open ?? 0)) m += 24 * 60; // po północy
+    return m;
+  };
+  const cellBusy = (sim: string, m: number) => occ?.busy.find((b) => b.sim === sim && minOf(b.start) < m + step && minOf(b.end) > m);
+  const selStart = time ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) : -1;
+  const pick = (sim: string, m: number) => setF({ ...f, time: hhmm(m), sims: f.sims.includes(sim) ? f.sims : [...f.sims, sim] });
+
   const zl = (g: number) => `${(g / 100).toLocaleString("pl-PL", { maximumFractionDigits: 2 })} zł`;
 
   const submit = async (e: React.FormEvent) => {
@@ -65,7 +89,8 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
 
   return (
     <form onSubmit={submit} className="glass pb" style={{ padding: 22, display: "grid", gap: 18, maxWidth: 760, margin: "0 auto", textAlign: "center" }}>
-      <style>{`.pb .field { justify-items: center; } .pb .field .input { width: 100%; text-align: center; text-align-last: center; } .pb .chips-row { justify-content: center; }`}</style>
+      <style>{`.occ { width: 100%; overflow-x: auto; display: grid; gap: 3px; padding-bottom: 6px; } .occ-row { display: grid; grid-template-columns: 120px repeat(${cells.length}, minmax(9px, 1fr)); gap: 2px; align-items: center; } .occ-row > span { font-size: 12px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; } .occ-hours i { font-style: normal; font-size: 10px; color: var(--muted); text-align: left; } .occ-c { height: 22px; border: 0; border-radius: 3px; background: rgba(255,255,255,.08); cursor: pointer; padding: 0; } .occ-c:hover:not(:disabled) { background: rgba(255,255,255,.35); } .occ-c:disabled { cursor: default; } .occ-c:disabled:not(.is-booked):not(.is-pending):not(.is-off) { background: rgba(255,255,255,.03); } .is-booked { background: #ff2a2a !important; } .is-pending { background: #d9a21b !important; } .is-off { background: #555 !important; } .is-sel { background: #2fd27a !important; } .occ-legend { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; font-size: 12px; } .occ-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.pb .field { justify-items: center; } .pb .field .input { width: 100%; text-align: center; text-align-last: center; } .pb .chips-row { justify-content: center; }`}</style>
       <div className="field">
         <label>Stanowiska</label>
         <div className="chips-row" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -104,9 +129,40 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
         <div className="field"><label htmlFor="pb-phone">Telefon</label><input id="pb-phone" className="input" type="tel" inputMode="tel" autoComplete="off" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="np. 600 100 200" /></div>
         <div className="field"><label htmlFor="pb-email">E-mail</label><input id="pb-email" className="input" type="email" autoComplete="off" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
       </div>
+      {day && (
+        <div className="field">
+          <label>Zajętość: {day.label}</label>
+          <div className="occ" role="grid">
+            <div className="occ-row occ-hours">
+              <span />
+              {cells.map((m) => <i key={m}>{m % 60 === 0 ? hhmm(m % (24 * 60)).slice(0, 2) : ""}</i>)}
+            </div>
+            {sims.map((s) => (
+              <div key={s.id} className="occ-row">
+                <span>{s.name}</span>
+                {cells.map((m) => {
+                  const b = cellBusy(s.id, m);
+                  const chosen = f.sims.includes(s.id) && selStart >= 0 && m >= selStart && m < selStart + f.duration;
+                  return (
+                    <button
+                      type="button"
+                      key={m}
+                      className={`occ-c ${b ? `is-${b.kind}` : ""} ${chosen ? "is-sel" : ""}`}
+                      title={b ? `${hhmm(m % 1440)} · ${b.label}` : `${hhmm(m % 1440)} wolne`}
+                      disabled={!!b || !list.includes(hhmm(m % 1440))}
+                      onClick={() => pick(s.id, m)}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+          <small className="muted occ-legend"><i className="is-booked" /> zajęte <i className="is-pending" /> czeka na płatność <i className="is-off" /> serwis / event <i className="is-sel" /> Twój wybór · kliknij wolne pole, żeby ustawić godzinę</small>
+        </div>
+      )}
       <div className="field">
         <label>Płatność</label>
-        <p style={{ margin: 0 }}>Przez stronę: link do zapłaty SMS-em i mailem (BLIK, karta, Apple Pay, Google Pay).</p>
+        <p style={{ margin: 0 }}>Przez stronę: link do zapłaty SMS-em i mailem (BLIK albo szybki przelew).</p>
       </div>
       {q && (
         <div className="field" role="status">

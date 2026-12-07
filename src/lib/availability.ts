@@ -63,7 +63,7 @@ export async function dayAvailability(dateStr: string, duration: number, now = n
     const s = t;
     const e = t + duration * MIN;
     const free = active.filter(
-      (sim) => !serviceBlocks(service, sim, new Date(s)) && !existing.some((b) => b.simulatorId === sim && b.start.getTime() < e + pad && b.end.getTime() + pad > s),
+      (sim) => !serviceBlocks(service, sim, new Date(s), new Date(e)) && !existing.some((b) => b.simulatorId === sim && b.start.getTime() < e + pad && b.end.getTime() + pad > s),
     );
     if (free.length) result.slots.push({ start: new Date(s).toISOString(), free });
   }
