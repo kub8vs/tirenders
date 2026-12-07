@@ -126,7 +126,7 @@ export default function Home() {
             <p className="eyebrow" data-reveal>{tr(l, { pl: "Jak dojechać", en: "Getting here" })}</p>
             <Split text={tr(l, { pl: "Postępu 11, *Warszawa.*", en: "Postępu 11, *Warsaw.*" })} className="sec-title" />
             <p className="sec-lead" data-reveal>
-              <Rich text={tr(l, { pl: "Wjazd od *Marynarskiej*, drugą bramą na Postępu. Parking na miejscu, wejście główne od ul. Postępu.", en: "Drive in from *Marynarska* through the second gate on Postępu. Parking on site, main entrance on Postępu." })} />
+              <Rich text={tr(l, { pl: "Z *Marynarskiej* w Postępu i w bramę. Parking za salonem, wejście od ulicy i od parkingu. Kliknij *Wyznacz trasę*, poprowadzi Cię prosto na parking.", en: "From *Marynarska* into Postępu and through the gate. Parking behind the venue, entrance from the street or the car park. Tap *Directions* to go straight to the parking." })} />
             </p>
             <div data-reveal>
               <Cta href="/jak-dojechac" ghost>

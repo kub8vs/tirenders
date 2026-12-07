@@ -13,13 +13,13 @@ export default function Page() {
   const steps = [
     {
       n: "01",
-      pl: ["Autem", "Jedź Marynarską i skręć w ul. Postępu. Wjeżdżasz *drugą bramą* na Postępu, tam jest parking dla gości."],
-      en: ["By car", "Take Marynarska and turn into Postępu. Enter through the *second gate* on Postępu, where guest parking is."],
+      pl: ["Autem", "Z Marynarskiej skręć w prawo w *ul. Postępu*. Po ok. 150 m skręć w prawo w *bramę* (żółta kropka), objedź budynek z lewej i stań na *parkingu za salonem* (fioletowa pinezka). Przycisk „Wyznacz trasę” prowadzi prosto tam."],
+      en: ["By car", "From Marynarska turn right into *Postępu*. After about 150 m turn right through the *gate* (yellow dot), go round the building on the left and park *behind the venue* (purple pin). The directions button takes you straight there."],
     },
     {
       n: "02",
-      pl: ["Wejście", "Główne wejście do salonu jest od strony *ul. Postępu 11*. Recepcja od razu za drzwiami."],
-      en: ["Entrance", "The main entrance is on *Postępu 11*. Reception is right inside the door."],
+      pl: ["Wejście", "Wejście (niebieska pinezka) jest od dwóch stron: *od ul. Postępu* i *od strony parkingu*. Recepcja od razu za drzwiami."],
+      en: ["Entrance", "The entrance (blue pin) works from both sides: *from Postępu street* and *from the car park*. Reception is right inside."],
     },
     {
       n: "03",
