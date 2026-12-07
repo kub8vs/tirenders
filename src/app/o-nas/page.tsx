@@ -8,10 +8,10 @@ import { getLang, tr } from "@/lib/i18n";
 export const metadata = { title: "O nas" };
 
 const SLOGANS = [
-  { img: "/img/foto/kokpit-symulator.webp", pl: ["Prawdziwe auto.", "Prawdziwe nerwy."], en: ["Real car.", "Real nerves."], tag: { pl: "BMW M4 F82", en: "BMW M4 F82" } },
+  { img: "/img/foto/salon-m4-ekrany.webp", pl: ["Prawdziwe auto.", "Prawdziwe nerwy."], en: ["Real car.", "Real nerves."], tag: { pl: "BMW M4 F82", en: "BMW M4 F82" } },
   { img: "/img/foto/baltic-namiot-2.webp", pl: ["Zloty. Drift. Festiwale.", "Teraz własny pit lane."], en: ["Meets. Drift. Festivals.", "Now our own pit lane."], tag: { pl: "Baltic Drive Festival", en: "Baltic Drive Festival" } },
   { img: "/img/foto/ekipa-tirenders.webp", pl: ["Ekipa, która", "żyje motoryzacją."], en: ["A crew that", "lives for cars."], tag: { pl: "Tirenders", en: "Tirenders" } },
-  { img: "/img/foto/supra-nad-symulatorem.webp", pl: ["Warszawa. 11.12.", "Wpadaj."], en: ["Warsaw. 11 Dec.", "Come by."], tag: { pl: "2Real Simracing", en: "2Real Simracing" } },
+  { img: "/img/foto/salon-logo-ty-nie-grasz.webp", pl: ["Warszawa. 11.12.", "Wpadaj."], en: ["Warsaw. 11 Dec.", "Come by."], tag: { pl: "2Real Simracing", en: "2Real Simracing" } },
 ];
 
 const NUMBERS = [
@@ -36,7 +36,7 @@ export default function Page() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/img/foto/drift-pod-supra.webp" alt="" data-parallax="-0.15" className="c2" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/img/foto/m4-noc.webp" alt="" data-parallax="0.4" className="c3" />
+          <img src="/img/foto/salon-370z.webp" alt="" data-parallax="0.4" className="c3" />
         </div>
       </section>
 
