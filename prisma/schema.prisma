@@ -88,6 +88,12 @@ model Booking {
   remind24At      DateTime?
   remind10At      DateTime?
   reviewAt        DateTime?
+  // Faktura VAT na firmę (Fakturownia). Dane nabywcy z formularza; numer i token po wystawieniu (w grupie na każdej rezerwacji ta sama faktura).
+  invoiceBuyer    Json?
+  invoiceId       String?
+  invoiceNumber   String?
+  invoiceToken    String?
+  invoiceError    String?
   createdAt       DateTime  @default(now())
 
   @@index([simulatorId, start])

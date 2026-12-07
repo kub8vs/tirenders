@@ -49,6 +49,15 @@ const T = {
     paying: "Łączę z płatnością…",
     hold: "Po kliknięciu trzymamy ten termin 10 minut, aż zapłacisz.",
     methods: "Płatność obsługuje Tpay.",
+    inv: "Chcę fakturę VAT na firmę",
+    invNip: "NIP",
+    invCompany: "Nazwa firmy",
+    invStreet: "Ulica i numer",
+    invPost: "Kod pocztowy",
+    invCity: "Miasto",
+    invEmail: "E-mail do faktury (jeśli inny)",
+    invHint: "Fakturę wyślemy mailem zaraz po płatności.",
+    invBad: "Sprawdź NIP i dane firmy.",
     method: "Jak płacisz?",
     total: "Do zapłaty",
     discount: "Rabat",
@@ -104,6 +113,15 @@ const T = {
     paying: "Connecting to payment…",
     hold: "Once you click, we hold this slot for 10 minutes while you pay.",
     methods: "Payments handled by Tpay.",
+    inv: "I need a VAT invoice for a company",
+    invNip: "Tax ID (NIP)",
+    invCompany: "Company name",
+    invStreet: "Street and number",
+    invPost: "Postcode",
+    invCity: "City",
+    invEmail: "Invoice e-mail (if different)",
+    invHint: "We e-mail the invoice right after payment.",
+    invBad: "Check the tax ID and company details.",
     method: "How do you pay?",
     total: "Total",
     discount: "Discount",
@@ -133,6 +151,14 @@ const fmtDay = (d: string, l: string) => {
 };
 const fmtTime = (iso: string) => new Intl.DateTimeFormat("pl-PL", { hour: "2-digit", minute: "2-digit", timeZone: SITE.timezone }).format(new Date(iso));
 
+/** Suma kontrolna NIP (to samo sprawdza serwer). */
+function nipOk(raw: string) {
+  const d = raw.replace(/\D/g, "");
+  if (d.length !== 10) return false;
+  const sum = [6, 5, 7, 2, 3, 4, 5, 6, 7].reduce((s, x, i) => s + x * Number(d[i]), 0) % 11;
+  return sum !== 10 && sum === Number(d[9]);
+}
+
 export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { lang: "pl" | "en"; prefill: Prefill; initialSim?: string; signedIn: boolean }) {
   const t = T[lang];
   const [duration, setDuration] = useState<number>(30);
@@ -146,6 +172,8 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
   const wholeSalon = sims.length >= activeSims().length;
   const [form, setForm] = useState({ first: splitName(prefill?.name).first, last: splitName(prefill?.name).last, email: prefill?.email ?? "", phone: prefill?.phone ?? "", code: "", terms: false });
   const [quote, setQuote] = useState<{ list: number; discount: number; total: number; codeValid: boolean | null; codeApplied: boolean; groupPercent: number } | null>(null);
+  const [inv, setInv] = useState({ on: false, nip: "", company: "", street: "", postCode: "", city: "", email: "" });
+  const invOk = !inv.on || (nipOk(inv.nip) && inv.company.trim().length > 1 && inv.street.trim().length > 1 && /^\d{2}-?\d{3}$/.test(inv.postCode.trim()) && inv.city.trim().length > 1 && (!inv.email || /\S+@\S+\.\S+/.test(inv.email)));
   const [busy, setBusy] = useState(false);
   const [method, setMethod] = useState<"blik" | "card" | "gpay" | "apay">("blik");
   const [applePay, setApplePay] = useState(false);
@@ -206,14 +234,14 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
   }, [sims.join(","), duration]);
 
   const price = (s: SimDef) => PRICES[s.priceGroup][duration as 15];
-  const ready = !!(start && sims.length && form.first.trim().length > 1 && form.last.trim().length > 1 && /\S+@\S+\.\S+/.test(form.email) && form.phone.replace(/\D/g, "").length >= 9 && form.terms);
+  const ready = !!(start && sims.length && form.first.trim().length > 1 && form.last.trim().length > 1 && /\S+@\S+\.\S+/.test(form.email) && form.phone.replace(/\D/g, "").length >= 9 && form.terms && invOk);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ready || busy || wholeSalon) return;
     setBusy(true);
     setError(null);
-    const body = JSON.stringify({ simulatorIds: sims, start, durationMin: duration, firstName: form.first, lastName: form.last, email: form.email, phone: form.phone, discountCode: quote?.codeApplied ? form.code : null, terms: true, lang, method });
+    const body = JSON.stringify({ simulatorIds: sims, start, durationMin: duration, firstName: form.first, lastName: form.last, email: form.email, phone: form.phone, discountCode: quote?.codeApplied ? form.code : null, terms: true, lang, method, invoice: inv.on ? { nip: inv.nip, company: inv.company, street: inv.street, postCode: inv.postCode, city: inv.city, email: inv.email } : null });
     // Przy tłumie (otwarcie) serwer może chwilowo odpowiedzieć „zajęty”: próbujemy jeszcze dwa razy, w losowym odstępie.
     let res: Response | null = null;
     let d: { error?: string; checkoutUrl?: string } = {};
@@ -391,6 +419,23 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
             </div>
           </div>
           <label className="check" style={{ marginTop: 20 }}>
+            <input id="bk-inv" type="checkbox" checked={inv.on} onChange={(e) => setInv({ ...inv, on: e.target.checked })} />
+            <span>{t.inv}</span>
+          </label>
+          {inv.on && (
+            <div className="form-grid" style={{ marginTop: 14 }}>
+              {([["nip", t.invNip, "off"], ["company", t.invCompany, "organization"], ["street", t.invStreet, "street-address"], ["postCode", t.invPost, "postal-code"], ["city", t.invCity, "address-level2"], ["email", t.invEmail, "email"]] as [keyof typeof inv, string, string][]).map(([k, label, ac]) => (
+                <div className="field" key={k}>
+                  <label htmlFor={`bk-inv-${k}`}>{label}</label>
+                  <input id={`bk-inv-${k}`} className="input" autoComplete={ac} inputMode={k === "nip" || k === "postCode" ? "numeric" : undefined} value={String(inv[k])} onChange={(e) => setInv({ ...inv, [k]: e.target.value })} />
+                </div>
+              ))}
+              <p className={inv.nip.replace(/\D/g, "").length === 10 && !nipOk(inv.nip) ? "err" : "hint"} style={{ gridColumn: "1 / -1", fontSize: 12.5 }}>
+                {inv.nip.replace(/\D/g, "").length === 10 && !nipOk(inv.nip) ? t.invBad : t.invHint}
+              </p>
+            </div>
+          )}
+          <label className="check" style={{ marginTop: 14 }}>
             <input id="bk-terms" type="checkbox" checked={form.terms} onChange={(e) => setForm({ ...form, terms: e.target.checked })} />
             <span>
               {t.terms1}

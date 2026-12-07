@@ -24,6 +24,7 @@ const NAV: { title: string; items: [string, string, Area][] }[] = [
       ["/panel/symulatory", "Symulatory", "sims"],
       ["/panel/klienci", "Klienci", "customers"],
       ["/panel/finanse", "Finanse", "finance"],
+      ["/panel/faktury", "Faktury", "invoices"],
       ["/panel/raporty", "Raporty Excel", "reports"],
       ["/panel/kody", "Kody rabatowe", "codes"],
     ],
