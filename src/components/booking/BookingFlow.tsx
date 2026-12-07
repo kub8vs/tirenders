@@ -150,6 +150,14 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
   const [method, setMethod] = useState<"blik" | "card" | "gpay" | "apay">("blik");
   const [applePay, setApplePay] = useState(false);
   useEffect(() => setApplePay(typeof window !== "undefined" && "ApplePaySession" in window), []);
+  // pokazujemy tylko metody włączone w Tpay
+  const [enabled, setEnabled] = useState<string[]>(["blik"]);
+  useEffect(() => {
+    fetch("/api/tpay/methods")
+      .then((r) => r.json())
+      .then((d) => Array.isArray(d.methods) && d.methods.length && setEnabled(d.methods))
+      .catch(() => {});
+  }, []);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -445,7 +453,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
           ) : (
             <>
               <div className="pay-methods" role="radiogroup" aria-label={t.method}>
-                {([["blik", "BLIK"], ["card", lang === "pl" ? "Karta" : "Card"], ["gpay", "Google Pay"], ...(applePay ? [["apay", "Apple Pay"]] : [])] as [typeof method, string][]).map(([k, label]) => (
+                {([["blik", "BLIK"], ["card", lang === "pl" ? "Karta" : "Card"], ["gpay", "Google Pay"], ...(applePay ? [["apay", "Apple Pay"]] : [])] as [typeof method, string][]).filter(([k]) => enabled.includes(k)).map(([k, label]) => (
                   <button type="button" role="radio" aria-checked={method === k} key={k} className={`opt ${method === k ? "on" : ""}`} onClick={() => setMethod(k)}>
                     {label}
                   </button>

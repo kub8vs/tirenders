@@ -51,12 +51,33 @@ export async function tpay<T = Record<string, unknown>>(path: string, body?: unk
   return d;
 }
 
+/** Metody włączone na koncie Tpay klienta (lista kanałów, pamiętana 10 min). Bez kluczy: wszystkie (bramka testowa). */
+let methodsCache: { list: PayMethod[]; until: number } | null = null;
+export async function availableMethods(): Promise<PayMethod[]> {
+  const all = Object.keys(PAY) as PayMethod[];
+  if (!paymentsLive()) return all;
+  if (methodsCache && methodsCache.until > Date.now()) return methodsCache.list;
+  try {
+    const d = await tpay<{ channels?: { id: string | number; available?: boolean; onlinePayment?: boolean; groups?: { id: string | number }[] }[] }>("/transactions/channels");
+    const ch = (d.channels ?? []).filter((c) => c.available !== false);
+    const has = (m: PayMethod) =>
+      ch.some((c) => (PAY[m].channelId ? Number(c.id) === PAY[m].channelId : (c.groups ?? []).some((g) => Number(g.id) === PAY[m].groupId)));
+    const list = all.filter(has);
+    methodsCache = { list, until: Date.now() + 10 * 60_000 };
+    return list;
+  } catch {
+    return ["blik"];
+  }
+}
+
 const zl = (grosze: number) => Math.round(grosze) / 100;
 
 /** Jedna płatność za jedną rezerwację albo całą grupę stanowisk na ten sam termin. Bez metody klient wybiera ją u Tpay. */
 export async function createCheckout(list: Booking[], method?: PayMethod): Promise<{ url: string; ref: string | null }> {
   const b = list[0];
   if (!paymentsLive()) return { url: `/platnosc/test/${b.id}`, ref: null };
+  // Metoda wyłączona w Tpay: klient wybiera ją sam na stronie Tpay zamiast dostać błąd.
+  if (method && !(await availableMethods()).includes(method)) method = undefined;
   const names = list.map((x) => `${simById(x.simulatorId)?.name ?? "Symulator"} ${x.durationMin} min`).join(", ");
   const t = await tpay<{ transactionId: string; transactionPaymentUrl: string }>("/transactions", {
     amount: zl(list.reduce((s, x) => s + x.priceGross, 0)),
