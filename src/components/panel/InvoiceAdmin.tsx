@@ -43,7 +43,7 @@ export function InvoiceForm() {
 }
 
 /** Przycisk w tabeli: ponów wystawienie (po błędzie) albo wyślij jeszcze raz. */
-export function InvoiceAction({ code, action, label }: { code: string; action: "issue" | "resend"; label: string }) {
+export function InvoiceAction({ code, action, label }: { code: string; action: "issue" | "resend" | "fiscal"; label: string }) {
   const router = useRouter();
   const [state, setState] = useState<string | null>(null);
   const run = async () => {

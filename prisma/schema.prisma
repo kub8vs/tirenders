@@ -94,6 +94,10 @@ model Booking {
   invoiceNumber   String?
   invoiceToken    String?
   invoiceError    String?
+  fiscalAt        DateTime? // paragon zafiskalizowany (potwierdzone w Fakturowni)
+  fiscalSentAt    DateTime? // Fakturownia przyjęła polecenie druku fiskalnego
+  fiscalTries     Int       @default(0)
+  fiscalNote      String?
   createdAt       DateTime  @default(now())
 
   @@index([simulatorId, start])

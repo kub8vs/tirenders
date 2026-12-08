@@ -3,11 +3,22 @@ import { sendEmail, sendSms } from "./notify";
 import { smsLead } from "./bookings";
 import { expireCheckout } from "./payments";
 import { reminder24, reminderSms, reviewEmail } from "./templates";
-import { MIN } from "./time";
+import { MIN, zoned } from "./time";
+import { HOURS } from "@/config/site";
+import { fiscalizePending } from "./invoices";
 
 /** Uruchamiane co minutę (Vercel Cron lub zewnętrzny ping). */
 export async function tick(now = new Date()) {
-  const out = { expired: 0, r24: 0, r10: 0, reviews: 0, completed: 0 };
+  const out = { expired: 0, r24: 0, r10: 0, reviews: 0, completed: 0, fiscal: null as null | Record<string, number> };
+
+  // 0. Zaległe paragony na drukarkę: co 5 min, od godziny przed otwarciem do pół godziny po zamknięciu (wtedy działa komputer w salonie).
+  const z = zoned(now);
+  const h = HOURS[z.dow];
+  const minute = z.hh * 60 + z.mm;
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  if (h && z.mm % 5 === 0 && minute >= toMin(h.open) - 60 && minute <= toMin(h.close) + 30) {
+    out.fiscal = await fiscalizePending().catch(() => null);
+  }
 
   // 1. Nieopłacone holdy po 10 min wracają do puli.
   const stale = await prisma.booking.findMany({ where: { status: "PENDING", holdExpiresAt: { lt: now } } });
