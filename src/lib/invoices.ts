@@ -121,6 +121,54 @@ export async function issueInvoice(b: Booking, buyerOverride?: InvoiceBuyer) {
   }
 }
 
+/** Paragony dla osób prywatnych włączamy osobno (FAKTUROWNIA_PARAGONY=1), dopiero gdy drukarka fiskalna jest podpięta w Fakturowni. */
+export const receiptsLive = () => invoicesLive() && process.env.FAKTUROWNIA_PARAGONY === "1";
+
+/**
+ * Paragon w Fakturowni za opłaconą rezerwację osoby prywatnej. Fakturownia sama wysyła go do drukarki fiskalnej
+ * (Ustawienia konta → automatyczna fiskalizacja paragonów z API) albo jako e-paragon na maila klienta.
+ * Idempotentne jak faktura: oid_unique na numerze zamówienia.
+ */
+export async function issueReceipt(b: Booking) {
+  const list = (await sameOrder(b)).filter((x) => ["PAID", "COMPLETED"].includes(x.status) || (x.status === "NO_SHOW" && x.paidAt));
+  const lead = list[0] ?? b;
+  if (lead.invoiceNumber || !list.length) return null;
+  const ids = list.map((x) => x.id);
+  const vat = Number(process.env.FAKTUROWNIA_VAT ?? 23);
+  const paidAt = lead.paidAt ?? new Date();
+  const total = list.reduce((s, x) => s + x.priceGross, 0);
+  try {
+    const r = await api<{ id: number; number: string; token: string }>("/invoices.json", {
+      invoice: {
+        kind: "receipt",
+        issue_date: day(new Date()),
+        sell_date: day(paidAt),
+        place: "Warszawa",
+        buyer_name: lead.name,
+        buyer_email: lead.email,
+        payment_type: METHOD[lead.paymentMethod ?? ""] ?? "Tpay",
+        status: "paid",
+        paid: (total / 100).toFixed(2),
+        paid_date: day(paidAt),
+        payment_to_kind: "off",
+        oid: `P-${lead.groupId ?? lead.code}`,
+        oid_unique: "yes",
+        positions: list.map((x) => ({
+          name: `Jazda na symulatorze ${simById(x.simulatorId)?.name ?? ""} ${x.durationMin} min`.replace(/\s+/g, " "),
+          quantity: 1,
+          total_price_gross: (x.priceGross / 100).toFixed(2),
+          tax: vat,
+        })),
+      },
+    });
+    await prisma.booking.updateMany({ where: { id: { in: ids } }, data: { invoiceId: String(r.id), invoiceNumber: r.number, invoiceToken: r.token, invoiceError: null } });
+    return { number: r.number };
+  } catch (e) {
+    await prisma.booking.updateMany({ where: { id: { in: ids } }, data: { invoiceError: `Paragon: ${String(e).slice(0, 280)}` } });
+    throw e;
+  }
+}
+
 /** Ponowna wysyłka już wystawionej faktury mailem. */
 export async function resendInvoice(b: Booking, to?: string) {
   if (!b.invoiceId) throw new Error("Brak faktury");

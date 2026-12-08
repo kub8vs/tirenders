@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function Page() {
   if (!(await staffUser("invoices"))) redirect("/panel");
   const rows = await prisma.booking.findMany({
-    where: { OR: [{ invoiceBuyer: { not: { equals: null } } }, { invoiceNumber: { not: null } }], status: { notIn: ["EXPIRED"] } },
+    where: { invoiceBuyer: { not: { equals: null } }, status: { notIn: ["EXPIRED"] } },
     orderBy: { createdAt: "desc" },
     take: 200,
   });
