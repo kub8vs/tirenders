@@ -9,7 +9,7 @@ import { serviceBlocks, services } from "./sims";
 import { appUrl, cancelledEmail, confirmationEmail, rescheduledEmail, staffEmail } from "./templates";
 import { MIN } from "./time";
 import { alarm } from "./alarm";
-import { InvoiceBuyer, invoicesLive, issueInvoice } from "./invoices";
+import { InvoiceBuyer, invoicesLive, issueInvoice, issueReceipt, receiptsLive } from "./invoices";
 import { bookingCode } from "./tokens";
 
 export class BookingError extends Error {
@@ -163,12 +163,15 @@ export async function markPaid(bookingId: string, ref: { provider: string; ref?:
 }
 
 /** Klient zaznaczył fakturę na firmę: wystawiamy ją w Fakturowni i wysyłamy mailem. Błąd nie psuje rezerwacji (alarm + ponowienie w panelu). */
+// Osoba prywatna: paragon w Fakturowni, który sama drukuje drukarka fiskalna (gdy FAKTUROWNIA_PARAGONY=1).
 async function invoiceAfterPaid<T extends Booking | null>(b: T): Promise<T> {
-  if (!b || b.status !== "PAID" || !b.invoiceBuyer || b.invoiceNumber || !invoicesLive()) return b;
+  if (!b || b.status !== "PAID" || b.invoiceNumber || !invoicesLive()) return b;
+  if (!b.invoiceBuyer && !receiptsLive()) return b;
   try {
-    await issueInvoice(b);
+    if (b.invoiceBuyer) await issueInvoice(b);
+    else await issueReceipt(b);
   } catch (e) {
-    await alarm("faktura", e);
+    await alarm(b.invoiceBuyer ? "faktura" : "paragon", e);
   }
   return b;
 }
