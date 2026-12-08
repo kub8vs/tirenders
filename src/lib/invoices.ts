@@ -201,8 +201,18 @@ const fiscalFields = (inv: Record<string, unknown>) =>
 
 /** Wysyła zaległe paragony na drukarkę. force: ponów też te, które Fakturownia już przyjęła (przycisk w panelu). */
 export async function fiscalizePending(opts: { only?: string; force?: boolean } = {}) {
-  const out = { printed: 0, sent: 0, failed: 0, waiting: 0 };
+  const out = { printed: 0, sent: 0, failed: 0, waiting: 0, created: 0 };
   if (!receiptsLive()) return out;
+  // Zaległe paragony: opłacone online rezerwacje osób prywatnych bez paragonu (np. sprzed włączenia paragonów, od 8.12.2026).
+  if (!opts.only) {
+    const missing = await prisma.booking.findMany({
+      where: { status: { in: ["PAID", "COMPLETED", "NO_SHOW"] }, paymentProvider: "tpay", invoiceNumber: null, invoiceBuyer: { equals: Prisma.DbNull }, paidAt: { gte: new Date("2026-12-08T00:00:00+01:00") } },
+      take: 20,
+    });
+    for (const b of missing) if (await issueReceipt(b).catch(() => null)) out.created++;
+  }
+  // Drukiem steruje strona tylko z FAKTUROWNIA_KOLEJKA=1; bez tego paragon drukuje sama Fakturownia (automatyczna fiskalizacja).
+  if (process.env.FAKTUROWNIA_KOLEJKA !== "1" && !opts.force) return out;
   const rows = await prisma.booking.findMany({
     where: { invoiceId: opts.only ?? { not: null }, invoiceBuyer: { equals: Prisma.DbNull }, fiscalAt: null, status: { in: ["PAID", "COMPLETED", "NO_SHOW"] } },
     orderBy: { paidAt: "asc" },
