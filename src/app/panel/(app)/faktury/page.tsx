@@ -76,10 +76,12 @@ export default async function Page() {
       <h2 style={{ fontSize: 22, margin: "40px 0 14px" }}>Paragony (osoby prywatne)</h2>
       <p style={{ color: "var(--muted)", marginBottom: 14, maxWidth: "72ch" }}>
         {receiptsLive()
-          ? "Po każdej płatności paragon powstaje w Fakturowni i idzie do klienta mailem. Na drukarkę fiskalną strona wysyła go sama co 5 minut w godzinach pracy salonu, gdy działa komputer z Paragony.pl."
+          ? process.env.FAKTUROWNIA_KOLEJKA === "1"
+            ? "Po każdej płatności paragon powstaje w Fakturowni i idzie do klienta mailem. Na drukarkę fiskalną strona wysyła go sama co 5 minut w godzinach pracy salonu, gdy działa komputer z Paragony.pl."
+            : "Po każdej płatności paragon powstaje w Fakturowni i idzie do klienta mailem. Na drukarkę wysyła go sama Fakturownia (automatyczna fiskalizacja), gdy działa komputer z Paragony.pl. Status druku sprawdzisz w Fakturowni."
           : "Paragony są jeszcze wyłączone. Włączymy je, gdy drukarka fiskalna zostanie podpięta w Fakturowni."}
       </p>
-      {receiptsLive() && (
+      {receiptsLive() && process.env.FAKTUROWNIA_KOLEJKA === "1" && (
         <p style={{ marginBottom: 14 }}>
           Czeka na drukarkę: <b>{pending}</b> <InvoiceAction code="ALL0" action="fiscal" label="Wydrukuj zaległe teraz" />
         </p>
@@ -95,7 +97,7 @@ export default async function Page() {
                 <td>{pln(receipts.filter((x) => x.invoiceId === b.invoiceId).reduce((s, x) => s + x.priceGross, 0))}</td>
                 <td>{b.invoiceToken ? <a href={invoicePdfUrl(b.invoiceToken)} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>{b.invoiceNumber}</a> : b.invoiceNumber}</td>
                 <td style={{ fontSize: 13 }}>
-                  {b.fiscalAt ? <span className="ok">Zafiskalizowany</span> : b.fiscalSentAt ? "Wysłany do drukarki" : <span className="err">Czeka</span>}
+                  {b.fiscalAt ? <span className="ok">Zafiskalizowany</span> : b.fiscalSentAt ? "Wysłany do drukarki" : process.env.FAKTUROWNIA_KOLEJKA === "1" ? <span className="err">Czeka</span> : "W Fakturowni"}
                   {["REFUNDED", "CANCELLED"].includes(b.status) && <div className="err" style={{ fontSize: 12 }}>Zwrot: zrób korektę w Fakturowni</div>}
                   {!b.fiscalAt && b.fiscalNote && <div style={{ fontSize: 11, color: "var(--muted)", maxWidth: 320 }}>{b.fiscalNote.slice(0, 160)}</div>}
                 </td>
