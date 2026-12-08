@@ -3,10 +3,10 @@ import { z } from "zod";
 import { audit } from "@/lib/audit";
 import { staffUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { InvoiceBuyer, issueInvoice, resendInvoice } from "@/lib/invoices";
+import { InvoiceBuyer, fiscalizePending, issueInvoice, resendInvoice } from "@/lib/invoices";
 
 const Body = z.object({
-  action: z.enum(["issue", "resend"]),
+  action: z.enum(["issue", "resend", "fiscal"]),
   code: z.string().trim().min(4).max(12),
   buyer: InvoiceBuyer.optional(),
   email: z.string().trim().email().optional().or(z.literal("")),
@@ -18,6 +18,12 @@ export async function POST(req: Request) {
   if (!u) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Sprawdź NIP, kod pocztowy i dane firmy." }, { status: 400 });
+  if (p.data.action === "fiscal") {
+    // Paragony, które jeszcze nie są zafiskalizowane, idą na drukarkę jeszcze raz (komputer z Paragony.pl musi działać).
+    const r = await fiscalizePending({ force: true });
+    await audit(u.email, "paragony: druk zaległych", { details: JSON.stringify(r) });
+    return NextResponse.json({ ok: true, ...r });
+  }
   const b = await prisma.booking.findUnique({ where: { code: p.data.code.toUpperCase() } });
   if (!b) return NextResponse.json({ error: "Nie ma rezerwacji z tym kodem." }, { status: 404 });
   try {

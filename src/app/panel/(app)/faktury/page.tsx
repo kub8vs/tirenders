@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { InvoiceAction, InvoiceForm } from "@/components/panel/InvoiceAdmin";
 import { staffUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { invoicePdfUrl, invoicesLive, type InvoiceBuyer } from "@/lib/invoices";
+import { Prisma } from "@prisma/client";
+import { invoicePdfUrl, invoicesLive, receiptsLive, type InvoiceBuyer } from "@/lib/invoices";
 import { pln } from "@/lib/pricing";
 import { fmtTime } from "@/lib/time";
 
@@ -15,6 +16,14 @@ export default async function Page() {
     orderBy: { createdAt: "desc" },
     take: 200,
   });
+  const receipts = await prisma.booking.findMany({
+    where: { invoiceBuyer: { equals: Prisma.DbNull }, invoiceId: { not: null } },
+    orderBy: { paidAt: "desc" },
+    take: 100,
+  });
+  const seenR = new Set<string>();
+  const rlist = receipts.filter((b) => (seenR.has(b.invoiceId!) ? false : (seenR.add(b.invoiceId!), true)));
+  const pending = rlist.filter((b) => !b.fiscalAt && !["REFUNDED", "CANCELLED"].includes(b.status)).length;
   // Grupa = jedna faktura: pokazujemy jeden wiersz na płatność.
   const seen = new Set<string>();
   const list = rows.filter((b) => {
@@ -61,6 +70,38 @@ export default async function Page() {
               );
             })}
             {!list.length && <tr><td colSpan={6} style={{ color: "var(--muted)" }}>Na razie nikt nie zamówił faktury.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <h2 style={{ fontSize: 22, margin: "40px 0 14px" }}>Paragony (osoby prywatne)</h2>
+      <p style={{ color: "var(--muted)", marginBottom: 14, maxWidth: "72ch" }}>
+        {receiptsLive()
+          ? "Po każdej płatności paragon powstaje w Fakturowni i idzie do klienta mailem. Na drukarkę fiskalną strona wysyła go sama co 5 minut w godzinach pracy salonu, gdy działa komputer z Paragony.pl."
+          : "Paragony są jeszcze wyłączone. Włączymy je, gdy drukarka fiskalna zostanie podpięta w Fakturowni."}
+      </p>
+      {receiptsLive() && (
+        <p style={{ marginBottom: 14 }}>
+          Czeka na drukarkę: <b>{pending}</b> <InvoiceAction code="ALL0" action="fiscal" label="Wydrukuj zaległe teraz" />
+        </p>
+      )}
+      <div style={{ overflowX: "auto" }}>
+        <table>
+          <thead><tr><th>Rezerwacja</th><th>Klient</th><th>Kwota</th><th>Paragon</th><th>Drukarka</th></tr></thead>
+          <tbody>
+            {rlist.map((b) => (
+              <tr key={b.id}>
+                <td>{b.groupId ?? b.code}</td>
+                <td>{b.name}</td>
+                <td>{pln(receipts.filter((x) => x.invoiceId === b.invoiceId).reduce((s, x) => s + x.priceGross, 0))}</td>
+                <td>{b.invoiceToken ? <a href={invoicePdfUrl(b.invoiceToken)} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>{b.invoiceNumber}</a> : b.invoiceNumber}</td>
+                <td style={{ fontSize: 13 }}>
+                  {b.fiscalAt ? <span className="ok">Zafiskalizowany</span> : b.fiscalSentAt ? "Wysłany do drukarki" : <span className="err">Czeka</span>}
+                  {["REFUNDED", "CANCELLED"].includes(b.status) && <div className="err" style={{ fontSize: 12 }}>Zwrot: zrób korektę w Fakturowni</div>}
+                  {!b.fiscalAt && b.fiscalNote && <div style={{ fontSize: 11, color: "var(--muted)", maxWidth: 320 }}>{b.fiscalNote.slice(0, 160)}</div>}
+                </td>
+              </tr>
+            ))}
+            {!rlist.length && <tr><td colSpan={5} style={{ color: "var(--muted)" }}>Na razie brak paragonów.</td></tr>}
           </tbody>
         </table>
       </div>

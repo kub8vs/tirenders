@@ -1,4 +1,4 @@
-import type { Booking } from "@prisma/client";
+import { Prisma, type Booking } from "@prisma/client";
 import { z } from "zod";
 import { simById } from "@/config/site";
 import { prisma } from "./db";
@@ -62,7 +62,9 @@ async function sameOrder(b: Booking) {
 export async function issueInvoice(b: Booking, buyerOverride?: InvoiceBuyer) {
   const list = (await sameOrder(b)).filter((x) => ["PAID", "COMPLETED"].includes(x.status) || (x.status === "NO_SHOW" && x.paidAt));
   const lead = list[0] ?? b;
-  if (lead.invoiceNumber) return { number: lead.invoiceNumber, token: lead.invoiceToken };
+  if (lead.invoiceNumber && !lead.invoiceBuyer && !buyerOverride) return { number: lead.invoiceNumber, token: lead.invoiceToken };
+  if (lead.invoiceNumber && lead.invoiceBuyer) return { number: lead.invoiceNumber, token: lead.invoiceToken };
+  if (lead.invoiceNumber) throw new Error(`Do tej rezerwacji jest już paragon ${lead.invoiceNumber}. Fakturę wystaw w Fakturowni przyciskiem „Utwórz fakturę do paragonu”.`);
   const ids = (list.length ? list : [b]).map((x) => x.id);
   const parsed = InvoiceBuyer.safeParse(buyerOverride ?? lead.invoiceBuyer);
   if (!parsed.success) {
@@ -162,6 +164,8 @@ export async function issueReceipt(b: Booking) {
       },
     });
     await prisma.booking.updateMany({ where: { id: { in: ids } }, data: { invoiceId: String(r.id), invoiceNumber: r.number, invoiceToken: r.token, invoiceError: null } });
+    // Klient ma paragon od razu mailem, nawet gdy komputer z drukarką w salonie jest wyłączony.
+    await api(`/invoices/${r.id}/send_by_email.json?email_to=${encodeURIComponent(lead.email)}&email_pdf=true`, {}).catch(() => {});
     return { number: r.number };
   } catch (e) {
     await prisma.booking.updateMany({ where: { id: { in: ids } }, data: { invoiceError: `Paragon: ${String(e).slice(0, 280)}` } });
@@ -175,4 +179,69 @@ export async function resendInvoice(b: Booking, to?: string) {
   const email = to || (b.invoiceBuyer as InvoiceBuyer | null)?.email || b.email;
   await api(`/invoices/${b.invoiceId}/send_by_email.json?email_to=${encodeURIComponent(email)}&email_pdf=true`, {});
   await prisma.booking.updateMany({ where: b.groupId ? { groupId: b.groupId } : { id: b.id }, data: { invoiceError: null } });
+}
+
+// ---- Kolejka druku fiskalnego ----
+// Paragon powstaje od razu (też w nocy), a na drukarkę idzie, gdy w salonie działa komputer z Paragony.pl.
+// Próbujemy w godzinach pracy salonu (cron co 5 min) i przyciskiem w panelu. Fakturownia nie opisuje w API
+// pola „zafiskalizowany”, więc sprawdzamy każde pole z „fiscal/fiskal” i e_receipt_view_url, a odpowiedź zapisujemy w fiscalNote.
+
+const NO = new Set(["", "false", "0", "no", "none", "null", "nie", "not_printed", "pending", "error", "failed"]);
+function fiscalMarker(inv: Record<string, unknown>) {
+  if (inv.e_receipt_view_url) return "e-paragon";
+  for (const [k, v] of Object.entries(inv)) {
+    if (!/fiscal|fiskal/i.test(k) || v === null || v === undefined || v === false) continue;
+    if (typeof v === "object") continue;
+    if (!NO.has(String(v).toLowerCase())) return `${k}=${String(v).slice(0, 40)}`;
+  }
+  return null;
+}
+const fiscalFields = (inv: Record<string, unknown>) =>
+  Object.entries(inv).filter(([k]) => /fiscal|fiskal|e_receipt|print/i.test(k)).map(([k, v]) => `${k}=${JSON.stringify(v)}`.slice(0, 80)).join("; ");
+
+/** Wysyła zaległe paragony na drukarkę. force: ponów też te, które Fakturownia już przyjęła (przycisk w panelu). */
+export async function fiscalizePending(opts: { only?: string; force?: boolean } = {}) {
+  const out = { printed: 0, sent: 0, failed: 0, waiting: 0 };
+  if (!receiptsLive()) return out;
+  const rows = await prisma.booking.findMany({
+    where: { invoiceId: opts.only ?? { not: null }, invoiceBuyer: { equals: Prisma.DbNull }, fiscalAt: null, status: { in: ["PAID", "COMPLETED", "NO_SHOW"] } },
+    orderBy: { paidAt: "asc" },
+    take: 60,
+  });
+  const byDoc = new Map<string, Booking[]>();
+  for (const b of rows) byDoc.set(b.invoiceId!, [...(byDoc.get(b.invoiceId!) ?? []), b]);
+  for (const [doc, list] of byDoc) {
+    const ids = list.map((x) => x.id);
+    const b = list[0];
+    try {
+      const inv = await api<Record<string, unknown>>(`/invoices/${doc}.json`);
+      const mark = fiscalMarker(inv);
+      if (mark) {
+        await prisma.booking.updateMany({ where: { id: { in: ids } }, data: { fiscalAt: new Date(), fiscalNote: mark } });
+        out.printed++;
+        continue;
+      }
+      // Fakturownia przyjęła już druk: nie wysyłamy drugi raz sami (ryzyko podwójnego paragonu), chyba że ktoś kliknie w panelu.
+      if (b.fiscalSentAt && !opts.force) {
+        out.waiting++;
+        continue;
+      }
+      const r = await fetch(`${host()}/invoices/fiscal_print?invoice_ids[]=${doc}`, {
+        headers: { Authorization: `Bearer ${process.env.FAKTUROWNIA_API_TOKEN}`, Accept: "application/json" },
+        signal: AbortSignal.timeout(15_000),
+      });
+      const text = (await r.text()).slice(0, 200);
+      const ok = r.ok && !/error|błąd|blad|brak|offline|nie /i.test(text);
+      await prisma.booking.updateMany({
+        where: { id: { in: ids } },
+        data: { fiscalTries: { increment: 1 }, fiscalSentAt: ok ? new Date() : null, fiscalNote: `${r.status} ${text} | ${fiscalFields(inv)}`.slice(0, 500) },
+      });
+      if (ok) out.sent++;
+      else out.failed++;
+    } catch (e) {
+      await prisma.booking.updateMany({ where: { id: { in: ids } }, data: { fiscalTries: { increment: 1 }, fiscalNote: String(e).slice(0, 300) } });
+      out.failed++;
+    }
+  }
+  return out;
 }
