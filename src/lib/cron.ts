@@ -1,6 +1,6 @@
 import { prisma } from "./db";
 import { sendEmail, sendSms } from "./notify";
-import { smsLead } from "./bookings";
+import { smsLead, syncPayment } from "./bookings";
 import { expireCheckout } from "./payments";
 import { reminder24, reminderSms, reviewEmail } from "./templates";
 import { MIN, zoned } from "./time";
@@ -9,7 +9,7 @@ import { fiscalizePending } from "./invoices";
 
 /** Uruchamiane co minutę (Vercel Cron lub zewnętrzny ping). */
 export async function tick(now = new Date()) {
-  const out = { expired: 0, r24: 0, r10: 0, reviews: 0, completed: 0, fiscal: null as null | Record<string, number> };
+  const out = { expired: 0, recovered: 0, r24: 0, r10: 0, reviews: 0, completed: 0, fiscal: null as null | Record<string, number> };
 
   // 0. Zaległe paragony na drukarkę: co 5 min, od godziny przed otwarciem do pół godziny po zamknięciu (wtedy działa komputer w salonie).
   const z = zoned(now);
@@ -26,6 +26,23 @@ export async function tick(now = new Date()) {
     await prisma.booking.update({ where: { id: b.id }, data: { status: "EXPIRED" } });
     if (b.paymentRef) await expireCheckout(b.paymentRef);
     out.expired++;
+  }
+
+  // 1b. Siatka bezpieczeństwa: co 10 min sprawdzamy w Tpay nieopłacone rezerwacje z ostatnich 7 dni.
+  // Gdy powiadomienie z Tpay zginęło, a klient zapłacił, rezerwacja i tak zostaje opłacona (mail, faktura, paragon).
+  if (now.getUTCMinutes() % 10 === 3) {
+    const open = await prisma.booking.findMany({
+      where: { status: { in: ["PENDING", "EXPIRED"] }, paymentRef: { not: null }, createdAt: { gt: new Date(now.getTime() - 7 * 24 * 60 * MIN) } },
+      orderBy: { createdAt: "desc" },
+      take: 40,
+    });
+    const seen = new Set<string>();
+    for (const b of open) {
+      if (seen.has(b.paymentRef!)) continue;
+      seen.add(b.paymentRef!);
+      const r = await syncPayment(b).catch(() => null);
+      if (r && r.status === "PAID") out.recovered++;
+    }
   }
 
   // 2. Przypomnienie 24 h przed: tylko mail (potwierdzenia i przypomnienia mailowe są darmowe).
