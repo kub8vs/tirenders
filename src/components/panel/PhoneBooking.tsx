@@ -157,7 +157,7 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
               </div>
             ))}
           </div>
-          <small className="muted occ-legend"><i className="is-booked" /> zajęte <i className="is-pending" /> czeka na płatność <i className="is-off" /> serwis / event <i className="is-sel" /> Twój wybór · kliknij wolne pole, żeby ustawić godzinę</small>
+          <small className="muted occ-legend"><i className="is-booked" /> zajęte <i className="is-pending" /> czeka na płatność <i className="is-off" /> serwis / event / przerwa <i className="is-sel" /> Twój wybór · kliknij wolne pole, żeby ustawić godzinę</small>
         </div>
       )}
       <div className="field">

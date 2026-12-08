@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { SIMULATORS } from "@/config/site";
+import { BOOKING, SIMULATORS } from "@/config/site";
 import { staffUser } from "@/lib/auth";
 import { blockingWhere, dayWindow } from "@/lib/availability";
 import { prisma } from "@/lib/db";
@@ -18,6 +18,8 @@ export async function GET(req: Request) {
     select: { simulatorId: true, start: true, end: true, name: true, status: true },
   });
   const busy = rows.map((b) => ({ sim: b.simulatorId, start: b.start.toISOString(), end: b.end.toISOString(), label: b.name, kind: b.status === "PENDING" ? "pending" : "booked" }));
+  // 15 min przerwy po każdej jeździe (BOOKING.bufferMin): tu nie da się zacząć kolejnej.
+  for (const b of rows) busy.push({ sim: b.simulatorId, start: b.end.toISOString(), end: new Date(b.end.getTime() + BOOKING.bufferMin * 60_000).toISOString(), label: `Przerwa ${BOOKING.bufferMin} min`, kind: "off" });
   for (const s of await services(now)) {
     const from = s.from ?? now;
     const until = s.until ?? win.close;
