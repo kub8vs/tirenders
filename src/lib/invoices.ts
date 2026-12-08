@@ -209,10 +209,18 @@ export async function fiscalizePending(opts: { only?: string; force?: boolean } 
       where: { status: { in: ["PAID", "COMPLETED", "NO_SHOW"] }, paymentProvider: "tpay", invoiceNumber: null, invoiceBuyer: { equals: Prisma.DbNull }, paidAt: { gte: new Date("2026-12-08T00:00:00+01:00") } },
       take: 20,
     });
-    for (const b of missing) if (await issueReceipt(b).catch(() => null)) out.created++;
+    for (const b of missing) {
+      const r = await issueReceipt(b).catch((e) => {
+        console.error(`[alarm] paragon ${b.code}:`, String(e).slice(0, 400));
+        return null;
+      });
+      if (r) out.created++;
+    }
+    if (missing.length) console.log(`[paragony] zaległe: ${missing.length}, utworzone: ${out.created}`);
   }
-  // Drukiem steruje strona tylko z FAKTUROWNIA_KOLEJKA=1; bez tego paragon drukuje sama Fakturownia (automatyczna fiskalizacja).
-  if (process.env.FAKTUROWNIA_KOLEJKA !== "1" && !opts.force) return out;
+  // Drukiem steruje strona tylko z FAKTUROWNIA_KOLEJKA=1; bez tego paragon drukuje sama Fakturownia (automatyczna fiskalizacja),
+  // a my tylko odczytujemy status do panelu.
+  const queue = process.env.FAKTUROWNIA_KOLEJKA === "1" || !!opts.force;
   const rows = await prisma.booking.findMany({
     where: { invoiceId: opts.only ?? { not: null }, invoiceBuyer: { equals: Prisma.DbNull }, fiscalAt: null, status: { in: ["PAID", "COMPLETED", "NO_SHOW"] } },
     orderBy: { paidAt: "asc" },
@@ -232,7 +240,7 @@ export async function fiscalizePending(opts: { only?: string; force?: boolean } 
         continue;
       }
       // Fakturownia przyjęła już druk: nie wysyłamy drugi raz sami (ryzyko podwójnego paragonu), chyba że ktoś kliknie w panelu.
-      if (b.fiscalSentAt && !opts.force) {
+      if (!queue || (b.fiscalSentAt && !opts.force)) {
         out.waiting++;
         continue;
       }
