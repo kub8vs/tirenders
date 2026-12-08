@@ -39,13 +39,18 @@ async function auth() {
   return token.value;
 }
 
-export async function tpay<T = Record<string, unknown>>(path: string, body?: unknown): Promise<T> {
+export async function tpay<T = Record<string, unknown>>(path: string, body?: unknown, retry = true): Promise<T> {
   const r = await fetch(`${base()}${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: { Authorization: `Bearer ${await auth()}`, "Content-Type": "application/json", Accept: "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(15_000),
   });
+  // Tpay unieważnia token, gdy inna instancja serwera pobierze nowy. Wtedy bierzemy świeży i próbujemy raz jeszcze.
+  if (r.status === 401 && retry) {
+    token = null;
+    return tpay<T>(path, body, false);
+  }
   const d = (await r.json().catch(() => ({}))) as T;
   if (!r.ok) throw new Error(`Tpay ${path} ${r.status}: ${JSON.stringify(d).slice(0, 300)}`);
   return d;

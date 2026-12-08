@@ -441,8 +441,8 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
                   {t.apply}
                 </button>
               </div>
-              {quote?.codeValid === true && (quote.codeApplied ? <span className="ok">{t.codeOk}</span> : <span className="hint" style={{ marginTop: 6 }}>{t.codeWeaker}</span>)}
-              {quote?.codeValid === false && <span className="err">{t.codeBad}</span>}
+              {form.code && quote?.codeValid === true && (quote.codeApplied ? <span className="ok">{t.codeOk}</span> : <span className="hint" style={{ marginTop: 6 }}>{t.codeWeaker}</span>)}
+              {form.code && quote?.codeValid === false && <span className="err">{t.codeBad}</span>}
             </div>
           </div>
           <label className="check" style={{ marginTop: 20 }}>

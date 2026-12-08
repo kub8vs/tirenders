@@ -36,9 +36,9 @@ export async function POST(req: Request) {
       const { bookings } = await createBooking({ simulatorIds: d.simulatorIds, start: warsaw(d.date, d.time), durationMin: d.durationMin, firstName: d.firstName, lastName: d.lastName, email: d.email, phone: d.phone, locale: "pl", source: "ADMIN", payLink: true });
       const lead = bookings[0];
       await audit(me.email, "Rezerwacja telefoniczna", { bookingId: lead.id, details: `${bookings.map((x) => x.code).join(", ")} ${lead.name}` });
-      await sendSms(lead.phone, payLinkSms(bookings), lead.id);
+      const sms = (await sendSms(lead.phone, payLinkSms(bookings), lead.id)) && !!process.env.SMSAPI_TOKEN;
       await sendEmail({ to: lead.email, ...payLinkEmail(bookings), bookingId: lead.id });
-      return NextResponse.json({ ok: true, codes: bookings.map((b) => b.code), payUrl: payUrl(lead.code), holdExpiresAt: lead.holdExpiresAt });
+      return NextResponse.json({ ok: true, codes: bookings.map((b) => b.code), payUrl: payUrl(lead.code), holdExpiresAt: lead.holdExpiresAt, sms });
     }
     if (body?.action === "cancel") {
       const d = Cancel.parse(body);
