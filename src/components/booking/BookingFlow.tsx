@@ -505,7 +505,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
               <dd>{picked.length ? picked.map((x) => x.name).join(", ") : "—"}</dd>
             </div>
             {!!quote?.discount && (
-              <div>
+              <div className={quote.promo ? "sum-promo" : ""}>
                 <dt>{quote.groupPercent ? `${quote.promo ? (lang === "pl" ? "Otwarcie" : "Opening") : t.groupDisc} −${quote.groupPercent}%` : t.discount}</dt>
                 <dd>−{(quote.discount / 100).toFixed(0)} zł</dd>
               </div>
@@ -606,6 +606,10 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
         .time.dim { opacity: .4; }
         .promo { margin-bottom: 18px; border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: grid; gap: 14px; background: radial-gradient(120% 140% at 100% 0%, rgba(255,42,42,.18), transparent 60%), #070707; transition: border-color .3s; }
         .promo.on { border-color: rgba(26,255,90,.45); }
+        .sum-promo { background: var(--red) !important; color: #fff; border-radius: 12px; padding: 12px 14px !important; margin: 6px -14px; box-shadow: 0 8px 30px rgba(255,42,42,.35); animation: sumglow 2.4s ease-in-out infinite; }
+        .sum-promo dt, .sum-promo dd { color: #fff !important; font-weight: 700; }
+        .sum-promo dd { font-size: 1.15em; }
+        @keyframes sumglow { 0%, 100% { box-shadow: 0 8px 30px rgba(255,42,42,.3); } 50% { box-shadow: 0 8px 44px rgba(255,42,42,.65); } }
         .promo-open { padding: clamp(22px, 3vw, 34px); border-color: var(--red) !important; background: radial-gradient(120% 160% at 100% 0%, rgba(255,42,42,.32), transparent 60%), #0a0a0a; }
         .promo-open .promo-head { gap: 10px; }
         .promo-open .promo-head b { font-size: clamp(26px, 3.4vw, 46px); font-weight: 600; letter-spacing: -.03em; line-height: 1.05; }
