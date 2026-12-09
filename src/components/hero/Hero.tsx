@@ -2,6 +2,8 @@
 
 import gsap from "gsap";
 import Cta from "@/components/Cta";
+import Arrow from "@/components/Arrow";
+import { OPENING_PROMO } from "@/config/site";
 import Link from "next/link";
 import Rich from "@/components/Rich";
 import { useEffect, useRef, useState } from "react";
@@ -65,6 +67,7 @@ export default function Hero({ t }: { t: Dict["hero"] }) {
         .fromTo(q(".hero-dim"), { opacity: 0 }, { opacity: 1, duration: 1.4, ease: "power2.inOut" }, 0.35)
         .fromTo(q(".tagline"), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.8 }, 0.8)
         .fromTo(q(".hero-cta"), { opacity: 0, y: 20, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.9 }, 0.95)
+        .fromTo(q(".hero-promo"), { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.9, ease: "expo.out" }, 1.2)
         .fromTo(q(".scroll-cue"), { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.8 }, 1.6);
       revealRef.current = reveal;
     }, el);
@@ -153,6 +156,9 @@ export default function Hero({ t }: { t: Dict["hero"] }) {
     };
   }, []);
 
+  // baner promocji znika sam po ostatnim dniu promocji (czas warszawski)
+  const promoOn = Date.now() < new Date(`${OPENING_PROMO.to}T23:59:59+01:00`).getTime();
+
   const skip = () => {
     scene.current?.skip();
     logoCall.current?.kill();
@@ -200,6 +206,17 @@ export default function Hero({ t }: { t: Dict["hero"] }) {
 
       <div className="hero-ui">
         <h1 className="sr-only">{t.srTitle}</h1>
+
+        {promoOn && (
+          <Link href="/rezerwacja" className="hero-promo">
+            <span className="hp-tag">{t.promoTag}</span>
+            <span className="hp-txt">
+              <b>{t.promo}</b>
+              <small>{t.promoSub}</small>
+            </span>
+            <Arrow className="hp-arw" />
+          </Link>
+        )}
 
         <div className="hero-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}

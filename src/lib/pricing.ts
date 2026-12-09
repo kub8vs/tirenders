@@ -1,4 +1,4 @@
-import { Duration, groupPercent, priceFor, simById } from "@/config/site";
+import { Duration, groupPercent, priceFor, promoPercent, simById } from "@/config/site";
 import { prisma } from "./db";
 
 export const gr = (pln: number) => Math.round(pln * 100);
@@ -19,12 +19,15 @@ export async function findDiscount(code?: string | null, now = new Date()) {
  * Wycena jednego lub kilku stanowisk na ten sam termin.
  * Rabat grupowy (2+/3+ stanowiska zależnie od długości, cały salon) i kod rabatowy się nie sumują: liczy się większy.
  */
-export async function quote(simulatorIds: string[], duration: number, code?: string | null) {
+export async function quote(simulatorIds: string[], duration: number, code?: string | null, day?: string | null) {
   const sims = simulatorIds.map((id) => simById(id));
   if (!sims.length || sims.some((s) => !s)) throw new Error("sim");
   const lists = sims.map((s) => gr(priceFor(s!.priceGroup, duration as Duration)));
   const list = lists.reduce((a, b) => a + b, 0);
-  const percent = groupPercent(sims.length, duration);
+  const gp = groupPercent(sims.length, duration);
+  const pp = promoPercent(day);
+  const promo = pp > gp;
+  const percent = Math.max(gp, pp);
   const groupDiscount = Math.round((list * percent) / 100);
   const d = await findDiscount(code);
   let codeDiscount = 0;
@@ -39,7 +42,7 @@ export async function quote(simulatorIds: string[], duration: number, code?: str
     return { simulatorId: simulatorIds[i], list: l, discount: part, total: l - part };
   });
   const discount = items.reduce((a, x) => a + x.discount, 0);
-  return { list, discount, total: list - discount, code: d?.code ?? null, codeApplied: useCode && !!d, groupPercent: useCode ? 0 : percent, items };
+  return { list, discount, total: list - discount, code: d?.code ?? null, codeApplied: useCode && !!d, groupPercent: useCode ? 0 : percent, promo: !useCode && promo, items };
 }
 
 export function netOf(gross: number, vat: number) {
