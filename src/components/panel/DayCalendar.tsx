@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-type Bk = { id: string; code: string; simulatorId: string; start: string; end: string; name: string; phone: string; email: string; status: string; price: number; checkedIn: boolean; source: string; time: string; note: string; hold?: string | null };
+type Bk = { id: string; code: string; simulatorId: string; start: string; end: string; name: string; phone: string; email: string; status: string; price: number; checkedIn: boolean; source: string; time: string; note: string; hold?: string | null; paid?: boolean; refunded?: number };
 
 const STATUS: Record<string, string> = { PAID: "Opłacona", COMPLETED: "Była", NO_SHOW: "Nie przyszedł", PENDING: "Płaci…", CANCELLED: "Odwołana", REFUNDED: "Zwrot" };
 const PX_PER_MIN = 1.6;
@@ -129,17 +129,22 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
       </div>
       {gone.length > 0 && (
         <details style={{ border: "1px solid var(--line)", borderRadius: 14, padding: "12px 16px", fontSize: 14 }}>
-          <summary style={{ cursor: "pointer", color: "#bbb" }}>Odwołane i nieopłacone tego dnia ({gone.length}). Te terminy są już wolne.</summary>
+          <summary style={{ cursor: "pointer", color: "#bbb" }} onClick={() => setMsg(null)}>Odwołane i nieopłacone tego dnia ({gone.length}). Te terminy są już wolne.</summary>
           <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "grid", gap: 8 }}>
             {gone.map((b) => (
               <li key={b.id} style={{ display: "flex", gap: 12, flexWrap: "wrap", color: "#999" }}>
                 <b style={{ fontWeight: 500, color: "#ccc" }}>{b.time}</b>
                 <span>{sims.find((x) => x.id === b.simulatorId)?.name}</span>
                 <span>{b.name}</span>
-                <span>{b.status === "PENDING" ? "Nie zapłacił na czas" : STATUS[b.status] ?? b.status}</span>
+                <span>{b.status === "PENDING" ? "Nie zapłacił na czas" : STATUS[b.status] ?? b.status}{b.paid ? " · był opłacony" : ""}</span>
+                <span>{b.phone}</span>
+                {b.status === "CANCELLED" && b.paid && !b.refunded && new Date(b.start).getTime() > now && (
+                  <button type="button" className="btn-ghost" style={{ padding: "4px 12px", fontSize: 13 }} onClick={() => act({ action: "restore", id: b.id })}>Przywróć</button>
+                )}
               </li>
             ))}
           </ul>
+          {!sel && msg && <p className="ok" style={{ marginTop: 10 }}>{msg}</p>}
         </details>
       )}
       </div>

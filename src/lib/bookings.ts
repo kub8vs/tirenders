@@ -269,6 +269,21 @@ export async function cancelBooking(id: string, by: "customer" | "admin", refund
   return updated;
 }
 
+/** Przywrócenie odwołanej (bez zwrotu) opłaconej rezerwacji, gdy termin nadal jest wolny. Klient dostaje ponownie potwierdzenie. */
+export async function restoreBooking(id: string) {
+  const b = await prisma.booking.findUnique({ where: { id } });
+  if (!b || b.status !== "CANCELLED" || !b.paidAt || b.refundAmount > 0 || b.start <= new Date()) throw new BookingError("not_allowed");
+  let updated: Booking;
+  try {
+    updated = await prisma.booking.update({ where: { id }, data: { status: "PAID", cancelledAt: null } });
+  } catch {
+    throw new BookingError("slot_taken");
+  }
+  const m = confirmationEmail(updated);
+  await sendEmail({ to: updated.email, ...m, bookingId: updated.id }).catch(() => {});
+  return updated;
+}
+
 export async function rescheduleBooking(id: string, newStart: Date, newSimId: string | null, by: "customer" | "admin") {
   const b = await prisma.booking.findUnique({ where: { id } });
   if (!b) throw new BookingError("invalid");
