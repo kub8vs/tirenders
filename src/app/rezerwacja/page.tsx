@@ -30,8 +30,8 @@ export default async function Page({ searchParams }: { searchParams: { sim?: str
         </p>
         <p className="sec-lead">
           {tr(l, {
-            pl: "Wybierz, ile jedziesz, potem stanowisko i godzinę. Jedziecie w kilka osób? Zaznacz kilka stanowisk: jedna płatność, a od 3 stanowisk taniej.",
-            en: "Choose how long you drive, then your rig and time. Coming as a group? Pick several rigs: one payment, and 3+ rigs are cheaper.",
+            pl: "Wybierz, ile jedziesz, potem stanowisko i godzinę. Jedziecie w kilka osób? Zaznacz kilka stanowisk: jedna płatność, a od 2 stanowisk taniej.",
+            en: "Choose how long you drive, then your rig and time. Coming as a group? Pick several rigs: one payment, and 2+ rigs are cheaper.",
           })}
         </p>
       </div>

@@ -1,7 +1,7 @@
 import Cta from "@/components/Cta";
 import Hero from "@/components/hero/Hero";
 import ColorGallery from "@/components/home/ColorGallery";
-import Reel from "@/components/home/Reel";
+import ReelStrip from "@/components/home/ReelStrip";
 import HowTrack from "@/components/home/HowTrack";
 import SalonMap from "@/components/SalonMap";
 import RigCards from "@/components/home/RigCards";
@@ -35,6 +35,26 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="section">
+        <div className="wrap split map-split">
+          <div className="sec-head" style={{ marginBottom: 0 }}>
+            <p className="eyebrow" data-reveal>{tr(l, { pl: "Jak dojechać", en: "Getting here" })}</p>
+            <Split text={tr(l, { pl: "Postępu 11, *Warszawa.*", en: "Postępu 11, *Warsaw.*" })} className="sec-title" />
+            <p className="sec-lead" data-reveal>
+              <Rich text={tr(l, { pl: "Z *Marynarskiej* w Postępu i w bramę. Parking za salonem, wejście od ulicy i od parkingu. Kliknij *Wyznacz trasę*, poprowadzi Cię prosto na parking.", en: "From *Marynarska* into Postępu and through the gate. Parking behind the venue, entrance from the street or the car park. Tap *Directions* to go straight to the parking." })} />
+            </p>
+            <div data-reveal>
+              <Cta href="/jak-dojechac" ghost>
+                {tr(l, { pl: "Pełny dojazd", en: "Full directions" })}
+              </Cta>
+            </div>
+          </div>
+          <div data-reveal>
+            <SalonMap size="mini" lang={l} />
+          </div>
+        </div>
+      </section>
+
       <section className="section manifesto-section">
         <div className="bg-video" aria-hidden="true">
           <VideoLoop clip={REEL} className="bg-video-el" />
@@ -58,8 +78,8 @@ export default function Home() {
             <p className="eyebrow" data-reveal>{h.reelEyebrow}</p>
             <Split text={h.reelTitle} className="sec-title" />
           </div>
-          <Reel lang={l} />
         </div>
+        <ReelStrip lang={l} />
       </section>
 
       <section className="section how-section">
@@ -102,6 +122,10 @@ export default function Home() {
       <section className="section">
         <div className="wrap split">
           <div className="sec-head" style={{ marginBottom: 0 }}>
+            <p className="soon-badge" data-reveal>
+              <i aria-hidden="true" />
+              Coming soon
+            </p>
             <p className="eyebrow" data-reveal>{h.shopEyebrow}</p>
             <Split text={h.shopTitle} className="sec-title" />
             <p className="sec-lead" data-reveal>
@@ -116,26 +140,6 @@ export default function Home() {
             <img src="/img/foto/merch-tirenders.webp" alt="Koszulka Tirenders" loading="lazy" data-parallax="0.12" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/img/himera/wkrotce-dostepne-g0.jpg" alt="Kominiarka Himery" loading="lazy" data-parallax="-0.12" />
-          </div>
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="wrap split map-split">
-          <div className="sec-head" style={{ marginBottom: 0 }}>
-            <p className="eyebrow" data-reveal>{tr(l, { pl: "Jak dojechać", en: "Getting here" })}</p>
-            <Split text={tr(l, { pl: "Postępu 11, *Warszawa.*", en: "Postępu 11, *Warsaw.*" })} className="sec-title" />
-            <p className="sec-lead" data-reveal>
-              <Rich text={tr(l, { pl: "Z *Marynarskiej* w Postępu i w bramę. Parking za salonem, wejście od ulicy i od parkingu. Kliknij *Wyznacz trasę*, poprowadzi Cię prosto na parking.", en: "From *Marynarska* into Postępu and through the gate. Parking behind the venue, entrance from the street or the car park. Tap *Directions* to go straight to the parking." })} />
-            </p>
-            <div data-reveal>
-              <Cta href="/jak-dojechac" ghost>
-                {tr(l, { pl: "Pełny dojazd", en: "Full directions" })}
-              </Cta>
-            </div>
-          </div>
-          <div data-reveal>
-            <SalonMap size="mini" lang={l} />
           </div>
         </div>
       </section>

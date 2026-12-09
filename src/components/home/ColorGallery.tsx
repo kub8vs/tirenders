@@ -1,8 +1,8 @@
-// Galeria w dwóch taśmach jadących w przeciwne strony, zdjęcia w naturalnych kolorach.
-// Zdjęcia z salonu (grudzień 2026) przemieszane z ekipą i autami Tirenders.
-const F = (n: string) => `/img/foto/${n}.webp`;
-const ROW_A = ["salon-m4-ekrany", "supra-nad-symulatorem", "salon-370z", "kokpit-symulator", "salon-otwarcie-goscie", "baltic-supra", "salon-platformy-ruchu", "drift-m3", "salon-logo-ty-nie-grasz", "ekipa-tirenders", "salon-ekipa", "supra-2real"].map(F);
-const ROW_B = ["salon-e46-kokpit", "m4-noc", "salon-grafika-maska", "silnik-m", "salon-strefa-370z", "baltic-supra-2", "salon-kierownica-bmw", "drift-czarne-m", "salon-platforma-6dof", "wiszaca-supra", "salon-370z-tyl", "symulator-transport"].map(F);
+// Galeria w dwóch taśmach jadących w przeciwne strony.
+// Zdjęcia z sesji w salonie (9.12.2026), stanowiska i detale na zmianę.
+const F = (n: string) => `/img/sesja/s${n}.webp`;
+const ROW_A = ["07094", "07929", "08417", "07797", "07506", "08244", "07618", "08399", "07352", "08054", "07746", "08448"].map(F);
+const ROW_B = ["07861", "08139", "07713", "07880", "08334", "07493", "08064", "07763", "08286", "07658", "08428", "07940"].map(F);
 
 function Row({ imgs, reverse, offset }: { imgs: string[]; reverse?: boolean; offset: number }) {
   const items = [...imgs, ...imgs];

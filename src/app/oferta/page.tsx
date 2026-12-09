@@ -56,7 +56,9 @@ export default function Page() {
                 <tr><th>Kierownica</th><td>Simucube 2 Pro</td><td>Simucube 2 Pro</td><td>Simagic 28 Nm</td></tr>
                 <tr><th>Pedały</th><td>Simagic P1000</td><td>Heusinkveld</td><td>Heusinkveld</td></tr>
                 <tr><th>Ręczny</th><td>Hydrauliczny</td><td>Hydrauliczny Conspit</td><td>Hydrauliczny Conspit</td></tr>
-                <tr><th>Skrzynia</th><td>Shifter Fanatec ClubSport</td><td>—</td><td>—</td></tr>
+                <tr><th>Skrzynia</th><td>Shifter Fanatec ClubSport</td><td>Simagic DS-8X</td><td>Simagic DS-8X</td></tr>
+                <tr><th>Ekran</th><td>3× Gigabyte 34″</td><td>Samsung 32:9, 240 Hz</td><td>Samsung 32:9, 240 Hz</td></tr>
+                <tr><th>Komputer</th><td>RTX 5080</td><td>RTX 5080</td><td>RTX 5080</td></tr>
                 <tr><th>Tryby</th><td>Drift / Race</td><td>Race</td><td>Drift / Race</td></tr>
                 <tr className="mt-cta"><th /><td><a href="/oferta/dof6">Więcej o 6DOF →</a></td><td><a href="/oferta/dof5-a">Więcej →</a></td><td><a href="/oferta/dof5-b">Więcej →</a></td></tr>
               </tbody>
@@ -79,7 +81,7 @@ export default function Page() {
           </div>
           <div className="bands">
             {(["bmw-m4", "bmw-e46", "nissan-370z"] as const).map((id, i) => (
-              <CarBand key={id} id={id} n={SIMULATORS.findIndex((s) => s.id === id) + 1} story={SIM_STORIES[id]} photo={{ "bmw-m4": "/img/foto/salon-m4-ekrany.webp", "bmw-e46": "/img/foto/salon-e46-kokpit.webp", "nissan-370z": "/img/foto/salon-370z-tyl.webp" }[id]} flip={i % 2 === 1} />
+              <CarBand key={id} id={id} n={SIMULATORS.findIndex((s) => s.id === id) + 1} story={SIM_STORIES[id]} photo={{ "bmw-m4": "/img/sesja/s07940.webp", "bmw-e46": "/img/sesja/s08071.webp", "nissan-370z": "/img/sesja/s08417.webp" }[id]} flip={i % 2 === 1} />
             ))}
           </div>
           <div className="cta-row" style={{ marginTop: 50, justifyContent: "center" }} data-reveal>

@@ -22,8 +22,8 @@ const T = {
     step4: "Wybierz stanowisko",
     promoTitle: "Jedziecie ekipą? Taniej.",
     promoLead: "Zaznacz kilka stanowisk na tę samą godzinę, a rabat naliczy się sam.",
-    promoTiers: [`${GROUP_DISCOUNTS[0].min}+ stanowiska`, `${GROUP_DISCOUNTS[1].min}+ stanowisk`, "Cały salon (telefonicznie)"],
-    promoNext: (n: number, p: number) => `Dobierz jeszcze ${n} ${n === 1 ? "stanowisko" : "stanowiska"}, a rabat wzrośnie do ${p}%.`,
+    promoTiers: [GROUP_DISCOUNTS[0].pl, GROUP_DISCOUNTS[1].pl, "Cały salon (tylko telefonicznie)"],
+    promoNext: (n: number, p: number) => `Dobierz jeszcze ${n} ${n === 1 ? "stanowisko" : "stanowiska"}, a naliczy się rabat ${p}%.`,
     promoOn: (p: number) => `Rabat grupowy −${p}% naliczony.`,
     wholeSalon: "Cały salon na wyłączność rezerwujemy tylko telefonicznie. Zadzwoń na infolinię: obsługa zarezerwuje termin i wyśle Ci SMS-em link do płatności.",
     callUs: "Zadzwoń na infolinię",
@@ -31,7 +31,7 @@ const T = {
     groupDisc: "Rabat grupowy",
     codeWeaker: "Kod działa, ale rabat grupowy jest większy, więc liczymy grupowy.",
     rigs: "Stanowiska",
-    pickTime: "Kliknij jedno albo kilka stanowisk (od 3 taniej). Niżej pokażemy godziny, kiedy są wolne.",
+    pickTime: "Kliknij jedno albo kilka stanowisk (od 2 taniej). Niżej pokażemy godziny, kiedy są wolne.",
     step5: "Twoje dane",
     firstName: "Imię",
     lastName: "Nazwisko",
@@ -86,8 +86,8 @@ const T = {
     step4: "Choose your rig",
     promoTitle: "Coming as a crew? It's cheaper.",
     promoLead: "Pick several rigs for the same time and the discount applies on its own.",
-    promoTiers: [`${GROUP_DISCOUNTS[0].min}+ rigs`, `${GROUP_DISCOUNTS[1].min}+ rigs`, "Whole venue (by phone)"],
-    promoNext: (n: number, p: number) => `Add ${n} more ${n === 1 ? "rig" : "rigs"} and the discount goes up to ${p}%.`,
+    promoTiers: [GROUP_DISCOUNTS[0].en, GROUP_DISCOUNTS[1].en, "Whole venue (by phone only)"],
+    promoNext: (n: number, p: number) => `Add ${n} more ${n === 1 ? "rig" : "rigs"} to get ${p}% off.`,
     promoOn: (p: number) => `Group discount −${p}% applied.`,
     wholeSalon: "The whole venue is booked by phone only. Call our hotline: our team will book it and text you a payment link.",
     callUs: "Call our hotline",
@@ -95,7 +95,7 @@ const T = {
     groupDisc: "Group discount",
     codeWeaker: "The code works, but the group discount is bigger, so we use that.",
     rigs: "Rigs",
-    pickTime: "Tap one or more rigs (3+ is cheaper). Below we'll show when they're free.",
+    pickTime: "Tap one or more rigs (2+ is cheaper). Below we'll show when they're free.",
     step5: "Your details",
     firstName: "First name",
     lastName: "Last name",
@@ -297,9 +297,9 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
     wasChosen.current = chosen;
   }, [chosen]);
   const nActive = activeSims().length;
-  const pct = groupPercent(sims.length);
-  // następny próg rabatu: ile stanowisk brakuje i ile wtedy procent
-  const nextTier = GROUP_DISCOUNTS.map((t) => ({ min: t.min, percent: t.percent })).find((t) => t.min > sims.length && t.min < nActive && t.percent > pct);
+  const pct = groupPercent(sims.length, duration);
+  // następny próg rabatu dla wybranej długości jazdy: ile stanowisk brakuje i ile wtedy procent
+  const nextTier = GROUP_DISCOUNTS.filter((t) => duration <= t.maxMin && duration >= t.minMin).find((t) => t.min > sims.length && t.min < nActive && t.percent > pct);
 
   return (
     <form className="bk" onSubmit={submit} noValidate>
@@ -331,7 +331,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
             </div>
             <ol className="promo-tiers">
               {[GROUP_DISCOUNTS[0].percent, GROUP_DISCOUNTS[1].percent, WHOLE_SALON_PERCENT].map((p, i) => (
-                <li key={p} className={pct >= p ? "hit" : ""}>
+                <li key={p} className={pct === p ? "hit" : ""}>
                   <b>−{p}%</b>
                   <span>{t.promoTiers[i]}</span>
                 </li>
@@ -433,17 +433,6 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
               <label htmlFor="bk-phone">{t.phone}</label>
               <input id="bk-phone" className="input" type="tel" autoComplete="tel" placeholder="+48 …" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
             </div>
-            <div className="field">
-              <label htmlFor="bk-code">{t.code}</label>
-              <div style={{ display: "flex", gap: 8 }}>
-                <input id="bk-code" className="input" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} />
-                <button type="button" className="btn-ghost" style={{ height: 52 }} onClick={() => refreshQuote()} disabled={!sims.length || !form.code}>
-                  {t.apply}
-                </button>
-              </div>
-              {form.code && quote?.codeValid === true && (quote.codeApplied ? <span className="ok">{t.codeOk}</span> : <span className="hint" style={{ marginTop: 6 }}>{t.codeWeaker}</span>)}
-              {form.code && quote?.codeValid === false && <span className="err">{t.codeBad}</span>}
-            </div>
           </div>
           <label className="check" style={{ marginTop: 20 }}>
             <input id="bk-inv" type="checkbox" checked={inv.on} onChange={(e) => setInv({ ...inv, on: e.target.checked })} />
@@ -501,6 +490,17 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
               </div>
             )}
           </dl>
+          <div className="sum-code">
+            <label htmlFor="bk-code">{t.code}</label>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input id="bk-code" className="input" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (form.code) refreshQuote(); } }} />
+              <button type="button" className="btn-ghost" style={{ height: 52 }} onClick={() => refreshQuote()} disabled={!sims.length || !form.code}>
+                {t.apply}
+              </button>
+            </div>
+            {form.code && quote?.codeValid === true && (quote.codeApplied ? <span className="ok">{t.codeOk}</span> : <span className="hint" style={{ marginTop: 6 }}>{t.codeWeaker}</span>)}
+            {form.code && quote?.codeValid === false && <span className="err">{t.codeBad}</span>}
+          </div>
           <div className="bk-total">
             <span>{t.total}</span>
             <b>{quote ? `${(quote.total / 100).toFixed(quote.total % 100 ? 2 : 0)} zł` : "—"}</b>
@@ -553,6 +553,8 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
         .bk-final { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: clamp(24px, 4vw, 64px); align-items: start; scroll-margin-top: 110px; animation: bkIn .5s cubic-bezier(.2,.8,.2,1); }
         .bk-data { min-width: 0; }
         @keyframes bkIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+        .sum-code { display: grid; gap: 8px; padding: 14px 0 4px; border-top: 1px solid var(--line); }
+        .sum-code label { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
         .pay-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
         .bk-step h2 { font-size: clamp(24px, 2.4vw, 34px); display: flex; gap: 16px; align-items: baseline; margin-bottom: 22px; }
         .bk-step h2 span { font-size: 12px; letter-spacing: .2em; color: var(--muted); }

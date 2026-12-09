@@ -5,7 +5,7 @@ const pl = {
     title: "2Real Simracing · Symulatory jazdy w Warszawie",
     description: "Pierwszy w Polsce salon sim racingu w prawdziwych karoseriach aut. 7 stanowisk, platformy ruchu 5DOF i 6DOF. Warszawa, od 11.12.",
   },
-  nav: { home: "Strona główna", offer: "Nasze symulatory", directions: "Jak dojechać", pricing: "Cennik", booking: "Rezerwacja", shop: "Sklep", about: "O nas", faq: "FAQ" },
+  nav: { home: "Strona główna", offer: "Nasze symulatory", directions: "Jak dojechać", pricing: "Cennik", booking: "Rezerwacja", shop: "Sklep", gallery: "Galeria", about: "O nas", faq: "FAQ" },
   pill: { status: "Otwarcie 11.12", city: "Warszawa" },
   account: { signIn: "Zaloguj się", account: "Twoje konto" },
   hero: {
@@ -27,7 +27,7 @@ const pl = {
   home: {
     manifesto: "Ty nie grasz. Ty prowadzisz.",
     manifestoBody:
-      "Siadasz w *prawdziwym BMW M4*. Kierownica z auta, pedały, które stawiają opór, i platforma, która rzuca Tobą na krawężnikach. *Nigdzie indziej w Polsce.*",
+      "Siadasz w *prawdziwym samochodzie*, z działającą kierownicą, prawdziwym fotelem, licznikiem oraz systemem iDrive. *Jedyne takie symulatory dostępne w całej Europie.*",
     stats: [
       ["7", "stanowisk w salonie"],
       ["3", "platformy ruchu: 2× 5DOF, 1× 6DOF"],
@@ -78,7 +78,7 @@ const en: Dict = {
     title: "2Real Simracing · Racing simulators in Warsaw",
     description: "Poland's first sim racing venue built inside real car bodies. 7 rigs, 5DOF and 6DOF motion platforms. Warsaw, from 11 Dec.",
   },
-  nav: { home: "Home", offer: "Our simulators", directions: "Getting here", pricing: "Pricing", booking: "Book", shop: "Shop", about: "About", faq: "FAQ" },
+  nav: { home: "Home", offer: "Our simulators", directions: "Getting here", pricing: "Pricing", booking: "Book", shop: "Shop", gallery: "Gallery", about: "About", faq: "FAQ" },
   pill: { status: "Opening 11 Dec", city: "Warsaw" },
   account: { signIn: "Sign in", account: "Your account" },
   hero: {
@@ -100,7 +100,7 @@ const en: Dict = {
   home: {
     manifesto: "You don't play. You drive.",
     manifestoBody:
-      "You sit in a *real BMW M4*. A wheel from the car, pedals that push back and a platform that throws you around on the kerbs. *Nowhere else in Poland.*",
+      "You sit in a *real car*, with a working steering wheel, a real seat, gauges and the iDrive system. *The only simulators like this in all of Europe.*",
     stats: [
       ["7", "rigs in the venue"],
       ["3", "motion platforms: 2× 5DOF, 1× 6DOF"],

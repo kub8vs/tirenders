@@ -20,7 +20,7 @@ export const SITE = {
   // Mapa dojazdu (rysunek kuba 7.12.2026): wjazd z Marynarskiej w Postępu, brama przy eventAV, parking za budynkiem.
   // „Wyznacz trasę” prowadzi na parking (współrzędne od kuba), nie na sam adres.
   geo: {
-    salon: { lat: 52.177902, lon: 20.995407 },
+    salon: { lat: 52.177823, lon: 20.996042 }, // budynek nr 11 przy Postępu (klient 9.12: pinezka tam, gdzie jest salon)
     parking: { lat: 52.177716, lon: 20.995699 } as { lat: number; lon: number } | null,
     entrance: { lat: 52.177601, lon: 20.996059 },
     route: [[52.179794, 20.994862], [52.179704, 20.995528], [52.179593, 20.995983], [52.179472, 20.996286], [52.179426, 20.996438], [52.179416, 20.996741], [52.179314, 20.997013], [52.179165, 20.997059], [52.178998, 20.996953], [52.178831, 20.996832], [52.178608, 20.996741], [52.178441, 20.99671], [52.178273, 20.996589], [52.178153, 20.996407], [52.178218, 20.996134], [52.178227, 20.99574], [52.178301, 20.995528], [52.178273, 20.995407], [52.178106, 20.995286], [52.17792, 20.995165], [52.177809, 20.995134], [52.177772, 20.995286], [52.177716, 20.995699]] as [number, number][],
@@ -42,7 +42,8 @@ export const HOURS: Record<number, { open: string; close: string } | null> = {
 export const BOOKING = {
   durations: [15, 30, 60, 90, 120] as const,
   slotStepMin: 15, // sesje startują co 15 min
-  bufferMin: 15, // przerwa po każdej sesji (ankieta: 15–20 min)
+  alignMin: 5, // start może też wypaść zaraz po przerwie poprzedniej jazdy (np. 12:15 + 5 min = 12:20)
+  bufferMin: 15, // najdłuższa przerwa po sesji (90/120 min); krótsze jazdy mają krótszą, patrz bufferAfter()
   minLeadMin: 60, // najpóźniej godzinę przed
   maxDaysAhead: 14, // maks. 2 tygodnie do przodu (regulamin § 5 ust. 2)
   firstDay: "2026-12-11", // online nie da się zarezerwować wcześniej (otwarcie publiczne); obsługa w panelu może
@@ -52,6 +53,14 @@ export const BOOKING = {
   rescheduleHours: 0, // później: zmiana terminu aż do startu sesji (bez limitu zmian)
   arriveEarlyMin: 15, // prosimy być w salonie 15 min przed startem
 };
+
+/** Przerwa po jeździe (klient 9.12.2026): 15 min -> 5 min, 30/60 min -> 10 min, 90/120 min -> 15 min.
+ *  To samo liczy ograniczenie booking_no_overlap w bazie (migracja 0010). */
+export function bufferAfter(durationMin: number) {
+  if (durationMin <= 15) return 5;
+  if (durationMin <= 60) return 10;
+  return 15;
+}
 
 export type PriceGroup = "STANDARD" | "PREMIUM" | "GT3" | "MOTION5" | "MOTION6";
 export type Duration = (typeof BOOKING.durations)[number];
@@ -85,27 +94,28 @@ export type SimDef = {
 
 // 7 stanowisk wg Tirenders (14.10.2026): BMW E46 dołączyło jako trzecia karoseria.
 export const SIMULATORS: SimDef[] = [
-  { id: "bmw-m4", name: "BMW M4 F82", body: { pl: "Pełna karoseria BMW M4 F82, oryginalny kokpit", en: "Full BMW M4 F82 body, original cockpit" }, priceGroup: "STANDARD", status: "ACTIVE", dof: null, modes: ["drift", "race"], photo: "/img/foto/salon-m4-ekrany.webp", plan: { x: 13, y: 26, r: -8 } },
-  { id: "bmw-e46", name: "BMW E46", body: { pl: "Pełna karoseria BMW E46, oryginalny kokpit", en: "Full BMW E46 body, original cockpit" }, priceGroup: "STANDARD", status: "ACTIVE", dof: null, modes: ["drift", "race"], photo: "/img/foto/salon-e46-kokpit.webp", plan: { x: 18, y: 64, r: -4 } },
-  { id: "dof5-a", name: "Motion 5DOF #1", body: { pl: "Platforma ruchu 5DOF: czujesz każdy krawężnik", en: "5DOF motion platform: feel every kerb" }, priceGroup: "MOTION5", status: "ACTIVE", dof: 5, modes: ["race"], photo: "/img/foto/salon-platformy-ruchu.webp", plan: { x: 37, y: 22, r: 0 } },
-  { id: "dof5-b", name: "Motion 5DOF #2", body: { pl: "Druga platforma 5DOF: ścigaj się z kumplem obok", en: "Second 5DOF rig: race your mate side by side" }, priceGroup: "MOTION5", status: "ACTIVE", dof: 5, modes: ["drift", "race"], photo: "/img/foto/kokpit-symulator.webp", plan: { x: 62, y: 22, r: 0 } },
-  { id: "dof6", name: "Motion 6DOF", body: { pl: "Pełne 6 stopni swobody. Najmocniejsze stanowisko w salonie", en: "Full 6 degrees of freedom. The heaviest hitter in the room" }, priceGroup: "MOTION6", status: "ACTIVE", dof: 6, modes: ["drift", "race"], photo: "/img/foto/salon-platforma-6dof.webp", plan: { x: 87, y: 26, r: 8 } },
-  { id: "gt3", name: "Formuła 1", body: { pl: "Kokpit bolidu Formuły 1: pozycja jak w bolidzie, kierownica formułowa", en: "Formula 1 cockpit: single-seater driving position, formula wheel" }, priceGroup: "GT3", status: "ACTIVE", dof: null, modes: ["race"], photo: "/img/foto/symulator-transport.webp", plan: { x: 50, y: 62, r: 0 } },
-  { id: "nissan-370z", name: "Nissan 370Z", body: { pl: "Pełna karoseria Nissana 370Z, oryginalny kokpit", en: "Full Nissan 370Z body, original cockpit" }, priceGroup: "PREMIUM", status: "ACTIVE", dof: null, modes: ["drift", "race"], photo: "/img/foto/salon-370z.webp", plan: { x: 82, y: 64, r: 4 } },
+  { id: "bmw-m4", name: "BMW M4 F82", body: { pl: "Zasiądź w prawdziwym wnętrzu M4 F82. Prawo jazdy nie jest wymagane.", en: "Take a seat in a real M4 F82 interior. No driving licence needed." }, priceGroup: "STANDARD", status: "ACTIVE", dof: null, modes: ["drift", "race"], photo: "/img/sesja/s07929.webp", plan: { x: 13, y: 26, r: -8 } },
+  { id: "bmw-e46", name: "BMW E46", body: { pl: "Zasiądź za kierownicą E46 i uważaj, aby nie pocałować barierki.", en: "Get behind the wheel of the E46 and try not to kiss the barrier." }, priceGroup: "STANDARD", status: "ACTIVE", dof: null, modes: ["drift", "race"], photo: "/img/sesja/s08139.webp", plan: { x: 18, y: 64, r: -4 } },
+  { id: "dof5-a", name: "Motion 5DOF #1", body: { pl: "Platforma ruchu 5DOF: czujesz każdy krawężnik", en: "5DOF motion platform: feel every kerb" }, priceGroup: "MOTION5", status: "ACTIVE", dof: 5, modes: ["race"], photo: "/img/sesja/s07618.webp", plan: { x: 37, y: 22, r: 0 } },
+  { id: "dof5-b", name: "Motion 5DOF #2", body: { pl: "Druga platforma 5DOF: ścigaj się z kumplem obok", en: "Second 5DOF rig: race your mate side by side" }, priceGroup: "MOTION5", status: "ACTIVE", dof: 5, modes: ["drift", "race"], photo: "/img/sesja/s07713.webp", plan: { x: 62, y: 22, r: 0 } },
+  { id: "dof6", name: "Motion 6DOF", body: { pl: "Poczuj każdą nierówność na drodze. Najmocniejsze stanowisko w salonie.", en: "Feel every bump in the road. The strongest rig in the venue." }, priceGroup: "MOTION6", status: "ACTIVE", dof: 6, modes: ["drift", "race"], photo: "/img/sesja/s07094.webp", plan: { x: 87, y: 26, r: 8 } },
+  { id: "gt3", name: "Formuła 1", body: { pl: "Pozycja ciasna i leżąca. Jesteś w stanie pobić Verstappena?", en: "Tight, lying-down position. Can you beat Verstappen?" }, priceGroup: "GT3", status: "ACTIVE", dof: null, modes: ["race"], photo: "/img/sesja/s07797.webp", plan: { x: 50, y: 62, r: 0 } },
+  { id: "nissan-370z", name: "Nissan 370Z", body: { pl: "Zasiądź w jedynym w Polsce symulatorze z całego auta. Nie zapomnij zabrać ze sobą pasażera.", en: "Sit in the only simulator in Poland built from a whole car. Don't forget to bring a passenger." }, priceGroup: "PREMIUM", status: "ACTIVE", dof: null, modes: ["drift", "race"], photo: "/img/sesja/s08334.webp", plan: { x: 82, y: 64, r: 4 } },
 ];
 
 export const simById = (id: string) => SIMULATORS.find((s) => s.id === id);
 export const priceFor = (group: PriceGroup, d: Duration) => PRICES[group][d];
 
-// Rabaty grupowe (14.10.2026): kilka stanowisk na tę samą godzinę w jednej rezerwacji.
-// Cały salon = wszystkie aktywne stanowiska naraz. Rabat nie łączy się z kodem: liczy się większy.
+// Rabaty grupowe (klient 9.12.2026): kilka stanowisk na tę samą godzinę w jednej rezerwacji.
+// −10%: 2+ stanowiska na krótką jazdę (do 45 min, czyli 15 i 30 min). −20%: 3+ stanowiska na minimum 1 h.
+// Cały salon = wszystkie aktywne stanowiska naraz, −25%, tylko telefonicznie. Rabat nie łączy się z kodem: liczy się większy.
 export const GROUP_DISCOUNTS = [
-  { min: 3, percent: 10 },
-  { min: 5, percent: 15 },
+  { min: 2, percent: 10, maxMin: 45, minMin: 0, pl: "2+ stanowiska, jazda do 45 min", en: "2+ rigs, up to 45 min" },
+  { min: 3, percent: 20, maxMin: Infinity, minMin: 60, pl: "3+ stanowiska, minimum 1 h", en: "3+ rigs, at least 1 h" },
 ] as const;
 export const WHOLE_SALON_PERCENT = 25;
 export const activeSims = () => SIMULATORS.filter((s) => s.status === "ACTIVE");
-export function groupPercent(count: number) {
+export function groupPercent(count: number, durationMin: number) {
   if (count >= 2 && count >= activeSims().length) return WHOLE_SALON_PERCENT;
-  return GROUP_DISCOUNTS.reduce((p, t) => (count >= t.min ? t.percent : p), 0 as number);
+  return GROUP_DISCOUNTS.reduce((p, t) => (count >= t.min && durationMin <= t.maxMin && durationMin >= t.minMin && t.percent > p ? t.percent : p), 0 as number);
 }

@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { BOOKING, HOURS, SIMULATORS } from "@/config/site";
+import { BOOKING, HOURS, SIMULATORS, bufferAfter } from "@/config/site";
 import { prisma } from "./db";
 import { serviceBlocks, services } from "./sims";
 import { addDays, dowOf, MIN, todayWarsaw, warsaw, zoned } from "./time";
@@ -58,21 +58,36 @@ export async function dayAvailability(dateStr: string, duration: number, now = n
   });
 
   const earliest = now.getTime() + BOOKING.minLeadMin * MIN;
-  for (let t = win.open.getTime(); t + duration * MIN <= win.close.getTime(); t += BOOKING.slotStepMin * MIN) {
+  // Godziny startu: siatka co 15 min + moment zaraz po przerwie każdej istniejącej jazdy (przerwa 5/10/15 min),
+  // żeby krótsza przerwa naprawdę dawała wcześniejszy start, a nie czekała do kolejnego kwadransa.
+  const starts = new Set<number>();
+  for (let t = win.open.getTime(); t + duration * MIN <= win.close.getTime(); t += BOOKING.slotStepMin * MIN) starts.add(t);
+  for (const b of existing) {
+    const t = b.end.getTime() + bufferAfter((b.end.getTime() - b.start.getTime()) / MIN) * MIN;
+    if (t > win.open.getTime() && t + duration * MIN <= win.close.getTime() && (t - win.open.getTime()) % (BOOKING.alignMin * MIN) === 0) starts.add(t);
+  }
+  for (const t of [...starts].sort((a, b) => a - b)) {
     if (t < earliest) continue;
     const s = t;
     const e = t + duration * MIN;
+    const own = bufferAfter(duration) * MIN;
     const free = active.filter(
-      (sim) => !serviceBlocks(service, sim, new Date(s), new Date(e)) && !existing.some((b) => b.simulatorId === sim && b.start.getTime() < e + pad && b.end.getTime() + pad > s),
+      (sim) => !serviceBlocks(service, sim, new Date(s), new Date(e)) && !existing.some((b) => b.simulatorId === sim && clashes(b.start.getTime(), b.end.getTime(), s, e, own)),
     );
     if (free.length) result.slots.push({ start: new Date(s).toISOString(), free });
   }
   return result;
 }
 
+/** Czy istniejąca jazda [bs, be) koliduje z nową [s, e), licząc przerwy po obu (zależne od długości jazdy). */
+function clashes(bs: number, be: number, s: number, e: number, ownPad: number) {
+  return bs < e + ownPad && be + bufferAfter((be - bs) / MIN) * MIN > s;
+}
+
 export async function isFree(tx: Tx, simulatorId: string, start: Date, end: Date, excludeId?: string, now = new Date()) {
   const pad = BOOKING.bufferMin * MIN;
-  const clash = await tx.booking.findFirst({
+  const own = bufferAfter((end.getTime() - start.getTime()) / MIN) * MIN;
+  const near = await tx.booking.findMany({
     where: {
       AND: [
         blockingWhere(now),
@@ -82,9 +97,9 @@ export async function isFree(tx: Tx, simulatorId: string, start: Date, end: Date
         excludeId ? { id: { not: excludeId } } : {},
       ],
     },
-    select: { id: true },
+    select: { start: true, end: true },
   });
-  return !clash;
+  return !near.some((b) => clashes(b.start.getTime(), b.end.getTime(), start.getTime(), end.getTime(), own));
 }
 
 /** Czy start mieści się w godzinach otwarcia i regułach wyprzedzenia. */
@@ -95,7 +110,7 @@ export function validStart(start: Date, duration: number, now = new Date(), igno
   const win = dayWindow(dateStr);
   if (!win) return false;
   if (start < win.open || start.getTime() + duration * MIN > win.close.getTime()) return false;
-  if ((start.getTime() - win.open.getTime()) % (BOOKING.slotStepMin * MIN) !== 0) return false;
+  if ((start.getTime() - win.open.getTime()) % (BOOKING.alignMin * MIN) !== 0) return false;
   return ignoreLead || isDateBookable(dateStr);
 }
 
