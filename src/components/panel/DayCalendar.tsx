@@ -3,10 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-type Bk = { id: string; code: string; simulatorId: string; start: string; end: string; name: string; phone: string; email: string; status: string; price: number; checkedIn: boolean; source: string; time: string; note: string };
+type Bk = { id: string; code: string; simulatorId: string; start: string; end: string; name: string; phone: string; email: string; status: string; price: number; checkedIn: boolean; source: string; time: string; note: string; hold?: string | null };
 
 const STATUS: Record<string, string> = { PAID: "Opłacona", COMPLETED: "Była", NO_SHOW: "Nie przyszedł", PENDING: "Płaci…", CANCELLED: "Odwołana", REFUNDED: "Zwrot" };
 const PX_PER_MIN = 1.6;
+const LEGEND: [string, string, string][] = [
+  ["Opłacona", "rgba(255,255,255,.1)", "rgba(255,255,255,.25)"],
+  ["Płaci teraz (termin trzymany chwilę)", "rgba(255,200,0,.08)", "rgba(255,200,0,.5)"],
+  ["Klient na miejscu", "rgba(61,220,132,.14)", "rgba(61,220,132,.6)"],
+];
+const fmt = (iso: string) => new Intl.DateTimeFormat("pl-PL", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Warsaw" }).format(new Date(iso));
 
 export default function DayCalendar({ open, close, sims, bookings, canRefund }: { canRefund: boolean; open: string; close: string; sims: { id: string; name: string; active: boolean }[]; bookings: Bk[] }) {
   const router = useRouter();
@@ -30,6 +36,11 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
   const hours: number[] = [];
   for (let t = o; t <= c; t += 3600_000) hours.push(t);
   const now = Date.now();
+  // Na siatce tylko rezerwacje, które naprawdę zajmują stanowisko. Odwołane, zwrócone i nieopłacone po czasie znikają od razu
+  // (termin jest wtedy wolny) i lądują w liście pod kalendarzem.
+  const blocks = (b: Bk) => ["PAID", "COMPLETED", "NO_SHOW"].includes(b.status) || (b.status === "PENDING" && !!b.hold && new Date(b.hold).getTime() > now);
+  const live = bookings.filter(blocks);
+  const gone = bookings.filter((b) => !blocks(b));
 
   const act = async (body: object) => {
     const r = await fetch("/api/admin/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -57,6 +68,15 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
   return (
     <div className={`daycal${sel ? " sel" : ""}`}>
       <style>{`.daycal { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; } @media (min-width: 1100px) { .daycal.sel { grid-template-columns: minmax(0,1fr) 320px; } }`}</style>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 18px", fontSize: 13, color: "#bbb", alignItems: "center" }}>
+        {LEGEND.map(([label, bg, bd]) => (
+          <span key={label} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <i style={{ width: 14, height: 14, borderRadius: 4, background: bg, border: `1px solid ${bd}` }} />
+            {label}
+          </span>
+        ))}
+        <span style={{ color: "var(--muted)" }}>Puste pole = termin wolny i widoczny dla klientów na stronie.</span>
+      </div>
       <div style={{ overflowX: "auto", border: "1px solid var(--line)", borderRadius: 14 }}>
         <div style={{ display: "grid", gridTemplateColumns: `60px repeat(${sims.length}, minmax(130px, 1fr))`, minWidth: 60 + sims.length * 130 }}>
           <div style={{ borderBottom: "1px solid var(--line)" }} />
@@ -79,7 +99,7 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
                 <div key={t} style={{ position: "absolute", left: 0, right: 0, top: ((t - o) / 60000) * PX_PER_MIN, borderTop: "1px solid rgba(255,255,255,.04)" }} />
               ))}
               {now > o && now < c && <div style={{ position: "absolute", left: 0, right: 0, top: ((now - o) / 60000) * PX_PER_MIN, borderTop: "1px solid var(--red)", zIndex: 2 }} />}
-              {bookings
+              {live
                 .filter((b) => b.simulatorId === s.id)
                 .map((b) => {
                   const top = ((new Date(b.start).getTime() - o) / 60000) * PX_PER_MIN;
@@ -92,13 +112,13 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
                       onClick={() => setSel(b)}
                       style={{
                         position: "absolute", left: 4, right: 4, top, height: Math.max(h - 2, 22), borderRadius: 8, padding: "5px 8px", textAlign: "left", cursor: "pointer", overflow: "hidden",
-                        border: `1px solid ${b.checkedIn ? "rgba(61,220,132,.6)" : dead ? "rgba(255,42,42,.3)" : "rgba(255,255,255,.25)"}`,
+                        border: `1px solid ${b.checkedIn ? "rgba(61,220,132,.6)" : b.status === "PENDING" ? "rgba(255,200,0,.5)" : dead ? "rgba(255,42,42,.3)" : "rgba(255,255,255,.25)"}`,
                         background: dead ? "rgba(255,42,42,.06)" : b.status === "PENDING" ? "rgba(255,200,0,.08)" : b.checkedIn ? "rgba(61,220,132,.14)" : "rgba(255,255,255,.1)",
                         opacity: dead ? 0.5 : 1, fontSize: 12, lineHeight: 1.25, color: "#fff",
                       }}
                     >
                       <b style={{ fontWeight: 500 }}>{b.time}</b> {b.name}
-                      <small style={{ display: "block", color: "#aaa" }}>{STATUS[b.status] ?? b.status}{b.source === "ADMIN" ? " · tel." : ""}</small>
+                      <small style={{ display: "block", color: "#aaa" }}>{b.checkedIn ? "Na miejscu" : b.status === "PENDING" && b.hold ? `Płaci, trzymamy do ${fmt(b.hold)}` : STATUS[b.status] ?? b.status}{b.source === "ADMIN" ? " · tel." : ""}</small>
                     </button>
                   );
                 })}
@@ -106,6 +126,21 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
           ))}
         </div>
       </div>
+      {gone.length > 0 && (
+        <details style={{ border: "1px solid var(--line)", borderRadius: 14, padding: "12px 16px", fontSize: 14 }}>
+          <summary style={{ cursor: "pointer", color: "#bbb" }}>Odwołane i nieopłacone tego dnia ({gone.length}). Te terminy są już wolne.</summary>
+          <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "grid", gap: 8 }}>
+            {gone.map((b) => (
+              <li key={b.id} style={{ display: "flex", gap: 12, flexWrap: "wrap", color: "#999" }}>
+                <b style={{ fontWeight: 500, color: "#ccc" }}>{b.time}</b>
+                <span>{sims.find((x) => x.id === b.simulatorId)?.name}</span>
+                <span>{b.name}</span>
+                <span>{b.status === "PENDING" ? "Nie zapłacił na czas" : STATUS[b.status] ?? b.status}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {sel && (
         <div className="glass" style={{ padding: 20, display: "grid", gap: 12, alignContent: "start", position: "sticky", top: 70, alignSelf: "start" }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
