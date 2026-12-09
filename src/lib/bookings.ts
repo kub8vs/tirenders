@@ -7,7 +7,7 @@ import { createCheckout, expireCheckout, paymentStatus, refund, type PayMethod }
 import { quote } from "./pricing";
 import { serviceBlocks, services } from "./sims";
 import { appUrl, cancelledEmail, confirmationEmail, rescheduledEmail, staffEmail } from "./templates";
-import { MIN } from "./time";
+import { MIN, zoned } from "./time";
 import { alarm } from "./alarm";
 import { InvoiceBuyer, invoicesLive, issueInvoice, issueReceipt, receiptsLive } from "./invoices";
 import { bookingCode } from "./tokens";
@@ -78,7 +78,7 @@ export async function createBooking(input: NewBooking) {
   const admin = input.source === "ADMIN";
   if (!validStart(input.start, input.durationMin, new Date(), admin)) throw new BookingError("closed");
   const end = new Date(input.start.getTime() + input.durationMin * MIN);
-  const q = await quote(ids, input.durationMin, input.discountCode);
+  const q = await quote(ids, input.durationMin, input.discountCode, zoned(input.start).dateStr);
   const holdUntil = input.payLink ? payLinkDeadline(input.start) : new Date(Date.now() + BOOKING.holdMin * MIN);
   // Klient musi mieć choć 15 min na zapłatę linkiem.
   if (input.payLink && holdUntil.getTime() < Date.now() + 15 * MIN) throw new BookingError("too_soon");
@@ -126,7 +126,7 @@ export async function createBooking(input: NewBooking) {
     holdExpiresAt: input.markPaid ? null : holdUntil,
     source: input.source ?? "ONLINE",
     ...(input.invoice ? { invoiceBuyer: input.invoice } : {}),
-    note: input.note ?? (q.groupPercent ? `Rabat grupowy ${q.groupPercent}% (${ids.length} stanowisk)` : undefined),
+    note: input.note ?? (q.promo ? `Promocja na otwarcie ${q.groupPercent}%` : q.groupPercent ? `Rabat grupowy ${q.groupPercent}% (${ids.length} stanowisk)` : undefined),
     locale,
   }));
   // Cała grupa zapisuje się w jednej transakcji albo wcale.

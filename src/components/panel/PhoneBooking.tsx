@@ -25,16 +25,16 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
   const all = f.sims.length === sims.length;
 
   // Cena z rabatem grupowym (2+ do 45 min −10%, 3+ od 1 h −20%, cały salon −25%), liczona przez serwer.
-  const [q, setQ] = useState<{ list: number; discount: number; total: number; groupPercent: number } | null>(null);
+  const [q, setQ] = useState<{ list: number; discount: number; total: number; groupPercent: number; promo?: boolean } | null>(null);
   useEffect(() => {
     if (!f.sims.length) return setQ(null);
     const c = new AbortController();
-    fetch(`/api/quote?sims=${f.sims.join(",")}&duration=${f.duration}`, { signal: c.signal })
+    fetch(`/api/quote?sims=${f.sims.join(",")}&duration=${f.duration}&day=${f.date}`, { signal: c.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then(setQ)
       .catch(() => {});
     return () => c.abort();
-  }, [f.sims, f.duration]);
+  }, [f.sims, f.duration, f.date]);
   // Kalendarz zajętości wybranego dnia: kto już jeździ, serwis i eventy. Klik w wolne pole ustawia godzinę i stanowisko.
   type Busy = { sim: string; start: string; end: string; label: string; kind: string };
   const [occ, setOcc] = useState<{ open: string; close: string; busy: Busy[] } | null>(null);
@@ -171,7 +171,7 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
             {q.discount > 0 && <s style={{ color: "var(--muted)", fontSize: 18, marginRight: 10 }}>{zl(q.list)}</s>}
             {zl(q.total)}
           </p>
-          {q.discount > 0 && <small style={{ color: "#9ff0c0" }}>{all ? "Cały salon" : "Rabat grupowy"} −{q.groupPercent}% (−{zl(q.discount)})</small>}
+          {q.discount > 0 && <small style={{ color: "#9ff0c0" }}>{all ? "Cały salon" : q.promo ? "Otwarcie" : "Rabat grupowy"} −{q.groupPercent}% (−{zl(q.discount)})</small>}
         </div>
       )}
       <div>

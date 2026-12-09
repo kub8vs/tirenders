@@ -115,6 +115,12 @@ export const GROUP_DISCOUNTS = [
 ] as const;
 export const WHOLE_SALON_PERCENT = 25;
 export const activeSims = () => SIMULATORS.filter((s) => s.status === "ACTIVE");
+/** Promocja na otwarcie: wszystkie jazdy w te dni −20% (kub 9.12). Z rabatem grupowym/kodem się nie sumuje: liczy się większy. */
+export const OPENING_PROMO = { from: "2026-12-11", to: "2026-12-13", percent: 20 };
+export function promoPercent(day?: string | null) {
+  return day && day >= OPENING_PROMO.from && day <= OPENING_PROMO.to ? OPENING_PROMO.percent : 0;
+}
+
 export function groupPercent(count: number, durationMin: number) {
   if (count >= 2 && count >= activeSims().length) return WHOLE_SALON_PERCENT;
   return GROUP_DISCOUNTS.reduce((p, t) => (count >= t.min && durationMin <= t.maxMin && durationMin >= t.minMin && t.percent > p ? t.percent : p), 0 as number);
