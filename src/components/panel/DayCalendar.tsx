@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Bk = { id: string; code: string; simulatorId: string; start: string; end: string; name: string; phone: string; email: string; status: string; price: number; checkedIn: boolean; source: string; time: string; note: string };
 
@@ -13,6 +13,17 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
   const [sel, setSel] = useState<Bk | null>(null);
   const [refund, setRefund] = useState<string>("");
   const [msg, setMsg] = useState<string | null>(null);
+  // Kalendarz odświeża się sam co 5 minut i po powrocie do karty, ale nie wtedy, gdy otwarta jest rezerwacja.
+  useEffect(() => {
+    if (sel) return;
+    const tick = () => document.visibilityState === "visible" && router.refresh();
+    const t = setInterval(tick, 5 * 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [sel, router]);
   const o = new Date(open).getTime();
   const c = new Date(close).getTime();
   const totalMin = (c - o) / 60000;
