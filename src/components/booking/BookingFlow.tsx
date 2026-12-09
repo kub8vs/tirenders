@@ -15,6 +15,7 @@ const T = {
     longer: "Dłużej niż 120 min albo cały salon na wyłączność? Zadzwoń:",
     step2: "Kiedy?",
     pickHour: "Godzina",
+    breakNote: "Między rezerwacjami robimy przerwę na przygotowanie stanowiska: po jeździe 15 min to 5 min, po 30 i 60 min to 10 min, po 90 i 120 min to 15 min.",
     closed: "zamknięte",
     step3: "O której?",
     noSlots: "Na ten dzień nie ma już wolnych terminów. Wybierz inny dzień.",
@@ -79,6 +80,7 @@ const T = {
     longer: "Longer than 120 min or the whole venue to yourself? Call us:",
     step2: "When?",
     pickHour: "Time",
+    breakNote: "Between bookings we take a short break to reset the rig: 5 min after a 15-min ride, 10 min after 30 or 60 min, 15 min after 90 or 120 min.",
     closed: "closed",
     step3: "What time?",
     noSlots: "No free slots left on this day. Pick another day.",
@@ -372,6 +374,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
             })}
           </div>
           <p className="bk-sub">{t.pickHour}</p>
+          <p className="bk-fine">{t.breakNote}</p>
           {slots === null ? (
             <p className="hint">{t.loading}</p>
           ) : visibleSlots.length === 0 ? (
@@ -564,6 +567,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
         .opt.on { background: #fff; color: #000; border-color: #fff; }
         .opt.on b { color: #000; }
         .hint { color: var(--muted); font-size: 14px; margin-top: 14px; }
+        .bk-fine { font-size: 11.5px; line-height: 1.5; color: rgba(255,255,255,.42); margin: -4px 0 12px; max-width: 80ch; }
         .bk-sub { margin: 26px 0 12px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
         .hint b { color: #ddd; font-weight: 500; }
         .days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }

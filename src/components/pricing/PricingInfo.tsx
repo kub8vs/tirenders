@@ -189,6 +189,7 @@ export default function PricingInfo({ lang }: { lang: "pl" | "en" }) {
             {a}: {b}
           </span>
         ))}
+        <span className="pi-break">{lang === "pl" ? "Między rezerwacjami robimy przerwę na przygotowanie stanowiska: po jeździe 15 min to 5 min, po 30 i 60 min to 10 min, po 90 i 120 min to 15 min." : "Between bookings we take a short break to reset the rig: 5 min after a 15-min ride, 10 min after 30 or 60 min, 15 min after 90 or 120 min."}</span>
       </section>
 
       <style jsx>{`
@@ -218,6 +219,7 @@ export default function PricingInfo({ lang }: { lang: "pl" | "en" }) {
         .free-list b { color: #9ff0c0; font-weight: 500; }
 
         .pi-fine { display: grid; gap: 2px; margin-top: 18px; padding: 0 4px; font-size: 11.5px; line-height: 1.5; color: rgba(255,255,255,.38); max-width: 80ch; }
+        .pi-break { margin-top: 8px; }
         .pi-fine b { font-weight: 500; color: rgba(255,255,255,.5); }
         .pi-cancel { padding: clamp(18px, 2.2vw, 26px); }
         .pi-cancel .pi-text h2 { font-size: clamp(20px, 2vw, 26px); }
