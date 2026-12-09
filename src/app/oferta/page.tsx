@@ -62,7 +62,7 @@ export default function Page() {
             {SIMULATORS.filter((s) => CARS.includes(s.id) && STACKS[s.id] && SIM_STORIES[s.id]).map((sim, i) => {
               const id = sim.id;
               return (
-                <CarBand key={id} id={id} n={SIMULATORS.indexOf(sim) + 1} name={sim.name} story={SIM_STORIES[id]} photos={STACKS[id].map((p) => `/img/sesja/s${p}.webp`)} flip={i % 2 === 1} />
+                <CarBand key={id} id={id} n={i + 1} name={sim.name} story={SIM_STORIES[id]} photos={STACKS[id].map((p) => `/img/sesja/s${p}.webp`)} flip={i % 2 === 1} />
               );
             })}
           </div>
@@ -105,7 +105,7 @@ export default function Page() {
           </p>
           <div className="bands" style={{ marginTop: 80 }}>
             {SIMULATORS.filter((s) => !CARS.includes(s.id) && STACKS[s.id] && SIM_STORIES[s.id]).map((sim, i) => (
-              <CarBand key={sim.id} id={sim.id} n={SIMULATORS.indexOf(sim) + 1} name={sim.name} story={SIM_STORIES[sim.id]} photos={STACKS[sim.id].map((p) => `/img/sesja/s${p}.webp`)} flip={i % 2 === 1} />
+              <CarBand key={sim.id} id={sim.id} n={CARS.length + i + 1} name={sim.name} story={SIM_STORIES[sim.id]} photos={STACKS[sim.id].map((p) => `/img/sesja/s${p}.webp`)} flip={i % 2 === 1} />
             ))}
           </div>
         </div>
