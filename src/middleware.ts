@@ -9,7 +9,8 @@ const MAIN = (h: string) => h === "2realsimracing.com" || h.endsWith(".2realsimr
 const DEAD = (h: string) => h === "tirenders.pl" || h.endsWith(".tirenders.pl");
 const PRIVATE = (h: string) => h.endsWith(".vercel.app");
 const COOKIE = "dostep";
-const OPEN_PATHS = ["/zaplac", "/rezerwacja/zarzadzaj", "/rezerwacja/sukces", "/rezerwacja/anulowano", "/api/bookings", "/api/availability", "/api/tpay"];
+// /panel + jego API: linki z zaproszeń do ustawienia hasła i sam panel działają też przy liczniku (logowanie i tak wymagane).
+const OPEN_PATHS = ["/panel", "/api/panel", "/api/admin", "/api/auth", "/konto/haslo", "/zaplac", "/rezerwacja/zarzadzaj", "/rezerwacja/sukces", "/rezerwacja/anulowano", "/api/bookings", "/api/availability", "/api/tpay", "/api/quote"];
 const hidden = { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" };
 
 function notFound(req: NextRequest) {

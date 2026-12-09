@@ -329,7 +329,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
           </h2>
           {!sims.length && <p className="hint">{promoWindow ? t.pickTime.replace(" (od 2 taniej)", "") : t.pickTime}</p>}
           {promoWindow ? (
-          <div className="promo on">
+          <div className="promo on promo-open">
             <div className="promo-head">
               <b>{lang === "pl" ? "Otwarcie 11–13 grudnia: wszystko −20%" : "Grand opening 11–13 December: everything −20%"}</b>
               <span>{lang === "pl" ? "Rabat nalicza się sam przy każdej rezerwacji na te dni, niezależnie od liczby stanowisk." : "Applied automatically to every booking on these days, however many rigs you pick."}</span>
@@ -606,6 +606,10 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
         .time.dim { opacity: .4; }
         .promo { margin-bottom: 18px; border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: grid; gap: 14px; background: radial-gradient(120% 140% at 100% 0%, rgba(255,42,42,.18), transparent 60%), #070707; transition: border-color .3s; }
         .promo.on { border-color: rgba(26,255,90,.45); }
+        .promo-open { padding: clamp(22px, 3vw, 34px); border-color: var(--red) !important; background: radial-gradient(120% 160% at 100% 0%, rgba(255,42,42,.32), transparent 60%), #0a0a0a; }
+        .promo-open .promo-head { gap: 10px; }
+        .promo-open .promo-head b { font-size: clamp(26px, 3.4vw, 46px); font-weight: 600; letter-spacing: -.03em; line-height: 1.05; }
+        .promo-open .promo-head span { font-size: clamp(15px, 1.3vw, 18px); color: rgba(255,255,255,.75); }
         .promo-head { display: grid; gap: 4px; }
         .promo-head b { font-size: 18px; font-weight: 500; }
         .promo-head span { color: var(--muted); font-size: 14px; }
