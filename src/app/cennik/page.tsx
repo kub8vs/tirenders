@@ -2,7 +2,10 @@ import Cta from "@/components/Cta";
 import PriceTable from "@/components/PriceTable";
 import PricingInfo from "@/components/pricing/PricingInfo";
 import Split from "@/components/Split";
+import { HOURS } from "@/config/site";
 import { getLang, tr } from "@/lib/i18n";
+
+const DAYS = { pl: ["Nd", "Pn", "Wt", "Śr", "Cz", "Pt", "Sb"], en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] };
 
 export const metadata = { title: "Cennik" };
 
@@ -19,6 +22,17 @@ export default function Page() {
         <div className="wrap">
           <div data-reveal>
             <PriceTable lang={l} />
+          </div>
+          <div style={{ marginTop: 56 }} data-reveal>
+            <p className="eyebrow">{tr(l, { pl: "Godziny otwarcia", en: "Opening hours" })}</p>
+            <dl className="route-hours">
+              {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+                <div key={d}>
+                  <dt>{DAYS[l][d]}</dt>
+                  <dd>{HOURS[d] ? `${HOURS[d]!.open}–${HOURS[d]!.close}` : tr(l, { pl: "zamknięte", en: "closed" })}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
           <div style={{ marginTop: 70 }}>
             <PricingInfo lang={l} />

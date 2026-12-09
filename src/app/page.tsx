@@ -3,7 +3,6 @@ import Hero from "@/components/hero/Hero";
 import ColorGallery from "@/components/home/ColorGallery";
 import ReelStrip from "@/components/home/ReelStrip";
 import HowTrack from "@/components/home/HowTrack";
-import SalonMap from "@/components/SalonMap";
 import RigCards from "@/components/home/RigCards";
 import Manifesto from "@/components/Manifesto";
 import Marquee from "@/components/Marquee";
@@ -35,25 +34,16 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section">
-        <div className="wrap split map-split">
-          <div className="sec-head" style={{ marginBottom: 0 }}>
-            <p className="eyebrow" data-reveal>{tr(l, { pl: "Jak dojechać", en: "Getting here" })}</p>
-            <Split text={tr(l, { pl: "Postępu 11, *Warszawa.*", en: "Postępu 11, *Warsaw.*" })} className="sec-title" />
-            <p className="sec-lead" data-reveal>
-              <Rich text={tr(l, { pl: "Z *Marynarskiej* w Postępu i w bramę. Parking za salonem, wejście od ulicy i od parkingu. Kliknij *Wyznacz trasę*, poprowadzi Cię prosto na parking.", en: "From *Marynarska* into Postępu and through the gate. Parking behind the venue, entrance from the street or the car park. Tap *Directions* to go straight to the parking." })} />
-            </p>
-            <div data-reveal>
-              <Cta href="/jak-dojechac" ghost>
-                {tr(l, { pl: "Pełny dojazd", en: "Full directions" })}
-              </Cta>
-            </div>
-          </div>
-          <div data-reveal>
-            <SalonMap size="mini" lang={l} />
+      <section className="section gallery-section">
+        <div className="wrap">
+          <div className="sec-head">
+            <p className="eyebrow" data-reveal>{h.galleryEyebrow}</p>
+            <Split text={h.galleryTitle} className="sec-title" />
           </div>
         </div>
+        <ColorGallery />
       </section>
+
 
       <section className="section manifesto-section">
         <div className="bg-video" aria-hidden="true">
@@ -109,15 +99,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section gallery-section">
-        <div className="wrap">
-          <div className="sec-head">
-            <p className="eyebrow" data-reveal>{h.galleryEyebrow}</p>
-            <Split text={h.galleryTitle} className="sec-title" />
-          </div>
-        </div>
-        <ColorGallery />
-      </section>
 
       <section className="section">
         <div className="wrap split">
