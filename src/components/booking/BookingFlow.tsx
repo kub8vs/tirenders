@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BOOKING, GROUP_DISCOUNTS, PRICES, SIMULATORS, SITE, WHOLE_SALON_PERCENT, activeSims, groupPercent, simById, type SimDef } from "@/config/site";
+import { BOOKING, GROUP_DISCOUNTS, OPENING_PROMO, PRICES, SIMULATORS, SITE, WHOLE_SALON_PERCENT, activeSims, groupPercent, simById, type SimDef } from "@/config/site";
 import SalonPlan from "./SalonPlan";
 
 type Slot = { start: string; free: string[] };
@@ -299,6 +299,8 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
     wasChosen.current = chosen;
   }, [chosen]);
   const nActive = activeSims().length;
+  // do końca promocji otwarcia nie pokazujemy rabatów grupowych, tylko −20% (kub 9.12)
+  const promoWindow = Date.now() < new Date(`${OPENING_PROMO.to}T23:59:59+01:00`).getTime();
   const pct = groupPercent(sims.length, duration);
   // następny próg rabatu dla wybranej długości jazdy: ile stanowisk brakuje i ile wtedy procent
   const nextTier = GROUP_DISCOUNTS.filter((t) => duration <= t.maxMin && duration >= t.minMin).find((t) => t.min > sims.length && t.min < nActive && t.percent > pct);
@@ -325,7 +327,22 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
             <span>02</span>
             {t.step4}
           </h2>
-          {!sims.length && <p className="hint">{t.pickTime}</p>}
+          {!sims.length && <p className="hint">{promoWindow ? t.pickTime.replace(" (od 2 taniej)", "") : t.pickTime}</p>}
+          {promoWindow ? (
+          <div className="promo on">
+            <div className="promo-head">
+              <b>{lang === "pl" ? "Otwarcie 11–13 grudnia: wszystko −20%" : "Grand opening 11–13 December: everything −20%"}</b>
+              <span>{lang === "pl" ? "Rabat nalicza się sam przy każdej rezerwacji na te dni, niezależnie od liczby stanowisk." : "Applied automatically to every booking on these days, however many rigs you pick."}</span>
+            </div>
+            {slot && sims.length > 1 && (
+              <div className="promo-actions">
+                <button type="button" className="btn-ghost" onClick={() => setSims([])}>
+                  {t.clear}
+                </button>
+              </div>
+            )}
+          </div>
+          ) : (
           <div className={`promo ${pct ? "on" : ""}`}>
             <div className="promo-head">
               <b>{t.promoTitle}</b>
@@ -350,6 +367,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
               </div>
             )}
           </div>
+          )}
           <div className="bk-plan">
             <SalonPlan free={slot ? slot.free : null} selected={sims} onSelect={toggleSim} price={price} lang={lang} />
           </div>

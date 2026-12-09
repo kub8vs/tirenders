@@ -26,8 +26,9 @@ export async function quote(simulatorIds: string[], duration: number, code?: str
   const list = lists.reduce((a, b) => a + b, 0);
   const gp = groupPercent(sims.length, duration);
   const pp = promoPercent(day);
-  const promo = pp > gp;
-  const percent = Math.max(gp, pp);
+  // w dni promocji otwarcia zawsze dokładnie jej procent, niezależnie od liczby stanowisk (kub 9.12)
+  const promo = pp > 0;
+  const percent = promo ? pp : gp;
   const groupDiscount = Math.round((list * percent) / 100);
   const d = await findDiscount(code);
   let codeDiscount = 0;
