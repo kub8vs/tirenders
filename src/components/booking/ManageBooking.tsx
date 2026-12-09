@@ -75,7 +75,11 @@ export default function ManageBooking({ b, sig, lang, canCancel, canReschedule, 
     if (r.ok) {
       setMsg({ ok: true, text: t.cancelled });
       setTimeout(() => location.reload(), 900);
-    } else setMsg({ ok: false, text: t.error });
+    } else {
+      const d = await r.json().catch(() => ({}));
+      const refundErr = typeof d.error === "string" && d.error.startsWith("refund");
+      setMsg({ ok: false, text: refundErr ? (t.error.startsWith("Nie") ? "Nie udało się automatycznie zwrócić pieniędzy. Rezerwacja nadal jest aktywna. Zadzwoń do nas, zwrócimy ręcznie." : "We couldn't refund automatically. Your booking is still active. Please call us and we'll refund it manually.") : t.error });
+    }
   };
   const doMove = async () => {
     const slot = slots?.find((s) => s.start === pick);

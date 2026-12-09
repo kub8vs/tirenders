@@ -23,7 +23,14 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
   const act = async (body: object) => {
     const r = await fetch("/api/admin/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
-    setMsg(r.ok ? "Zapisano" : `Błąd: ${d.error}`);
+    const ERR: Record<string, string> = {
+      refund_no_funds: "Tpay nie zwrócił pieniędzy: za mało środków na saldzie Tpay. Doładuj saldo w panelu Tpay albo zrób zwrot przelewem i odwołaj z kwotą zwrotu 0.",
+      refund_failed: "Tpay odrzucił zwrot. Spróbuj ponownie albo zrób zwrot w panelu Tpay.",
+      not_allowed: "Tej rezerwacji nie da się już odwołać.",
+      slot_taken: "Ten termin jest zajęty.",
+      forbidden: "Brak uprawnień.",
+    };
+    setMsg(r.ok ? "Zapisano" : `Błąd: ${ERR[d.error] ?? d.error ?? "coś poszło nie tak, spróbuj ponownie"}`);
     if (r.ok) {
       setSel(null);
       router.refresh();
