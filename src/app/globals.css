@@ -583,7 +583,9 @@ em.hl { font-style: normal; color: var(--fg); font-weight: 500; background: line
 @media (prefers-reduced-motion: reduce) { .route-line { animation: none; } }
 .map-pin { position: absolute; transform: translate(-50%, -100%); display: grid; justify-items: center; gap: 6px; z-index: 1; pointer-events: none; }
 .map-pin i { order: 2; width: 22px; height: 22px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #ff2a2a; box-shadow: 0 0 0 6px rgba(255,42,42,.25), 0 0 30px rgba(255,42,42,.6); font-style: normal; display: grid; place-items: center; }
-.map-pin b { order: 1; font-size: 12px; font-weight: 600; letter-spacing: .04em; background: #fff; color: #000; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+.map-pin b { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-22%); font-size: 12px; font-weight: 600; letter-spacing: .04em; background: #fff; color: #000; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+.map-pin.is-parking b { left: auto; bottom: auto; right: calc(100% + 12px); top: 50%; transform: translateY(-50%); }
+.map-pin.is-door b { left: calc(100% + 12px); bottom: auto; top: 50%; transform: translateY(-50%); }
 .map-pin.is-parking i::after { content: "P"; transform: rotate(45deg); font-size: 11px; font-weight: 700; color: #fff; }
 .salon-map figcaption { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; z-index: 2; }
 .salon-map figcaption a { font-size: 13px; padding: 9px 14px; border-radius: 999px; background: rgba(0,0,0,.75); border: 1px solid var(--line-2); color: #fff; backdrop-filter: blur(6px); }
