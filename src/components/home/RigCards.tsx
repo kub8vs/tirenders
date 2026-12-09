@@ -1,4 +1,5 @@
 "use client";
+import Arrow from "@/components/Arrow";
 
 import Link from "next/link";
 import { PRICES, SIMULATORS } from "@/config/site";
@@ -47,7 +48,7 @@ export default function RigCards({ lang, soon, from }: { lang: "pl" | "en"; soon
             <span>
               {from} <b>{PRICES[s.priceGroup][15]} zł</b>
             </span>
-            <span className="rig-arrow" aria-hidden="true">→</span>
+            <span className="rig-arrow" aria-hidden="true"><Arrow /></span>
           </span>
         </Link>
       ))}
@@ -64,7 +65,7 @@ export default function RigCards({ lang, soon, from }: { lang: "pl" | "en"; soon
         </span>
         <span className="rig-foot">
           <span>{lang === "pl" ? "Indywidualnie" : "Custom"}</span>
-          <span className="rig-arrow" aria-hidden="true">→</span>
+          <span className="rig-arrow" aria-hidden="true"><Arrow /></span>
         </span>
       </Link>
     </div>

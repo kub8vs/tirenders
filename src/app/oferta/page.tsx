@@ -1,3 +1,4 @@
+import Arrow from "@/components/Arrow";
 import Cta from "@/components/Cta";
 import RigCards from "@/components/home/RigCards";
 import Rich from "@/components/Rich";
@@ -60,7 +61,7 @@ export default function Page() {
                 <tr><th>Ekran</th><td>3× Gigabyte 34″</td><td>Samsung 32:9, 240 Hz</td><td>Samsung 32:9, 240 Hz</td></tr>
                 <tr><th>Komputer</th><td>RTX 5080</td><td>RTX 5080</td><td>RTX 5080</td></tr>
                 <tr><th>Tryby</th><td>Drift / Race</td><td>Race</td><td>Drift / Race</td></tr>
-                <tr className="mt-cta"><th /><td><a href="/oferta/dof6">Więcej o 6DOF →</a></td><td><a href="/oferta/dof5-a">Więcej →</a></td><td><a href="/oferta/dof5-b">Więcej →</a></td></tr>
+                <tr className="mt-cta"><th /><td><a href="/oferta/dof6">Więcej o 6DOF <Arrow /></a></td><td><a href="/oferta/dof5-a">Więcej <Arrow /></a></td><td><a href="/oferta/dof5-b">Więcej <Arrow /></a></td></tr>
               </tbody>
             </table>
           </div>

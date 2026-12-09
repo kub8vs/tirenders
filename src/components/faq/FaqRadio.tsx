@@ -1,4 +1,5 @@
 "use client";
+import Arrow from "@/components/Arrow";
 
 import { useEffect, useRef, useState } from "react";
 
@@ -111,7 +112,7 @@ export default function FaqRadio({ items, lang }: { items: Item[]; lang: "pl" | 
           <div className="radio-head">
             <span className="rec" aria-hidden="true" />
             <span>
-              {t.channel} 07 · {t.pit} → {t.driver}
+              {t.channel} 07 · {t.pit} <Arrow /> {t.driver}
             </span>
             <span className="live">{t.live}</span>
           </div>
@@ -129,7 +130,7 @@ export default function FaqRadio({ items, lang }: { items: Item[]; lang: "pl" | 
                 <span className="sr-only">{current.a}</span>
               </p>
               <button type="button" className="btn-ghost radio-next" onClick={nextQ}>
-                {t.next} →
+                {t.next} <Arrow />
               </button>
             </div>
           ) : (

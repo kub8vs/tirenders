@@ -1,3 +1,4 @@
+import Arrow from "@/components/Arrow";
 import { SITE } from "@/config/site";
 
 // Mapa dojazdu: kafelki OpenStreetMap zapisane u nas (bez Google i bez śledzenia) + nasza trasa i pinezki.
@@ -57,8 +58,8 @@ export default function SalonMap({ size = "big", lang }: { size?: "big" | "mini"
         <li><i className="lg-salon" />2Real</li>
       </ul>
       <figcaption>
-        <a href={routeUrl()} target="_blank" rel="noopener noreferrer" className="map-go">{pl ? "Wyznacz trasę na parking" : "Directions to parking"} ↗</a>
-        <a href={`https://maps.apple.com/?daddr=${park.lat},${park.lon}&dirflg=d`} target="_blank" rel="noopener noreferrer">Apple Maps ↗</a>
+        <a href={routeUrl()} target="_blank" rel="noopener noreferrer" className="map-go">{pl ? "Wyznacz trasę na parking" : "Directions to parking"} <Arrow dir="out" /></a>
+        <a href={`https://maps.apple.com/?daddr=${park.lat},${park.lon}&dirflg=d`} target="_blank" rel="noopener noreferrer">Apple Maps <Arrow dir="out" /></a>
         <small>© OpenStreetMap</small>
       </figcaption>
     </figure>

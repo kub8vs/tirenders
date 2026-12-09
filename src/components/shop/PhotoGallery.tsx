@@ -1,4 +1,5 @@
 "use client";
+import Arrow from "@/components/Arrow";
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -36,8 +37,8 @@ export default function PhotoGallery({ photos, label }: { photos: { src: string;
         <div className="lb" role="dialog" aria-modal="true" aria-label={photos[open].alt} onClick={close}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={photos[open].src} alt={photos[open].alt} onClick={(e) => e.stopPropagation()} />
-          <button type="button" className="lb-btn prev" onClick={(e) => (e.stopPropagation(), step(-1))} aria-label="Poprzednie">←</button>
-          <button type="button" className="lb-btn next" onClick={(e) => (e.stopPropagation(), step(1))} aria-label="Następne">→</button>
+          <button type="button" className="lb-btn prev" onClick={(e) => (e.stopPropagation(), step(-1))} aria-label="Poprzednie"><Arrow dir="left" /></button>
+          <button type="button" className="lb-btn next" onClick={(e) => (e.stopPropagation(), step(1))} aria-label="Następne"><Arrow /></button>
           <button type="button" className="lb-btn close" onClick={close} aria-label="Zamknij">✕</button>
           <span className="lb-count">{open + 1} / {photos.length}</span>
         </div>
