@@ -92,11 +92,11 @@ export default function Page() {
             </p>
           </div>
           <div className="bands">
-            {(["dof6", "dof5-a", "dof5-b", "gt3", "bmw-m4", "bmw-e46", "nissan-370z"] as const).map((id, i) => {
-              const sim = SIMULATORS.find((s) => s.id === id);
-              return sim && SIM_STORIES[id] ? (
+            {SIMULATORS.filter((s) => STACKS[s.id] && SIM_STORIES[s.id]).map((sim, i) => {
+              const id = sim.id;
+              return (
                 <CarBand key={id} id={id} n={SIMULATORS.indexOf(sim) + 1} name={sim.name} story={SIM_STORIES[id]} photos={STACKS[id].map((p) => `/img/sesja/s${p}.webp`)} flip={i % 2 === 1} />
-              ) : null;
+              );
             })}
           </div>
           <div className="cta-row" style={{ marginTop: 50, justifyContent: "center" }} data-reveal>
