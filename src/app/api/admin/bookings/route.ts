@@ -3,7 +3,7 @@ import { z } from "zod";
 import { BOOKING } from "@/config/site";
 import { audit } from "@/lib/audit";
 import { canSee, staffUser } from "@/lib/auth";
-import { BookingError, cancelBooking, createBooking, rescheduleBooking } from "@/lib/bookings";
+import { BookingError, cancelBooking, createBooking, rescheduleBooking, restoreBooking } from "@/lib/bookings";
 import { sendEmail, sendSms } from "@/lib/notify";
 import { payLinkEmail, payLinkSms } from "@/lib/templates";
 import { warsaw } from "@/lib/time";
@@ -48,6 +48,12 @@ export async function POST(req: Request) {
       const b = await cancelBooking(d.id, "admin", d.refund);
       await audit(me.email, "Odwołanie i zwrot", { bookingId: b.id, details: `${b.code} ${b.name}, zwrot ${(b.refundAmount / 100).toFixed(2)} zł` });
       return NextResponse.json({ ok: true, status: b.status });
+    }
+    if (body?.action === "restore") {
+      const id = z.string().parse(body.id);
+      const b = await restoreBooking(id);
+      await audit(me.email, "Przywrócenie rezerwacji", { bookingId: b.id, details: `${b.code} ${b.name}` });
+      return NextResponse.json({ ok: true });
     }
     if (body?.action === "move") {
       const d = Move.parse(body);
