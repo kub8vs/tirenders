@@ -67,7 +67,7 @@ export default function Hero({ t }: { t: Dict["hero"] }) {
         .fromTo(q(".hero-dim"), { opacity: 0 }, { opacity: 1, duration: 1.4, ease: "power2.inOut" }, 0.35)
         .fromTo(q(".tagline"), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.8 }, 0.8)
         .fromTo(q(".hero-cta"), { opacity: 0, y: 20, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.9 }, 0.95)
-        .fromTo(q(".hero-promo"), { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.9, ease: "expo.out" }, 1.2)
+        .fromTo(q(".hero-promo"), { opacity: 0, y: 14, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.9, ease: "expo.out" }, 0.9)
         .fromTo(q(".scroll-cue"), { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.8 }, 1.6);
       revealRef.current = reveal;
     }, el);
@@ -207,17 +207,6 @@ export default function Hero({ t }: { t: Dict["hero"] }) {
       <div className="hero-ui">
         <h1 className="sr-only">{t.srTitle}</h1>
 
-        {promoOn && (
-          <Link href="/rezerwacja" className="hero-promo">
-            <span className="hp-tag">{t.promoTag}</span>
-            <span className="hp-txt">
-              <b>{t.promo}</b>
-              <small>{t.promoSub}</small>
-            </span>
-            <Arrow className="hp-arw" />
-          </Link>
-        )}
-
         <div className="hero-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="hero-logo" src="/img/2real-logo.webp" alt="2Real Simracing by Tirenders" width={1109} height={384} />
@@ -231,6 +220,16 @@ export default function Hero({ t }: { t: Dict["hero"] }) {
               ))}
             </p>
           </div>
+          {promoOn && (
+            <Link href="/rezerwacja" className="hero-promo">
+              <span className="hp-tag">{t.promoTag}</span>
+              <span className="hp-txt">
+                <b>{t.promo}</b>
+                <small>{t.promoSub}</small>
+              </span>
+              <Arrow className="hp-arw" />
+            </Link>
+          )}
           <div className="hero-cta">
             <Link href="/rezerwacja" className="hero-go magnetic">
               <span className="go-lights" aria-hidden="true">
