@@ -13,7 +13,7 @@ import { InvoiceBuyer, invoicesLive, issueInvoice, issueReceipt, receiptsLive } 
 import { bookingCode } from "./tokens";
 
 export class BookingError extends Error {
-  constructor(public code: "slot_taken" | "invalid" | "closed" | "not_allowed" | "too_soon") {
+  constructor(public code: "slot_taken" | "invalid" | "closed" | "not_allowed" | "too_soon" | "refund_no_funds" | "refund_failed") {
     super(code);
   }
 }
@@ -253,7 +253,13 @@ export async function cancelBooking(id: string, by: "customer" | "admin", refund
   if (by === "customer" && !policy.canCancel) throw new BookingError("not_allowed");
   if (b.status !== "PAID") throw new BookingError("not_allowed");
   const amount = by === "admin" ? Math.min(refundOverride ?? b.priceGross, b.priceGross) : policy.refund;
-  await refund(b, amount);
+  try {
+    await refund(b, amount);
+  } catch (e) {
+    // Tpay odmówił zwrotu (najczęściej: za mało środków na saldzie Tpay, bo wypłaty idą na konto). Rezerwacja zostaje opłacona.
+    await alarm(`zwrot ${b.code}`, e);
+    throw new BookingError(String((e as Error)?.message ?? e).includes("no_sufficient_funds") ? "refund_no_funds" : "refund_failed");
+  }
   const updated = await prisma.booking.update({
     where: { id },
     data: { status: amount > 0 ? "REFUNDED" : "CANCELLED", refundAmount: amount, cancelledAt: new Date() },
