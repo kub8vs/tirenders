@@ -128,6 +128,7 @@ p { margin: 0; }
 /* nawigacja ukryta w trakcie intro, logo w nagłówku dopiero po zjechaniu w dół */
 .site-header { transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
 html[data-intro="on"] .site-header { opacity: 0; transform: translateY(-24px); pointer-events: none; }
+html[data-intro="on"] .site-header > *, html[data-intro="on"] .site-header * { pointer-events: none !important; }
 .logo { transition: opacity .5s ease, transform .5s ease; }
 html[data-home="1"]:not([data-scrolled="1"]) .logo { opacity: 0; transform: translateY(-8px); pointer-events: none; }
 .logo img { height: 54px; width: auto; display: block; }
@@ -720,3 +721,8 @@ html[data-promo="1"] { --promo-h: 30px; }
 .promo-ticker .pt-row i { font-style: normal; opacity: .7; }
 html[data-intro="on"] .promo-ticker { opacity: 0; transform: translateY(-100%); pointer-events: none; }
 html[data-promo="1"] .site-header { top: calc(env(safe-area-inset-top, 0px) + var(--promo-h)); }
+
+/* telefon: strona nigdy nie przesuwa się na boki (np. przez obróconą czerwoną taśmę) */
+html, body { max-width: 100%; overflow-x: hidden; }
+@supports (overflow: clip) { html, body { overflow-x: clip; } }
+.marquee.red { max-width: 100vw; }
