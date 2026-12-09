@@ -1,3 +1,4 @@
+import Arrow from "@/components/Arrow";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import ProfileForm from "@/components/account/ProfileForm";
@@ -91,7 +92,7 @@ export default async function Page() {
           </div>
           {staff && (
             <Link href="/panel" className="btn-ghost" style={{ height: 50 }}>
-              {tr(l, { pl: "Panel obsługi", en: "Staff panel" })} →
+              {tr(l, { pl: "Panel obsługi", en: "Staff panel" })} <Arrow />
             </Link>
           )}
           <SignOut label={tr(l, { pl: "Wyloguj się", en: "Sign out" })} />

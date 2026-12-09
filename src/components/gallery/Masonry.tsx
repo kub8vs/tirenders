@@ -1,4 +1,5 @@
 "use client";
+import Arrow from "@/components/Arrow";
 
 import { useCallback, useEffect, useState } from "react";
 import { SESJA, sesjaSrc } from "@/content/gallery";
@@ -51,8 +52,8 @@ export default function Masonry({ lang }: { lang: "pl" | "en" }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={sesjaSrc(SESJA[open][0])} alt="" onClick={(e) => e.stopPropagation()} />
           <button type="button" className="lb-x" onClick={() => setOpen(null)} aria-label={pl ? "Zamknij" : "Close"}>×</button>
-          <button type="button" className="lb-p" onClick={(e) => { e.stopPropagation(); step(-1); }} aria-label={pl ? "Poprzednie" : "Previous"}>←</button>
-          <button type="button" className="lb-n" onClick={(e) => { e.stopPropagation(); step(1); }} aria-label={pl ? "Następne" : "Next"}>→</button>
+          <button type="button" className="lb-p" onClick={(e) => { e.stopPropagation(); step(-1); }} aria-label={pl ? "Poprzednie" : "Previous"}><Arrow dir="left" /></button>
+          <button type="button" className="lb-n" onClick={(e) => { e.stopPropagation(); step(1); }} aria-label={pl ? "Następne" : "Next"}><Arrow /></button>
           <span className="lb-c">{open + 1} / {SESJA.length}</span>
         </div>
       )}

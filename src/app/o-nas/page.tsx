@@ -1,3 +1,4 @@
+import Arrow from "@/components/Arrow";
 import Cta from "@/components/Cta";
 import Manifesto from "@/components/Manifesto";
 import Marquee from "@/components/Marquee";
@@ -86,7 +87,7 @@ export default function Page() {
           ].map(([h, url]) => (
             <a key={h} href={url} target="_blank" rel="noreferrer" className="social-link" data-reveal>
               <span>{h}</span>
-              <i aria-hidden="true">↗</i>
+              <i aria-hidden="true"><Arrow dir="out" /></i>
             </a>
           ))}
           <p style={{ color: "var(--muted)", marginTop: 30 }} data-reveal>

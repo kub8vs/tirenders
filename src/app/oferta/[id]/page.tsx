@@ -1,3 +1,4 @@
+import Arrow from "@/components/Arrow";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Cta from "@/components/Cta";
@@ -128,7 +129,7 @@ export default function Page({ params }: { params: { id: string } }) {
         <div className="wrap sim-next">
           <p className="eyebrow">{tr(l, { pl: "Następne stanowisko", en: "Next rig" })}</p>
           <Link href={`/oferta/${next.id}`} className="sim-next-link">
-            <span>#{SIMULATORS.indexOf(next) + 1}</span> {next.name} <i aria-hidden="true">→</i>
+            <span>#{SIMULATORS.indexOf(next) + 1}</span> {next.name} <i aria-hidden="true"><Arrow /></i>
           </Link>
         </div>
       </section>

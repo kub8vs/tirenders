@@ -1,4 +1,5 @@
 "use client";
+import Arrow from "@/components/Arrow";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { REELS } from "@/config/media";
@@ -41,14 +42,14 @@ export default function ReelStrip({ lang }: { lang: "pl" | "en" }) {
         {REELS.slice(0, 3).map((r, i) => (
           <button type="button" className="rs-item" key={r.src + i} onClick={() => setOpen(i)} aria-label={pl ? `Otwórz rolkę: ${r.title}` : `Open reel: ${r.title}`} data-reveal data-delay={i * 80}>
             <video src={r.src} poster={r.poster} muted loop playsInline preload="none" aria-hidden="true" />
-            <span className="rs-play" aria-hidden="true">▶</span>
+            <span className="rs-play" aria-hidden="true"><Arrow dir="play" /></span>
             <span className="rs-cap">{r.title}</span>
           </button>
         ))}
       </div>
       <a className="rs-ig" href={SITE.instagram.salon} target="_blank" rel="noreferrer" data-reveal>
         <span>{pl ? "Reszta rolek na Instagramie" : "More reels on Instagram"}</span>
-        <b>@2realsimracing ↗</b>
+        <b>@2realsimracing <Arrow dir="out" /></b>
       </a>
       {open !== null && <Feed start={open} onClose={close} pl={pl} />}
       <style jsx>{`
@@ -137,11 +138,11 @@ function Feed({ start, onClose, pl }: { start: number; onClose: () => void; pl: 
         ))}
         <section className="feed-page feed-end">
           <p>{pl ? "Więcej rolek znajdziesz na naszym Instagramie" : "Find more reels on our Instagram"}</p>
-          <a href={SITE.instagram.salon} target="_blank" rel="noreferrer">@2realsimracing ↗</a>
+          <a href={SITE.instagram.salon} target="_blank" rel="noreferrer">@2realsimracing <Arrow dir="out" /></a>
           <a href="/rezerwacja" className="feed-book">{pl ? "Zarezerwuj jazdę" : "Book a drive"}</a>
         </section>
       </div>
-      {paused && <span className="feed-paused" aria-hidden="true">▶</span>}
+      {paused && <span className="feed-paused" aria-hidden="true"><Arrow dir="play" /></span>}
       <button type="button" className="feed-x" onClick={onClose} aria-label={pl ? "Zamknij" : "Close"}>×</button>
       <button type="button" className="feed-snd" onClick={() => setMuted(!muted)} aria-pressed={!muted}>
         {muted ? (pl ? "Włącz dźwięk" : "Sound on") : pl ? "Wycisz" : "Mute"}
