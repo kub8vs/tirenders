@@ -171,7 +171,7 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
             {q.discount > 0 && <s style={{ color: "var(--muted)", fontSize: 18, marginRight: 10 }}>{zl(q.list)}</s>}
             {zl(q.total)}
           </p>
-          {q.discount > 0 && <small style={{ color: "#9ff0c0" }}>{all ? "Cały salon" : q.promo ? "Otwarcie" : "Rabat grupowy"} −{q.groupPercent}% (−{zl(q.discount)})</small>}
+          {q.discount > 0 && <small style={{ color: "#9ff0c0" }}>{q.promo ? "Otwarcie" : all ? "Cały salon" : "Rabat grupowy"} −{q.groupPercent}% (−{zl(q.discount)})</small>}
         </div>
       )}
       <div>

@@ -1,12 +1,13 @@
 import BookingFlow from "@/components/booking/BookingFlow";
 import { currentUser } from "@/lib/auth";
-import { BOOKING } from "@/config/site";
+import { BOOKING, OPENING_PROMO } from "@/config/site";
 import { getLang, tr } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Rezerwacja" };
 
 export default async function Page({ searchParams }: { searchParams: { sim?: string } }) {
+  const promoWindow = Date.now() < new Date(`${OPENING_PROMO.to}T23:59:59+01:00`).getTime();
   const l = getLang();
   const u = await currentUser();
   return (
@@ -30,8 +31,8 @@ export default async function Page({ searchParams }: { searchParams: { sim?: str
         </p>
         <p className="sec-lead">
           {tr(l, {
-            pl: "Wybierz, ile jedziesz, potem stanowisko i godzinę. Jedziecie w kilka osób? Zaznacz kilka stanowisk: jedna płatność, a od 2 stanowisk taniej.",
-            en: "Choose how long you drive, then your rig and time. Coming as a group? Pick several rigs: one payment, and 2+ rigs are cheaper.",
+            pl: promoWindow ? "Wybierz, ile jedziesz, potem stanowisko i godzinę. Jedziecie w kilka osób? Zaznacz kilka stanowisk: jedna płatność." : "Wybierz, ile jedziesz, potem stanowisko i godzinę. Jedziecie w kilka osób? Zaznacz kilka stanowisk: jedna płatność, a od 2 stanowisk taniej.",
+            en: promoWindow ? "Choose how long you drive, then your rig and time. Coming as a group? Pick several rigs: one payment." : "Choose how long you drive, then your rig and time. Coming as a group? Pick several rigs: one payment, and 2+ rigs are cheaper.",
           })}
         </p>
       </div>
