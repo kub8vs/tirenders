@@ -218,6 +218,23 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
       .then((d) => setSlots(d.slots ?? []));
   }, [date, duration]);
   useEffect(loadSlots, [loadSlots]);
+  // Wolne terminy odświeżają się same co 5 minut i po powrocie do karty (bez migania listy).
+  useEffect(() => {
+    if (!date) return;
+    const quiet = () => {
+      if (document.visibilityState !== "visible") return;
+      fetch(`/api/availability?date=${date}&duration=${duration}`, { cache: "no-store" })
+        .then((r) => r.json())
+        .then((d) => d.slots && setSlots(d.slots))
+        .catch(() => {});
+    };
+    const t = setInterval(quiet, 5 * 60_000);
+    document.addEventListener("visibilitychange", quiet);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", quiet);
+    };
+  }, [date, duration]);
 
   // wybrana godzina musi istnieć w nowych slotach; wybrane stanowisko musi być wtedy wolne
   const slot = useMemo(() => slots?.find((s) => s.start === start) ?? null, [slots, start]);
