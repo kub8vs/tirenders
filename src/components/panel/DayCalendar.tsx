@@ -68,6 +68,7 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
   return (
     <div className={`daycal${sel ? " sel" : ""}`}>
       <style>{`.daycal { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; } @media (min-width: 1100px) { .daycal.sel { grid-template-columns: minmax(0,1fr) 320px; } }`}</style>
+      <div style={{ display: "grid", gap: 16, minWidth: 0, alignContent: "start" }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 18px", fontSize: 13, color: "#bbb", alignItems: "center" }}>
         {LEGEND.map(([label, bg, bd]) => (
           <span key={label} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -141,6 +142,7 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
           </ul>
         </details>
       )}
+      </div>
       {sel && (
         <div className="glass" style={{ padding: 20, display: "grid", gap: 12, alignContent: "start", position: "sticky", top: 70, alignSelf: "start" }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>

@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import ClearTests from "@/components/panel/ClearTests";
 import DayCalendar from "@/components/panel/DayCalendar";
 import { HOURS, SIMULATORS } from "@/config/site";
 import { canSee, staffUser } from "@/lib/auth";
@@ -19,10 +18,6 @@ export default async function Page({ searchParams }: { searchParams: { d?: strin
     orderBy: { start: "asc" },
   });
   const h = HOURS[dowOf(date)];
-  // Do otwarcia (11.12 14:00) właściciel może jednym kliknięciem wyczyścić testowe rezerwacje.
-  const testCount = owner && Date.now() < new Date("2026-12-11T14:00:00+01:00").getTime()
-    ? await prisma.booking.count({ where: { status: { in: ["PENDING", "PAID", "COMPLETED", "NO_SHOW"] } } })
-    : 0;
   const active = bookings.filter((b) => ["PAID", "COMPLETED", "NO_SHOW"].includes(b.status));
   const revenue = active.reduce((s, b) => s + b.priceGross - b.refundAmount, 0);
   return (
@@ -36,7 +31,6 @@ export default async function Page({ searchParams }: { searchParams: { d?: strin
           <a className="btn-ghost" href={`/panel/kalendarz?d=${addDays(date, 1)}`}>→</a>
         </form>
       </div>
-      {owner && <ClearTests count={testCount} />}
       <div className="kpis" style={{ marginBottom: 22 }}>
         <div className="kpi glass"><span>Rezerwacje</span><b>{active.length}</b></div>
         <div className="kpi glass"><span>Minuty jazdy</span><b>{active.reduce((s, b) => s + b.durationMin, 0)}</b></div>
