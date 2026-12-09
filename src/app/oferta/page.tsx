@@ -11,6 +11,17 @@ import { getLang, tr } from "@/lib/i18n";
 
 export const metadata = { title: "Nasze symulatory" };
 
+// Zdjęcia z sesji (public/img/sesja/s<numer>.webp) przypisane do stanowisk; pierwsze leży na wierzchu stosu.
+const STACKS: Record<string, string[]> = {
+  dof6: ["07094", "07219", "07316", "07239", "07550", "07352"],
+  "dof5-a": ["07618", "07713", "07658", "07644", "07690", "07746"],
+  "dof5-b": ["07695", "07719", "07663", "07690", "07758", "07644"],
+  gt3: ["07861", "07788", "07848", "07763", "07797"],
+  "bmw-m4": ["07940", "08054", "07889", "07916", "07903", "07880", "08064"],
+  "bmw-e46": ["08071", "08244", "08139", "08092", "08237"],
+  "nissan-370z": ["08417", "08359", "08428", "08424", "08399", "08286", "08334"],
+};
+
 export default function Page() {
   const l = getLang();
   const formats = [
@@ -74,16 +85,19 @@ export default function Page() {
       <section className="section" id="auta">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow" data-reveal>{tr(l, { pl: "Prawdziwe samochody. Wirtualne trasy.", en: "Real cars. Virtual tracks." })}</p>
-            <Split className="sec-title" text={tr(l, { pl: "M4, E46 i 370Z. *Każde ma swoją historię.*", en: "M4, E46 and 370Z. *Each has a story.*" })} />
+            <p className="eyebrow" data-reveal>{tr(l, { pl: "Stanowisko po stanowisku", en: "Rig by rig" })}</p>
+            <Split className="sec-title" text={tr(l, { pl: "Każde stanowisko. *Każde ma swoją historię.*", en: "Every rig. *Each has a story.*" })} />
             <p className="sec-lead" data-reveal>
               <Rich text={tr(l, { pl: "Siadasz w samochodowym fotelu, przed Tobą ożywają *oryginalne zegary*. Zmieniasz bieg, ustawiasz nawiew. Każdy kilometr z symulatora trafia na *prawdziwy licznik* auta.", en: "You sit in a real car seat and the *original gauges* come alive. Shift gears, set the vents. Every kilometre in the sim lands on the car's *real odometer*." })} />
             </p>
           </div>
           <div className="bands">
-            {(["bmw-m4", "bmw-e46", "nissan-370z"] as const).map((id, i) => (
-              <CarBand key={id} id={id} n={SIMULATORS.findIndex((s) => s.id === id) + 1} story={SIM_STORIES[id]} photo={{ "bmw-m4": "/img/sesja/s07940.webp", "bmw-e46": "/img/sesja/s08071.webp", "nissan-370z": "/img/sesja/s08417.webp" }[id]} flip={i % 2 === 1} />
-            ))}
+            {(["dof6", "dof5-a", "dof5-b", "gt3", "bmw-m4", "bmw-e46", "nissan-370z"] as const).map((id, i) => {
+              const sim = SIMULATORS.find((s) => s.id === id);
+              return sim && SIM_STORIES[id] ? (
+                <CarBand key={id} id={id} n={SIMULATORS.indexOf(sim) + 1} name={sim.name} story={SIM_STORIES[id]} photos={STACKS[id].map((p) => `/img/sesja/s${p}.webp`)} flip={i % 2 === 1} />
+              ) : null;
+            })}
           </div>
           <div className="cta-row" style={{ marginTop: 50, justifyContent: "center" }} data-reveal>
             <Cta href="/rezerwacja" big>{tr(l, { pl: "Wybierz auto i zarezerwuj", en: "Pick a car and book" })}</Cta>

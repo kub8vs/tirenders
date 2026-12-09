@@ -129,7 +129,7 @@ function Feed({ start, onClose, pl }: { start: number; onClose: () => void; pl: 
       <div className="feed-scroll" ref={box}>
         {REELS.map((r, i) => (
           <section className="feed-page" key={r.src + i}>
-            <video src={r.src} poster={r.poster} loop playsInline preload="auto" muted={muted} onClick={(e) => toggle(e.currentTarget)} />
+            <video src={r.src} poster={r.poster} loop playsInline preload={Math.abs(i - start) <= 1 ? "auto" : "metadata"} muted={muted} onClick={(e) => toggle(e.currentTarget)} />
             <div className="feed-cap">
               <b>{r.title}</b>
               <span>2Real Simracing · Warszawa</span>

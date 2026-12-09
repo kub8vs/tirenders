@@ -14,10 +14,20 @@ export const SIM_CLIPS: Record<string, Clip | undefined> = {
   "bmw-e46": clip("bmw-e46"),
 };
 
-// Rolki w pionie na stronie głównej i w galerii (klient 9.12.2026: „w pionie, jak galeria do przewijania”).
-// Docelowo pliki z folderu „Rolki na stronę” klienta; do tego czasu nasze nagrania z salonu.
+// Rolki w pionie na stronie głównej i w galerii: pliki z folderu klienta „Rolki na stronę” (9.12.2026),
+// 720x1280 H.264 z dźwiękiem, w public/video/rolki. Pierwsze 3 są w siatce, wszystkie w pełnoekranowym podglądzie.
+const rolka = (n: string, title: string) => ({ src: `/video/rolki/${n}.mp4`, poster: `/video/rolki/${n}.webp`, title });
 export const REELS: (Clip & { title: string })[] = [
-  { ...clip("reel"), title: "BMW M4 F82 i E46" },
-  { ...clip("bmw-m4"), title: "BMW M4 F82" },
-  { ...clip("bmw-e46"), title: "BMW E46" },
+  rolka("r01", "2Real Simracing"),
+  rolka("r04", "Motion 5DOF"),
+  rolka("r05", "BMW E46"),
+  rolka("r03", "BMW M4 F82"),
+  rolka("r07", "BMW M4 F82"),
+  rolka("r02", "Już lecę"),
+  rolka("r06", "BMW E46"),
+  rolka("r08", "BMW M4 F82"),
+  rolka("r10", "Dokładnie po to"),
+  rolka("r11", "BMW E46"),
+  rolka("r09", "2Real Simracing"),
+  rolka("r12", "2Real Simracing"),
 ];

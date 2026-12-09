@@ -3,16 +3,13 @@ import Rich from "@/components/Rich";
 import Split from "@/components/Split";
 import type { SimStory } from "@/content/sims";
 import Odometer from "./Odometer";
+import PhotoStack from "./PhotoStack";
 
 // Jedno auto jako szeroki pas: zdjęcie, historia, „co czeka na Ciebie”, duże liczby i rezerwacja.
-export default function CarBand({ id, n, story, photo, flip }: { id: string; n: number; story: SimStory; photo: string; flip?: boolean }) {
+export default function CarBand({ id, n, story, photos, name, flip }: { id: string; n: number; story: SimStory; photos: string[]; name: string; flip?: boolean }) {
   return (
     <article className={`band ${flip ? "flip" : ""}`} id={id}>
-      <div className="band-media" data-reveal>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photo} alt="" loading="lazy" decoding="async" />
-        <span className="band-n">#{n}</span>
-      </div>
+      <PhotoStack photos={photos} n={n} label={name} />
       <div className="band-text">
         <p className="eyebrow" data-reveal>{story.kicker}</p>
         <Split text={story.title} className="band-title" />
