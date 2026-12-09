@@ -60,7 +60,7 @@ export default function RigCards({ lang, soon, from }: { lang: "pl" | "en"; soon
         </span>
         <span className="rig-body">
           <b>Individual</b>
-          <span>{lang === "pl" ? "Oferta szyta pod Ciebie: grupy, eventy, treningi. Szczegóły ustalamy razem." : "An offer built around you: groups, events, coaching. We work out the details together."}</span>
+          <span>{lang === "pl" ? "Wigilie firmowe, eventy, cały salon na wyłączność." : "Company Christmas parties, events, the whole venue to yourselves."}</span>
         </span>
         <span className="rig-foot">
           <span>{lang === "pl" ? "Indywidualnie" : "Custom"}</span>

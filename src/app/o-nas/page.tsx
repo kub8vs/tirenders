@@ -1,18 +1,12 @@
 import Cta from "@/components/Cta";
 import Manifesto from "@/components/Manifesto";
 import Marquee from "@/components/Marquee";
-import Split from "@/components/Split";
+import Rich from "@/components/Rich";
+import { ONAS, ONAS_END, ONAS_LEAD } from "@/content/onas";
 import { SITE } from "@/config/site";
 import { getLang, tr } from "@/lib/i18n";
 
 export const metadata = { title: "O nas" };
-
-const SLOGANS = [
-  { img: "/img/foto/salon-m4-ekrany.webp", pl: ["Ty nie grasz,", "ty prowadzisz."], en: ["You don't play,", "you drive."], tag: { pl: "BMW M4 F82", en: "BMW M4 F82" } },
-  { img: "/img/foto/baltic-namiot-2.webp", pl: ["Zloty. Drift. Festiwale.", "Teraz własny pit lane."], en: ["Meets. Drift. Festivals.", "Now our own pit lane."], tag: { pl: "Baltic Drive Festival", en: "Baltic Drive Festival" } },
-  { img: "/img/foto/ekipa-tirenders.webp", pl: ["Ekipa, która", "żyje motoryzacją."], en: ["A crew that", "lives for cars."], tag: { pl: "Tirenders", en: "Tirenders" } },
-  { img: "/img/foto/salon-logo-ty-nie-grasz.webp", pl: ["Warszawa. 11.12.", "Wpadaj."], en: ["Warsaw. 11 Dec.", "Come by."], tag: { pl: "2Real Simracing", en: "2Real Simracing" } },
-];
 
 const NUMBERS = [
   ["7", { pl: "stanowisk", en: "rigs" }],
@@ -29,6 +23,9 @@ export default function Page() {
         <div className="wrap">
           <p className="eyebrow" data-reveal>{tr(l, { pl: "O nas", en: "About" })}</p>
           <Manifesto autoplay text={tr(l, { pl: "Ty nie grasz. Ty prowadzisz.", en: "You don't play. You drive." })} />
+          <p className="about-lead" data-reveal>
+            <Rich text={tr(l, { pl: ONAS_LEAD, en: "Tirenders: a group of friends who *breathe cars.*" })} />
+          </p>
         </div>
         <div className="about-collage" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -43,21 +40,31 @@ export default function Page() {
       <Marquee items={tr(l, { pl: ["Tirenders", "2Real Simracing", "Warszawa", "Lights out"], en: ["Tirenders", "2Real Simracing", "Warsaw", "Lights out"] })} tone="red" />
 
       <section className="section">
-        <div className="wrap slogans">
-          {SLOGANS.map((s, i) => (
-            <div className={`slogan ${i % 2 ? "flip" : ""}`} key={s.img}>
-              <figure data-reveal>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.img} alt="" loading="lazy" data-parallax="0.08" />
-                <figcaption>{s.tag[l]}</figcaption>
-              </figure>
-              <div className="slogan-text">
-                <span className="slogan-n">0{i + 1}</span>
-                <Split text={s[l][0]} />
-                <Split text={s[l][1]} className="race-line" />
+        <div className="wrap story">
+          {ONAS.map((c) => (
+            <article className={`chapter ${c.img ? "has-img" : ""}`} key={c.n}>
+              <div className="chapter-head" data-reveal>
+                <span className="chapter-n">{c.n}</span>
+                <h2>{c.title}</h2>
               </div>
-            </div>
+              <div className="chapter-body">
+                {c.body.map((p, i) => (
+                  <p key={i} data-reveal data-delay={i * 60}>
+                    <Rich text={p} />
+                  </p>
+                ))}
+                {c.img && (
+                  <figure data-reveal>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={c.img} alt="" loading="lazy" decoding="async" />
+                  </figure>
+                )}
+              </div>
+            </article>
           ))}
+          <p className="story-end" data-reveal>
+            <Rich text={ONAS_END} />
+          </p>
         </div>
       </section>
 

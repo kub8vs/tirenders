@@ -13,3 +13,11 @@ export const SIM_CLIPS: Record<string, Clip | undefined> = {
   "bmw-m4": clip("bmw-m4"),
   "bmw-e46": clip("bmw-e46"),
 };
+
+// Rolki w pionie na stronie głównej i w galerii (klient 9.12.2026: „w pionie, jak galeria do przewijania”).
+// Docelowo pliki z folderu „Rolki na stronę” klienta; do tego czasu nasze nagrania z salonu.
+export const REELS: (Clip & { title: string })[] = [
+  { ...clip("reel"), title: "BMW M4 F82 i E46" },
+  { ...clip("bmw-m4"), title: "BMW M4 F82" },
+  { ...clip("bmw-e46"), title: "BMW E46" },
+];

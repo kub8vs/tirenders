@@ -24,6 +24,11 @@ const T = {
       ["red", "Spóźnienie", "Do 10 min czekamy, ale jazda kończy się o czasie. Później możemy nie zacząć."],
     ],
     marks: ["Rezerwacja", `−${F} h`, "Start", "+10 min"],
+    driversTitle: "Ile osób na jednym stanowisku?",
+    drivers: [
+      ["15–30 min", "1 kierowca", "Przy rezerwacji na 30 minut i krócej na symulatorze jeździ jedna osoba."],
+      ["60 min i więcej", "Zmiana co 30 min", "Przy rezerwacji na godzinę i dłużej możecie zmieniać kierowcę co 30 minut."],
+    ],
     methodsTitle: "Płacisz od razu, online",
     hold: "Tyle trzymamy Twój termin, zanim wróci do puli",
     min: "min",
@@ -48,6 +53,11 @@ const T = {
       ["red", "Running late", "We wait up to 10 min, but the session still ends on time. Later we may not start."],
     ],
     marks: ["Booking", `−${F} h`, "Start", "+10 min"],
+    driversTitle: "How many people per rig?",
+    drivers: [
+      ["15–30 min", "1 driver", "For bookings of 30 minutes or less, one person drives the rig."],
+      ["60 min or more", "Swap every 30 min", "For bookings of an hour or more, you can swap drivers every 30 minutes."],
+    ],
     methodsTitle: "Pay right away, online",
     hold: "How long we hold your slot before it goes back to the pool",
     min: "min",
@@ -105,6 +115,22 @@ export default function PricingInfo({ lang }: { lang: "pl" | "en" }) {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      {/* ilu kierowców */}
+      <section className="pi-card pi-anim">
+        <div className="pi-text">
+          <h2>{t.driversTitle}</h2>
+        </div>
+        <div className="drivers">
+          {t.drivers.map(([a, b, c]) => (
+            <div key={a} className="drv">
+              <small>{a}</small>
+              <b>{b}</b>
+              <span>{c}</span>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -223,6 +249,16 @@ export default function PricingInfo({ lang }: { lang: "pl" | "en" }) {
         .amber .lamp { background: #ffc400; box-shadow: 0 0 14px #ffc400; }
         .red .lamp { background: var(--red); box-shadow: 0 0 14px var(--red); }
 
+        .drivers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 22px; border-top: 1px solid var(--line); }
+        @media (max-width: 700px) { .drivers { grid-template-columns: minmax(0, 1fr); } }
+        .drv { display: grid; gap: 6px; padding: 20px 24px 4px 0; opacity: 0; transform: translateY(12px); transition: opacity .6s, transform .6s cubic-bezier(.16,1,.3,1); }
+        .drv + .drv { border-left: 1px solid var(--line); padding-left: 24px; }
+        @media (max-width: 700px) { .drv + .drv { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; } }
+        .in .drv { opacity: 1; transform: none; }
+        .in .drv + .drv { transition-delay: .2s; }
+        .drv small { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
+        .drv b { font-size: clamp(24px, 2.6vw, 36px); font-weight: 500; letter-spacing: -.02em; }
+        .drv span { color: var(--muted); font-size: 15px; max-width: 40ch; }
         .methods { list-style: none; margin: 22px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
         .methods li { padding: 14px 20px; border-radius: 14px; background: #fff; color: #000; font-weight: 600; font-size: 15px; opacity: 0; transform: translateY(16px) rotate(-3deg); transition: opacity .5s, transform .6s cubic-bezier(.16,1,.3,1); }
         .in .methods li { opacity: 1; transform: none; }

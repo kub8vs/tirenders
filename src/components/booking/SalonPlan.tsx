@@ -10,17 +10,17 @@ type Props = {
   lang: "pl" | "en";
 };
 
-// Wybór stanowiska: kwadratowe kafelki z renderami (wycięte tło), w kolejności jak w salonie
+// Wybór stanowiska: kwadratowe kafelki ze zdjęciami z sesji w salonie (9.12.2026), w kolejności jak w salonie
 // (od prawej Nissan, E46, M4, Formuła, potem platformy ruchu). Recepcja pod spodem.
 const ORDER = ["dof5-a", "dof5-b", "dof6", "gt3", "bmw-m4", "bmw-e46", "nissan-370z"];
 const IMG: Record<string, string> = {
-  "dof5-a": "5dof",
-  "dof5-b": "5dof",
-  dof6: "6dof",
-  gt3: "f1",
-  "bmw-m4": "m4",
-  "bmw-e46": "e46",
-  "nissan-370z": "370z",
+  "dof5-a": "foto-dof5-a",
+  "dof5-b": "foto-dof5-b",
+  dof6: "foto-dof6",
+  gt3: "foto-f1",
+  "bmw-m4": "foto-m4",
+  "bmw-e46": "foto-e46",
+  "nissan-370z": "foto-370z",
 };
 
 export default function SalonPlan({ free, selected, onSelect, price, lang }: Props) {
@@ -47,7 +47,7 @@ export default function SalonPlan({ free, selected, onSelect, price, lang }: Pro
             >
               <span className="pic">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/img/rigs/${IMG[s.id] ?? "f1"}.webp`} alt="" loading="lazy" decoding="async" />
+                <img src={`/img/rigs/${IMG[s.id] ?? "foto-f1"}.webp`} alt="" loading="lazy" decoding="async" />
                 <i className="check" aria-hidden="true">✓</i>
               </span>
               <span className="nm">{s.name}</span>
@@ -70,7 +70,7 @@ export default function SalonPlan({ free, selected, onSelect, price, lang }: Pro
         }
         .pic { position: relative; display: block; aspect-ratio: 1 / 1; border-radius: 13px 13px 0 0; overflow: hidden;
           background: radial-gradient(70% 60% at 50% 55%, #1d1d1d, #0b0b0b); }
-        .pic img { width: 100%; height: 100%; object-fit: contain; display: block; padding: 6%; transition: transform .3s; }
+        .pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
         .check { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
           font-style: normal; font-size: 12px; font-weight: 700; background: #fff; color: #000; opacity: 0; transform: scale(.6); transition: .2s; }
         .nm { font-size: 13px; font-weight: 600; padding: 4px 6px 0; line-height: 1.2; }

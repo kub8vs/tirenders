@@ -18,6 +18,10 @@ export default function Page() {
   return (
     <>
       <div className="wrap page-hero">
+        <p className="soon-badge" aria-label="Coming soon">
+          <i aria-hidden="true" />
+          Coming soon
+        </p>
         <p className="eyebrow">{tr(l, { pl: "Sklep w salonie", en: "In-store shop" })}</p>
         <Split as="h1" text={tr(l, { pl: "Kierownice *i merch.*", en: "Wheels *and merch.*" })} />
         <p>
@@ -49,7 +53,7 @@ export default function Page() {
             </p>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }} data-reveal>
-            {["/img/foto/merch-tirenders.webp", "/img/foto/kokpit-symulator.webp", "/img/foto/bluza-tirenders.webp", "/img/foto/silnik-m.webp"].map((src) => (
+            {["/img/foto/merch-tirenders.webp", "/img/sesja/s07644.webp", "/img/foto/bluza-tirenders.webp", "/img/sesja/s07763.webp"].map((src) => (
               // eslint-disable-next-line @next/next/no-img-element
               <img key={src} src={src} alt="" loading="lazy" style={{ width: "100%", aspectRatio: "3/4", objectFit: "cover", borderRadius: 16 }} />
             ))}

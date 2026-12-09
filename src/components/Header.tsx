@@ -36,6 +36,7 @@ export default function Header({ t, lang }: { t: Dict; lang: Lang }) {
     ["/cennik", t.nav.pricing],
     ["/rezerwacja", t.nav.booking],
     ["/sklep", t.nav.shop],
+    ["/galeria", t.nav.gallery],
     ["/o-nas", t.nav.about],
     ["/faq", t.nav.faq],
     ["/jak-dojechac", t.nav.directions],

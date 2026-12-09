@@ -34,8 +34,8 @@ export default function PriceTable({ lang }: { lang: "pl" | "en" }) {
       </div>
       <p className="price-note">
         {lang === "pl"
-          ? `Wszystkie ceny brutto (z VAT), za jedno stanowisko. Rękawiczki w cenie. Rabat grupowy: ${a.min}+ stanowiska o tej samej godzinie −${a.percent}%, ${b.min}+ −${b.percent}%, cały salon −${WHOLE_SALON_PERCENT}%.`
-          : `All prices include VAT, per rig. Gloves included. Group discount: ${a.min}+ rigs at the same time −${a.percent}%, ${b.min}+ −${b.percent}%, the whole venue −${WHOLE_SALON_PERCENT}%.`}
+          ? `Wszystkie ceny brutto (z VAT), za jedno stanowisko. Rękawiczki w cenie. Rabat grupowy (stanowiska o tej samej godzinie): ${a.pl} −${a.percent}%, ${b.pl} −${b.percent}%, cały salon −${WHOLE_SALON_PERCENT}% (tylko telefonicznie). Do 30 min jeździ jedna osoba, od 1 h możecie zmieniać kierowcę co 30 min.`
+          : `All prices include VAT, per rig. Gloves included. Group discount (rigs at the same time): ${a.en} −${a.percent}%, ${b.en} −${b.percent}%, the whole venue −${WHOLE_SALON_PERCENT}% (by phone only). Up to 30 min one person drives; from 1 h you can swap drivers every 30 min.`}
       </p>
     </div>
   );

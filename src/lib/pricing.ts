@@ -17,14 +17,14 @@ export async function findDiscount(code?: string | null, now = new Date()) {
 
 /**
  * Wycena jednego lub kilku stanowisk na ten sam termin.
- * Rabat grupowy (3+ stanowiska, cały salon) i kod rabatowy się nie sumują: liczy się większy.
+ * Rabat grupowy (2+/3+ stanowiska zależnie od długości, cały salon) i kod rabatowy się nie sumują: liczy się większy.
  */
 export async function quote(simulatorIds: string[], duration: number, code?: string | null) {
   const sims = simulatorIds.map((id) => simById(id));
   if (!sims.length || sims.some((s) => !s)) throw new Error("sim");
   const lists = sims.map((s) => gr(priceFor(s!.priceGroup, duration as Duration)));
   const list = lists.reduce((a, b) => a + b, 0);
-  const percent = groupPercent(sims.length);
+  const percent = groupPercent(sims.length, duration);
   const groupDiscount = Math.round((list * percent) / 100);
   const d = await findDiscount(code);
   let codeDiscount = 0;
