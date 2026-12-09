@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import type { Dict, Lang } from "@/content/dict";
+import { OPENING_PROMO } from "@/config/site";
 
 export default function Header({ t, lang }: { t: Dict; lang: Lang }) {
   const path = usePathname();
@@ -46,10 +47,31 @@ export default function Header({ t, lang }: { t: Dict; lang: Lang }) {
     document.cookie = `lang=${lang === "pl" ? "en" : "pl"}; path=/; max-age=31536000; samesite=lax`;
     router.refresh();
   };
+  // pasek promocji na otwarcie: widoczny do końca ostatniego dnia promocji, nie w panelu
+  const promoOn = !path.startsWith("/panel") && Date.now() < new Date(`${OPENING_PROMO.to}T23:59:59+01:00`).getTime();
+  useEffect(() => {
+    if (promoOn) document.documentElement.dataset.promo = "1";
+    else delete document.documentElement.dataset.promo;
+  }, [promoOn]);
   if (path.startsWith("/panel")) return null;
+  const promoItems = lang === "pl"
+    ? ["Otwarcie 11–13 grudnia", "Wszystko −20%", "Rabat nalicza się sam", "Zarezerwuj jazdę"]
+    : ["Grand opening 11–13 December", "Everything −20%", "Applied automatically", "Book a drive"];
+  const promoRow = (
+    <span className="pt-row">
+      {[...promoItems, ...promoItems].map((t, i) => (
+        <span key={i}>{t}<i aria-hidden="true">✦</i></span>
+      ))}
+    </span>
+  );
 
   return (
     <>
+      {promoOn && (
+        <Link href="/rezerwacja" className="promo-ticker" aria-label={promoItems.slice(0, 2).join(": ")}>
+          <span className="pt-track" aria-hidden="true">{promoRow}{promoRow}</span>
+        </Link>
+      )}
       <header className="site-header" data-header>
         <Link href="/" className="logo" aria-label="Tirenders, strona główna">
           {/* eslint-disable-next-line @next/next/no-img-element */}
