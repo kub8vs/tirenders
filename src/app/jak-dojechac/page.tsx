@@ -37,7 +37,13 @@ export default function Page() {
       </div>
       <section className="section" style={{ paddingTop: 0 }}>
         <div className="wrap">
-          <SalonMap size="big" lang={l} />
+          <div className="map-with-film">
+            <SalonMap size="big" lang={l} />
+            <figure className="drive-film">
+              <video src="/video/wjazd-parking.mp4" poster="/video/wjazd-parking.webp" autoPlay muted loop playsInline controls preload="metadata" />
+              <figcaption>{tr(l, { pl: "Film: tak wjeżdżasz na nasz darmowy parking", en: "Video: driving in to our free car park" })}</figcaption>
+            </figure>
+          </div>
           <ol className="route-steps">
             {steps.map((s) => (
               <li key={s.n}>
