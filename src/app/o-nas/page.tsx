@@ -2,7 +2,7 @@ import Cta from "@/components/Cta";
 import Manifesto from "@/components/Manifesto";
 import Marquee from "@/components/Marquee";
 import Rich from "@/components/Rich";
-import { ONAS, ONAS_END, ONAS_LEAD } from "@/content/onas";
+import { ONAS, ONAS_END } from "@/content/onas";
 import { SITE } from "@/config/site";
 import { getLang, tr } from "@/lib/i18n";
 
@@ -22,10 +22,7 @@ export default function Page() {
       <section className="about-hero">
         <div className="wrap">
           <p className="eyebrow" data-reveal>{tr(l, { pl: "O nas", en: "About" })}</p>
-          <Manifesto autoplay text={tr(l, { pl: "Ty nie grasz. Ty prowadzisz.", en: "You don't play. You drive." })} />
-          <p className="about-lead" data-reveal>
-            <Rich text={tr(l, { pl: ONAS_LEAD, en: "Tirenders: a group of friends who *breathe cars.*" })} />
-          </p>
+          <Manifesto autoplay text={tr(l, { pl: "Tirenders. Grupa znajomych oddychających motoryzacją.", en: "Tirenders. A group of friends who breathe cars." })} />
         </div>
         <div className="about-collage" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
