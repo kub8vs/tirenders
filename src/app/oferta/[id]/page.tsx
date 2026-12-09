@@ -5,8 +5,10 @@ import Cta from "@/components/Cta";
 import Rich from "@/components/Rich";
 import Split from "@/components/Split";
 import { SIM_STORIES } from "@/content/sims";
+import PhotoStack from "@/components/sims/PhotoStack";
+import { RIG_ORDER, rigNo, stackPhotos } from "@/content/stacks";
 import VideoLoop from "@/components/VideoLoop";
-import { BOOKING, PRICES, SIMULATORS, simById, zl } from "@/config/site";
+import { BOOKING, PRICES, simById, zl } from "@/config/site";
 import { SIM_CLIPS } from "@/config/media";
 import { getLang, tr } from "@/lib/i18n";
 
@@ -31,8 +33,9 @@ export default function Page({ params }: { params: { id: string } }) {
   const l = getLang();
   const s = simById(params.id);
   if (!s) notFound();
-  const i = SIMULATORS.indexOf(s);
-  const next = SIMULATORS[(i + 1) % SIMULATORS.length];
+  const n = rigNo(s.id);
+  const next = RIG_ORDER[n % RIG_ORDER.length];
+  const photos = stackPhotos(s.id);
   const clip = SIM_CLIPS[s.id];
   const active = s.status === "ACTIVE";
   const [first, ...rest] = s.name.split(" ");
@@ -47,7 +50,7 @@ export default function Page({ params }: { params: { id: string } }) {
     <>
       <div className="wrap page-hero sim-hero">
         <p className="eyebrow">
-          <Link href="/oferta">{tr(l, { pl: "Nasze symulatory", en: "Our simulators" })}</Link> / {tr(l, { pl: "Stanowisko", en: "Rig" })} #{i + 1}
+          <Link href="/oferta">{tr(l, { pl: "Nasze symulatory", en: "Our simulators" })}</Link> / {tr(l, { pl: "Stanowisko", en: "Rig" })} #{n}
         </p>
         <Split as="h1" text={rest.length ? `${first} *${rest.join(" ")}*` : `*${first}*`} />
         <p>
@@ -69,6 +72,11 @@ export default function Page({ params }: { params: { id: string } }) {
 
       <section className="section" style={{ paddingTop: 0 }}>
         <div className="wrap sim-grid">
+          {photos.length > 1 ? (
+            <div className="sim-stack">
+              <PhotoStack photos={photos} n={n} label={s.name} />
+            </div>
+          ) : (
           <div className="sim-media" data-reveal>
             {clip ? (
               <VideoLoop clip={clip} className="sim-video" label={`${s.name}: ${tr(l, { pl: "nagranie z jazdy", en: "onboard footage" })}`} />
@@ -78,6 +86,7 @@ export default function Page({ params }: { params: { id: string } }) {
             )}
             <span className="sim-media-tag">{clip ? "ONBOARD" : tr(l, { pl: "W salonie", en: "In the venue" })}</span>
           </div>
+          )}
           <div className="sim-side" data-reveal data-delay={120}>
             <dl className="sim-specs">
               {specs.map(([a, b]) => (
@@ -129,7 +138,7 @@ export default function Page({ params }: { params: { id: string } }) {
         <div className="wrap sim-next">
           <p className="eyebrow">{tr(l, { pl: "Następne stanowisko", en: "Next rig" })}</p>
           <Link href={`/oferta/${next.id}`} className="sim-next-link">
-            <span>#{SIMULATORS.indexOf(next) + 1}</span> {next.name} <i aria-hidden="true"><Arrow /></i>
+            <span>#{rigNo(next.id)}</span> {next.name} <i aria-hidden="true"><Arrow /></i>
           </Link>
         </div>
       </section>

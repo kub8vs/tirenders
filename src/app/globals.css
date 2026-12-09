@@ -532,6 +532,9 @@ em.hl { font-style: normal; color: var(--fg); font-weight: 500; background: line
 .sim-next-link:hover { color: var(--red); }
 .sim-next-link:hover i { transform: translateX(14px); }
 @media (max-width: 900px) { .sim-grid { grid-template-columns: minmax(0, 1fr); } }
+.sim-stack { min-width: 0; }
+.sim-stack .pstack-deck { aspect-ratio: 5 / 4; }
+@media (max-width: 900px) { .sim-stack .pstack-deck { aspect-ratio: 4 / 5; } }
 @media (max-width: 520px) { .sim-prices { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .price-note { margin-top: 18px; color: var(--muted); font-size: 14px; max-width: 70ch; }
 

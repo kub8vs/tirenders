@@ -7,21 +7,11 @@ import CarBand from "@/components/sims/CarBand";
 import DofExplainer from "@/components/sims/DofExplainer";
 import { SIMULATORS } from "@/config/site";
 import { SIM_STORIES } from "@/content/sims";
+import { CARS, STACKS } from "@/content/stacks";
 import { getLang, tr } from "@/lib/i18n";
 
 export const metadata = { title: "Nasze symulatory" };
 
-// Zdjęcia z sesji (public/img/sesja/s<numer>.webp) przypisane do stanowisk; pierwsze leży na wierzchu stosu.
-const CARS = ["bmw-m4", "bmw-e46", "nissan-370z"];
-const STACKS: Record<string, string[]> = {
-  dof6: ["07094", "07219", "07316", "07239", "07352"],
-  "dof5-a": ["07618", "07713", "07658", "07644", "07690", "07746"],
-  "dof5-b": ["07695", "07719", "07663", "07690", "07758", "07644"],
-  gt3: ["07861", "07788", "07848", "07763", "07797"],
-  "bmw-m4": ["07940", "08054", "07889", "07916", "07903", "07880", "08064"],
-  "bmw-e46": ["08071", "08244", "08139", "08092", "08237"],
-  "nissan-370z": ["08417", "08359", "08428", "08424", "08399", "08286", "08334"],
-};
 
 export default function Page() {
   const l = getLang();
