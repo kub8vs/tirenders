@@ -13,7 +13,7 @@ export const metadata = { title: "Nasze symulatory" };
 
 // Zdjęcia z sesji (public/img/sesja/s<numer>.webp) przypisane do stanowisk; pierwsze leży na wierzchu stosu.
 const STACKS: Record<string, string[]> = {
-  dof6: ["07094", "07219", "07316", "07239", "07550", "07352"],
+  dof6: ["07094", "07219", "07316", "07239", "07352"],
   "dof5-a": ["07618", "07713", "07658", "07644", "07690", "07746"],
   "dof5-b": ["07695", "07719", "07663", "07690", "07758", "07644"],
   gt3: ["07861", "07788", "07848", "07763", "07797"],
