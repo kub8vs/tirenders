@@ -20,7 +20,7 @@ export const SITE = {
   // Mapa dojazdu (rysunek kuba 7.12.2026): wjazd z Marynarskiej w Postępu, brama przy eventAV, parking za budynkiem.
   // „Wyznacz trasę” prowadzi na parking (współrzędne od kuba), nie na sam adres.
   geo: {
-    salon: { lat: 52.177823, lon: 20.996042 }, // budynek nr 11 przy Postępu (klient 9.12: pinezka tam, gdzie jest salon)
+    salon: { lat: 52.177659, lon: 20.995879 }, // między parkingiem a wejściem (kub 9.12)
     parking: { lat: 52.177716, lon: 20.995699 } as { lat: number; lon: number } | null,
     entrance: { lat: 52.177601, lon: 20.996059 },
     route: [[52.179794, 20.994862], [52.179704, 20.995528], [52.179593, 20.995983], [52.179472, 20.996286], [52.179426, 20.996438], [52.179416, 20.996741], [52.179314, 20.997013], [52.179165, 20.997059], [52.178998, 20.996953], [52.178831, 20.996832], [52.178608, 20.996741], [52.178441, 20.99671], [52.178273, 20.996589], [52.178153, 20.996407], [52.178218, 20.996134], [52.178227, 20.99574], [52.178301, 20.995528], [52.178273, 20.995407], [52.178106, 20.995286], [52.17792, 20.995165], [52.177809, 20.995134], [52.177772, 20.995286], [52.177716, 20.995699]] as [number, number][],
