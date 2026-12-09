@@ -53,7 +53,8 @@ export default function Page() {
             </p>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }} data-reveal>
-            {["/img/foto/merch-tirenders.webp", "/img/sesja/s07644.webp", "/img/foto/bluza-tirenders.webp", "/img/sesja/s07763.webp"].map((src) => (
+            {["/img/sesja/s08007.webp", "/img/sesja/s08071.webp", "/img/sesja/s07550.webp", "/img/sesja/s07889.webp", "/img/foto/merch-tirenders.webp", "/img/foto/bluza-tirenders.webp"].map((src) => (
+              // kierownice tylko z BMW: M4, E46 i 6DOF z kierownicą BMW (kub 9.12)
               // eslint-disable-next-line @next/next/no-img-element
               <img key={src} src={src} alt="" loading="lazy" style={{ width: "100%", aspectRatio: "3/4", objectFit: "cover", borderRadius: 16 }} />
             ))}
