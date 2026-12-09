@@ -8,6 +8,10 @@ import { sendEmail, sendSms } from "@/lib/notify";
 import { payLinkEmail, payLinkSms } from "@/lib/templates";
 import { warsaw } from "@/lib/time";
 import { payUrl } from "@/lib/tokens";
+import { prisma } from "@/lib/db";
+
+/** Do otwarcia salonu wszystkie rezerwacje są testowe. */
+const TESTS_UNTIL = new Date("2026-12-11T14:00:00+01:00");
 
 const Create = z.object({
   action: z.literal("create"),
@@ -47,6 +51,17 @@ export async function POST(req: Request) {
       const b = await cancelBooking(d.id, "admin", d.refund);
       await audit(me.email, "Odwołanie i zwrot", { bookingId: b.id, details: `${b.code} ${b.name}, zwrot ${(b.refundAmount / 100).toFixed(2)} zł` });
       return NextResponse.json({ ok: true, status: b.status });
+    }
+    if (body?.action === "clear-tests") {
+      // Jednorazowe czyszczenie testowych rezerwacji przed otwarciem: bez zwrotów i bez maili do klientów.
+      if (!canSee(me, "refunds")) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+      if (Date.now() >= TESTS_UNTIL.getTime()) return NextResponse.json({ error: "not_allowed" }, { status: 409 });
+      const r = await prisma.booking.updateMany({
+        where: { status: { in: ["PENDING", "PAID", "COMPLETED", "NO_SHOW"] } },
+        data: { status: "CANCELLED", cancelledAt: new Date(), refundAmount: 0, holdExpiresAt: null },
+      });
+      await audit(me.email, "Wyczyszczenie testowych rezerwacji", { details: `${r.count} rezerwacji, bez zwrotów` });
+      return NextResponse.json({ ok: true, count: r.count });
     }
     if (body?.action === "move") {
       const d = Move.parse(body);
