@@ -706,8 +706,8 @@ em.hl { font-style: normal; color: var(--fg); font-weight: 500; background: line
 .pstack-deck:hover img:nth-child(n) { will-change: transform; }
 .pstack-deck .band-n { z-index: 99; }
 .pstack-nav { display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 12px; letter-spacing: .18em; color: var(--muted); }
-.pstack-nav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: #fff; display: grid; place-items: center; font-size: 18px; cursor: pointer; transition: background .3s, border-color .3s; }
-.pstack-nav button:hover { background: var(--red); border-color: var(--red); }
+.pstack-nav-old button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: #fff; display: grid; place-items: center; font-size: 18px; cursor: pointer; transition: background .3s, border-color .3s; }
+.pstack-nav-old button:hover { background: var(--red); border-color: var(--red); }
 @media (max-width: 860px) { .band.flip .pstack { order: 0; } .pstack-deck { aspect-ratio: 4 / 4.4; } }
 
 /* przesuwający się pasek promocji nad nawigacją */
@@ -726,3 +726,13 @@ html[data-promo="1"] .site-header { top: calc(env(safe-area-inset-top, 0px) + va
 html, body { max-width: 100%; overflow-x: hidden; }
 @supports (overflow: clip) { html, body { overflow-x: clip; } }
 .marquee.red { max-width: 100vw; }
+
+.pstack-arw { position: absolute; top: 50%; z-index: 100; width: 56px; height: 56px; margin-top: -28px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: #000; display: grid; place-items: center; font-size: 22px; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.5); transition: background .25s, color .25s, transform .25s; }
+.pstack-arw.l { left: -14px; }
+.pstack-arw.r { right: -14px; }
+.pstack-arw:hover { background: var(--red); color: #fff; transform: scale(1.08); }
+.pstack-nav { flex-direction: column; gap: 10px; }
+.pstack-dots { display: flex; gap: 8px; }
+.pstack-dots i { width: 8px; height: 8px; border-radius: 99px; background: rgba(255,255,255,.25); transition: width .35s, background .35s; }
+.pstack-dots i.on { width: 26px; background: var(--red); }
+@media (max-width: 860px) { .pstack-arw { width: 46px; height: 46px; margin-top: -23px; font-size: 18px; } .pstack-arw.l { left: -8px; } .pstack-arw.r { right: -8px; } }
