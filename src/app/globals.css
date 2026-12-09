@@ -308,6 +308,7 @@ html[data-intro="on"] .progress-bar { opacity: 0; }
 .marquee { overflow: hidden; padding-block: 22px; border-block: 1px solid var(--line); white-space: nowrap; user-select: none; }
 .marquee.red { background: var(--red); color: #000; border: 0; transform: rotate(-1.4deg) scale(1.03); margin-block: 10px; padding-block: 6px; }
 .marquee.red .mq-row span { font-size: clamp(13px, 1.4vw, 20px); letter-spacing: -.02em; }
+.marquee.red .mq-track { animation-duration: 60s; }
 .mq-track { display: inline-flex; animation: mq 28s linear infinite; }
 .marquee.rev .mq-track { animation-direction: reverse; }
 .mq-row { display: inline-flex; }
