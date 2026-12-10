@@ -102,7 +102,8 @@ export async function createCheckout(list: Booking[], method?: PayMethod): Promi
     hiddenDescription: b.id,
     lang: b.locale === "en" ? "en" : "pl",
     payer: { email: b.email, name: b.name.length >= 3 ? b.name : `${b.name} -`, phone: b.phone },
-    pay: method ? (byName[method] ? { channelId: byName[method] } : PAY[method]) : {},
+    // Bez metody nie wysyłamy „pay” wcale: Tpay odrzuca puste {} (pay.groupId), a bez niego pokazuje swoją stronę z wyborem metody.
+    ...(method ? { pay: byName[method] ? { channelId: byName[method] } : PAY[method] } : {}),
     callbacks: {
       payerUrls: { success: `${appUrl()}/rezerwacja/sukces?b=${b.id}`, error: `${appUrl()}/rezerwacja/anulowano?b=${b.id}` },
       notification: { url: `${appUrl()}/api/tpay/notify` },
