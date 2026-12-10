@@ -58,19 +58,30 @@ export async function tpay<T = Record<string, unknown>>(path: string, body?: unk
 
 /** Metody włączone na koncie Tpay klienta (lista kanałów, pamiętana 10 min). Bez kluczy: wszystkie (bramka testowa). */
 let methodsCache: { list: PayMethod[]; until: number } | null = null;
+/** Metody rozpoznane tylko po nazwie kanału: płacimy wtedy wprost na ten kanał. */
+const byName: Partial<Record<PayMethod, number>> = {};
 export async function availableMethods(): Promise<PayMethod[]> {
   const all = Object.keys(PAY) as PayMethod[];
   if (!paymentsLive()) return all;
   if (methodsCache && methodsCache.until > Date.now()) return methodsCache.list;
   try {
-    const d = await tpay<{ channels?: { id: string | number; available?: boolean; onlinePayment?: boolean; groups?: { id: string | number }[] }[] }>("/transactions/channels");
+    const d = await tpay<{ channels?: { id: string | number; name?: string; fullName?: string; available?: boolean; onlinePayment?: boolean; groups?: { id: string | number }[] }[] }>("/transactions/channels");
     const ch = (d.channels ?? []).filter((c) => c.available !== false);
-    const has = (m: PayMethod) =>
-      ch.some((c) => (PAY[m].channelId ? Number(c.id) === PAY[m].channelId : (c.groups ?? []).some((g) => Number(g.id) === PAY[m].groupId)));
+    // Kanał rozpoznajemy po grupie albo po nazwie (Tpay potrafi dać Google Pay / kartom inne id grup niż w dokumentacji).
+    const NAME: Record<PayMethod, RegExp> = { blik: /blik/i, card: /karta|card|visa|mastercard/i, gpay: /google\s*pay|gpay/i, apay: /apple\s*pay/i };
+    const byGroup = (m: PayMethod) => ch.some((c) => (PAY[m].channelId ? Number(c.id) === PAY[m].channelId : (c.groups ?? []).some((g) => Number(g.id) === PAY[m].groupId)));
+    const has = (m: PayMethod) => {
+      if (byGroup(m)) return true;
+      const c = ch.find((x) => NAME[m].test(`${x.name ?? ""} ${x.fullName ?? ""}`));
+      if (c) byName[m] = Number(c.id);
+      return !!c;
+    };
+    console.log("[tpay] kanały:", ch.map((c) => `${c.id}:${c.name ?? ""}:${(c.groups ?? []).map((g) => g.id).join("/")}`).join(", ").slice(0, 900));
     const list = all.filter(has);
     methodsCache = { list, until: Date.now() + 10 * 60_000 };
     return list;
-  } catch {
+  } catch (e) {
+    console.error("[tpay] kanały - błąd:", String(e).slice(0, 300));
     return ["blik"];
   }
 }
@@ -91,7 +102,7 @@ export async function createCheckout(list: Booking[], method?: PayMethod): Promi
     hiddenDescription: b.id,
     lang: b.locale === "en" ? "en" : "pl",
     payer: { email: b.email, name: b.name.length >= 3 ? b.name : `${b.name} -`, phone: b.phone },
-    pay: method ? PAY[method] : {},
+    pay: method ? (byName[method] ? { channelId: byName[method] } : PAY[method]) : {},
     callbacks: {
       payerUrls: { success: `${appUrl()}/rezerwacja/sukces?b=${b.id}`, error: `${appUrl()}/rezerwacja/anulowano?b=${b.id}` },
       notification: { url: `${appUrl()}/api/tpay/notify` },
