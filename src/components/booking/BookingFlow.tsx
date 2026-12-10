@@ -49,7 +49,7 @@ const T = {
     pay: "Rezerwuję i płacę",
     paying: "Łączę z płatnością…",
     hold: "Po kliknięciu trzymamy ten termin 10 minut, aż zapłacisz.",
-    methods: "Płatność obsługuje Tpay.",
+    methods: "Płatność obsługuje Tpay. „Przelew / inne” otwiera stronę Tpay z szybkim przelewem, Google Pay i innymi metodami.",
     inv: "Chcę fakturę VAT na firmę",
     invNip: "NIP",
     invCompany: "Nazwa firmy",
@@ -114,7 +114,7 @@ const T = {
     pay: "Book and pay",
     paying: "Connecting to payment…",
     hold: "Once you click, we hold this slot for 10 minutes while you pay.",
-    methods: "Payments handled by Tpay.",
+    methods: "Payments handled by Tpay. \"Bank transfer / other\" opens the Tpay page with bank transfer, Google Pay and more.",
     inv: "I need a VAT invoice for a company",
     invNip: "Tax ID (NIP)",
     invCompany: "Company name",
@@ -177,7 +177,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
   const [inv, setInv] = useState({ on: false, nip: "", company: "", street: "", postCode: "", city: "", email: "" });
   const invOk = !inv.on || (nipOk(inv.nip) && inv.company.trim().length > 1 && inv.street.trim().length > 1 && /^\d{2}-?\d{3}$/.test(inv.postCode.trim()) && inv.city.trim().length > 1 && (!inv.email || /\S+@\S+\.\S+/.test(inv.email)));
   const [busy, setBusy] = useState(false);
-  const [method, setMethod] = useState<"blik" | "card" | "gpay" | "apay">("blik");
+  const [method, setMethod] = useState<"blik" | "card" | "gpay" | "apay" | "other">("blik");
   const [applePay, setApplePay] = useState(false);
   useEffect(() => setApplePay(typeof window !== "undefined" && "ApplePaySession" in window), []);
   // pokazujemy tylko metody włączone w Tpay
@@ -560,7 +560,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
           ) : (
             <>
               <div className="pay-methods" role="radiogroup" aria-label={t.method}>
-                {([["blik", "BLIK"], ["card", lang === "pl" ? "Karta" : "Card"], ["gpay", "Google Pay"], ...(applePay ? [["apay", "Apple Pay"]] : [])] as [typeof method, string][]).filter(([k]) => enabled.includes(k)).map(([k, label]) => (
+                {([["blik", "BLIK"], ["card", lang === "pl" ? "Karta" : "Card"], ["gpay", "Google Pay"], ...(applePay ? [["apay", "Apple Pay"]] : []), ["other", lang === "pl" ? "Przelew / inne" : "Bank transfer / other"]] as [typeof method, string][]).filter(([k]) => k === "other" || enabled.includes(k)).map(([k, label]) => (
                   <button type="button" role="radio" aria-checked={method === k} key={k} className={`opt ${method === k ? "on" : ""}`} onClick={() => setMethod(k)}>
                     {label}
                   </button>

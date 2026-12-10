@@ -21,7 +21,7 @@ const Body = z.object({
   discountCode: z.string().max(40).optional().nullable(),
   terms: z.literal(true),
   lang: z.enum(["pl", "en"]).default("pl"),
-  method: z.enum(["blik", "card", "gpay", "apay"]).default("blik"),
+  method: z.enum(["blik", "card", "gpay", "apay", "other"]).default("blik"),
   invoice: InvoiceBuyer.nullable().optional(),
 });
 
@@ -69,7 +69,8 @@ async function handle(req: Request) {
       discountCode: d.discountCode,
       userId: user?.id,
       locale: d.lang,
-      method: d.method,
+      // „other”: klient wybiera metodę na stronie Tpay (przelew, Google Pay i inne kanały włączone w Tpay)
+      method: d.method === "other" ? undefined : d.method,
       invoice: d.invoice ?? null,
     });
     return NextResponse.json({ id: booking.id, code: booking.code, holdExpiresAt: booking.holdExpiresAt, checkoutUrl });
