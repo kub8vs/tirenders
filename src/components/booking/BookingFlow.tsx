@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BOOKING, GROUP_DISCOUNTS, OPENING_PROMO, PRICES, SIMULATORS, SITE, WHOLE_SALON_PERCENT, activeSims, groupPercent, simById, type SimDef } from "@/config/site";
+import { BOOKING, GROUP_DISCOUNTS, OPENING_PROMO, PRICES, SIMULATORS, SITE, WHOLE_SALON_PERCENT, activeSims, groupPercent, promoPercent, simById, type SimDef } from "@/config/site";
 import SalonPlan from "./SalonPlan";
 
 type Slot = { start: string; free: string[] };
@@ -319,6 +319,10 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
   // do końca promocji otwarcia nie pokazujemy rabatów grupowych, tylko −20% (kub 9.12)
   const promoWindow = Date.now() < new Date(`${OPENING_PROMO.to}T23:59:59+01:00`).getTime();
   const pct = groupPercent(sims.length, duration);
+  // rabat pokazywany na kafelku stanowiska (przekreślona cena): promocja otwarcia w wybrany dzień,
+  // a poza nią rabat grupowy, jaki byłby z tym stanowiskiem w koszyku
+  const promoNow = date ? promoPercent(date) : promoWindow ? OPENING_PROMO.percent : 0;
+  const tileDisc = (s: SimDef) => promoNow || (promoWindow ? 0 : groupPercent(sims.includes(s.id) ? sims.length : sims.length + 1, duration));
   // następny próg rabatu dla wybranej długości jazdy: ile stanowisk brakuje i ile wtedy procent
   const nextTier = GROUP_DISCOUNTS.filter((t) => duration <= t.maxMin && duration >= t.minMin).find((t) => t.min > sims.length && t.min < nActive && t.percent > pct);
 
@@ -386,7 +390,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
           </div>
           )}
           <div className="bk-plan">
-            <SalonPlan free={slot ? slot.free : null} selected={sims} onSelect={toggleSim} price={price} lang={lang} />
+            <SalonPlan free={slot ? slot.free : null} selected={sims} onSelect={toggleSim} price={price} disc={tileDisc} lang={lang} />
           </div>
           {picked.length === 1 && <p className="hint" style={{ marginTop: 14 }}>{picked[0].body[lang]}</p>}
         </section>
