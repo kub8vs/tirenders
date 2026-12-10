@@ -8,6 +8,8 @@ export const SITE = {
   openingDate: "2026-12-11", // TODO: potwierdzić godzinę otwarcia
   address: "ul. Postępu 11, 02-676 Warszawa" as string | null,
   phone: "+48 511 019 640" as string | null,
+  /** Numery do rezerwacji całego salonu / eventów (kub 10.12): oba. */
+  groupPhones: ["+48 511 019 640", "+48 733 675 464"],
   email: "2realsimracing@gmail.com",
   company: "SDRC sp. z o.o., ul. Błońska 8, 05-820 Piastów, NIP 5342707515",
   instagram: {
