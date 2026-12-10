@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Racing_Sans_One } from "next/font/google";
 import Footer from "@/components/Footer";
+import BookFab from "@/components/BookFab";
 import Header from "@/components/Header";
 import Providers from "@/components/Providers";
 import Motion from "@/components/Motion";
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Header t={d} lang={lang} />
           <main>{children}</main>
           <Footer t={d} />
+          <BookFab label={lang === "en" ? "Book a ride" : "Zarezerwuj jazdę"} />
           <Reveal />
           <Motion />
         </Providers>

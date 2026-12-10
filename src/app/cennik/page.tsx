@@ -2,15 +2,15 @@ import Cta from "@/components/Cta";
 import PriceTable from "@/components/PriceTable";
 import PricingInfo from "@/components/pricing/PricingInfo";
 import Split from "@/components/Split";
-import { HOURS } from "@/config/site";
+import { hoursByDay } from "@/config/site";
+import { dowOf, todayWarsaw } from "@/lib/time";
 import { getLang, tr } from "@/lib/i18n";
-
-const DAYS = { pl: ["Nd", "Pn", "Wt", "Śr", "Cz", "Pt", "Sb"], en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] };
 
 export const metadata = { title: "Cennik" };
 
 export default function Page() {
   const l = getLang();
+  const todayDow = dowOf(todayWarsaw());
   return (
     <>
       <div className="wrap page-hero">
@@ -25,11 +25,11 @@ export default function Page() {
           </div>
           <div style={{ marginTop: 56 }} data-reveal>
             <p className="eyebrow">{tr(l, { pl: "Godziny otwarcia", en: "Opening hours" })}</p>
-            <dl className="route-hours">
-              {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-                <div key={d}>
-                  <dt>{DAYS[l][d]}</dt>
-                  <dd>{HOURS[d] ? `${HOURS[d]!.open}–${HOURS[d]!.close}` : tr(l, { pl: "zamknięte", en: "closed" })}</dd>
+            <dl className="hours-list">
+              {hoursByDay(l).map((h) => (
+                <div key={h.d} className={h.d === todayDow ? "today" : undefined}>
+                  <dt>{h.day}{h.d === todayDow && <small>{tr(l, { pl: "dziś", en: "today" })}</small>}</dt>
+                  <dd>{h.hours}</dd>
                 </div>
               ))}
             </dl>
