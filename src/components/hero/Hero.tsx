@@ -16,7 +16,8 @@ import type { LightsFrame, LightsScene } from "./lightsScene";
 // → logo Tirenders, nawigacja, tło przygasa, przycisk „Zarezerwuj już teraz”.
 const LOGO_DELAY = COCKPIT.exitAt + 1;
 const GLOW = ["255, 34, 22", "255, 138, 0", "26, 255, 90"];
-const REV_SEGMENTS = 10;
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
+const at = (p: { x: number; y: number }) => ({ left: pct(p.x, COCKPIT.w), top: pct(p.y, COCKPIT.h) });
 
 export default function Hero({ t }: { t: Dict["hero"] }) {
   const root = useRef<HTMLElement>(null);
@@ -83,23 +84,31 @@ export default function Hero({ t }: { t: Dict["hero"] }) {
     const lampR = cp.querySelector<HTMLElement>(".lamp-r")!;
     const streaks = cp.querySelector<HTMLElement>(".side-streaks")!;
     const flash = cp.querySelector<HTMLElement>(".side-flash")!;
-    const speedEl = cp.querySelector<HTMLElement>(".dash-speed b")!;
-    const gearEl = cp.querySelector<HTMLElement>(".dash-gear b")!;
-    const revEl = cp.querySelector<HTMLElement>(".dash-rev")!;
-    const last = { speed: "", gear: "", rev: -1, op: -1, glow: -1, sig: -1, hidden: false };
+    const speedEl = cp.querySelector<HTMLElement>(".dash-speed")!;
+    const gearEl = cp.querySelector<HTMLElement>(".dash-gear")!;
+    const ndlS = cp.querySelector<HTMLElement>(".needle-s")!;
+    const ndlT = cp.querySelector<HTMLElement>(".needle-t")!;
+    const last = { speed: "", gear: "", aS: 999, aT: 999, op: -1, glow: -1, sig: -1, hidden: false };
+    // wskazówki z lekką bezwładnością, jak w prawdziwym zegarze
+    const needle = { s: COCKPIT.speedo.a0, t: COCKPIT.tacho.a0 };
     const onFrame = (f: LightsFrame) => {
       const speed = String(Math.round(f.kmh));
       if (speed !== last.speed) speedEl.textContent = last.speed = speed;
-      const gear = f.gear === 0 ? "N" : String(f.gear);
+      const gear = f.gear === 0 ? "N" : `M${f.gear}`;
       if (gear !== last.gear) {
         gearEl.textContent = last.gear = gear;
-        gearEl.parentElement!.classList.remove("shift");
+        gearEl.classList.remove("shift");
         void gearEl.offsetWidth;
-        if (f.gear > 1) gearEl.parentElement!.classList.add("shift");
+        if (f.gear > 1) gearEl.classList.add("shift");
       }
-      const rev = Math.round((Math.min(f.rpm, 8000) / 8000) * REV_SEGMENTS);
-      if (rev !== last.rev) revEl.dataset.on = String((last.rev = rev));
-      revEl.classList.toggle("limit", f.rpm > 7300);
+      const sp = COCKPIT.speedo;
+      const tc = COCKPIT.tacho;
+      const tS = sp.a0 + Math.min(f.kmh, sp.max) * sp.perKmh;
+      const tT = tc.a0 + Math.min(f.rpm, tc.max) * tc.perRpm;
+      needle.s += (tS - needle.s) * 0.35;
+      needle.t += (tT - needle.t) * 0.45;
+      if (Math.abs(needle.s - last.aS) > 0.05) ndlS.style.transform = `translate(-50%, -100%) rotate(${(last.aS = needle.s).toFixed(2)}deg)`;
+      if (Math.abs(needle.t - last.aT) > 0.05) ndlT.style.transform = `translate(-50%, -100%) rotate(${(last.aT = needle.t).toFixed(2)}deg)`;
 
       const hidden = f.cockpit <= 0.001;
       if (hidden !== last.hidden) cp.style.visibility = (last.hidden = hidden) ? "hidden" : "";
@@ -134,7 +143,7 @@ export default function Hero({ t }: { t: Dict["hero"] }) {
     (async () => {
       try {
         if (!document.createElement("canvas").getContext("webgl2")) throw new Error("no webgl2");
-        const img = cp.querySelector<HTMLImageElement>(`img[src="${COCKPIT.src}"]`)!;
+        const img = cp.querySelector<HTMLImageElement>("img.cockpit-photo")!;
         const ready = img.decode().catch(() => undefined);
         const [{ LightsScene }] = await Promise.all([import("./lightsScene"), Promise.race([ready, new Promise((r) => setTimeout(r, 2500))])]);
         if (disposed) return;
@@ -172,9 +181,19 @@ export default function Hero({ t }: { t: Dict["hero"] }) {
       <div ref={cockpit} className="cockpit" aria-hidden="true">
         <div className="cockpit-box">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="cockpit-glass" src="/img/kokpit-szyba.webp" alt="" width={COCKPIT.w} height={COCKPIT.h} draggable={false} />
+          <img className="cockpit-glass" src={COCKPIT.glass} alt="" width={COCKPIT.w} height={COCKPIT.h} draggable={false} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={COCKPIT.src} alt="" width={COCKPIT.w} height={COCKPIT.h} fetchPriority="high" draggable={false} />
+          <img
+            className="cockpit-photo"
+            src={COCKPIT.src}
+            srcSet={`${COCKPIT.srcMobile} 1280w, ${COCKPIT.src} 2560w`}
+            sizes="(max-width: 820px) 200vw, 100vw"
+            alt=""
+            width={COCKPIT.w}
+            height={COCKPIT.h}
+            fetchPriority="high"
+            draggable={false}
+          />
           <div className="cockpit-light">
             <div className="cockpit-glow" />
             <i className="lamp lamp-l" />
@@ -185,18 +204,12 @@ export default function Hero({ t }: { t: Dict["hero"] }) {
             <i className="side-flash" />
           </div>
           <div className="dash">
-            <div className="dash-speed">
-              <b>0</b>
-              <small>km/h</small>
-            </div>
-            <div className="dash-rev" data-on="0">
-              {Array.from({ length: REV_SEGMENTS }, (_, i) => (
-                <i key={i} />
-              ))}
-            </div>
-            <div className="dash-gear">
-              <b>N</b>
-            </div>
+            <i className="needle needle-s" style={{ ...at(COCKPIT.speedo), height: `calc(var(--u) * ${COCKPIT.speedo.len})` }} />
+            <i className="needle needle-t" style={{ ...at(COCKPIT.tacho), height: `calc(var(--u) * ${COCKPIT.tacho.len})` }} />
+            <i className="hub" style={at(COCKPIT.speedo)} />
+            <i className="hub" style={at(COCKPIT.tacho)} />
+            <b className="dash-speed" style={at(COCKPIT.speedTxt)}>0</b>
+            <b className="dash-gear" style={at(COCKPIT.gearTxt)}>N</b>
           </div>
         </div>
       </div>
