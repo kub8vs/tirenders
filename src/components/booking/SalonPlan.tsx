@@ -7,6 +7,8 @@ type Props = {
   selected: string[];
   onSelect: (id: string) => void;
   price: (s: SimDef) => number | null;
+  // rabat w % dla danego stanowiska (promocja albo rabat grupowy, gdyby je dobrać); 0 = brak
+  disc?: (s: SimDef) => number;
   lang: "pl" | "en";
 };
 
@@ -23,7 +25,7 @@ const IMG: Record<string, string> = {
   "nissan-370z": "foto-370z",
 };
 
-export default function SalonPlan({ free, selected, onSelect, price, lang }: Props) {
+export default function SalonPlan({ free, selected, onSelect, price, disc, lang }: Props) {
   const pl = lang === "pl";
   const list = [...SIMULATORS].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
   return (
@@ -34,6 +36,8 @@ export default function SalonPlan({ free, selected, onSelect, price, lang }: Pro
           const isFree = !soon && (free === null || free.includes(s.id));
           const isSel = selected.includes(s.id);
           const p = price(s);
+          const d = p ? disc?.(s) ?? 0 : 0;
+          const np = p && d ? Math.round(p * (100 - d)) / 100 : p;
           const typ = s.dof ? `${s.dof}DOF` : s.priceGroup === "GT3" ? "F1" : pl ? "KAROSERIA" : "CAR BODY";
           return (
             <button
@@ -54,7 +58,13 @@ export default function SalonPlan({ free, selected, onSelect, price, lang }: Pro
               <span className="typ">
                 {typ} · {s.modes.map((m) => m.toUpperCase()).join(" / ")}
               </span>
-              <span className="pr">{soon ? (pl ? "wkrótce" : "soon") : isFree ? (p ? `${zl(p)} zł` : "") : pl ? "zajęte" : "taken"}</span>
+              <span className="pr">
+                {soon ? (pl ? "wkrótce" : "soon") : !isFree ? (pl ? "zajęte" : "taken") : !p ? "" : d ? (
+                  <>
+                    <s>{zl(p)} zł</s> <b>{zl(np as number)} zł</b> <em>−{d}%</em>
+                  </>
+                ) : `${zl(p)} zł`}
+              </span>
             </button>
           );
         })}
@@ -85,7 +95,10 @@ export default function SalonPlan({ free, selected, onSelect, price, lang }: Pro
           font-style: normal; font-size: 12px; font-weight: 700; background: #fff; color: #000; opacity: 0; transform: scale(.6); transition: .2s; }
         .nm { font-size: 13px; font-weight: 600; padding: 4px 6px 0; line-height: 1.2; }
         .typ { font-size: 9.5px; letter-spacing: .08em; color: #ff6a6a; padding: 0 4px; }
-        .pr { font-size: 13px; font-weight: 600; color: #fff; }
+        .pr { font-size: 13px; font-weight: 600; color: #fff; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 6px; padding: 0 4px; }
+        .pr s { color: #8a8a8a; font-weight: 500; font-size: 12px; text-decoration-color: #e10600; text-decoration-thickness: 1.5px; }
+        .pr b { color: #fff; font-weight: 700; }
+        .pr em { font-style: normal; font-size: 10px; font-weight: 700; color: #fff; background: #e10600; border-radius: 4px; padding: 1px 4px; letter-spacing: .02em; }
         .tile.free:hover, .tile.free:focus-visible { border-color: rgba(255,255,255,.5); background: #121212; outline: none; }
         .tile.free:hover img { transform: scale(1.06) translateY(-2%); }
         .tile.sel { border-color: #fff; background: #161616; box-shadow: 0 0 0 1px #fff inset; }
