@@ -39,6 +39,30 @@ export const HOURS: Record<number, { open: string; close: string } | null> = {
   6: { open: "11:00", close: "23:00" },
 };
 
+const DAY_NAMES = {
+  pl: { long: ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"], short: ["Nd", "Pn", "Wt", "Śr", "Cz", "Pt", "Sb"] },
+  en: { long: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], short: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] },
+};
+const hoursText = (d: number, l: "pl" | "en") => (HOURS[d] ? `${HOURS[d]!.open}–${HOURS[d]!.close}` : l === "pl" ? "zamknięte" : "closed");
+/** Godziny otwarcia dzień po dniu, od poniedziałku. */
+export const hoursByDay = (l: "pl" | "en") => [1, 2, 3, 4, 5, 6, 0].map((d) => ({ d, day: DAY_NAMES[l].long[d], hours: hoursText(d, l) }));
+/** Godziny otwarcia zgrupowane (Pn–Cz 15:00–22:00 …) do stopki. */
+export function hoursGrouped(l: "pl" | "en") {
+  const out: { days: string; hours: string }[] = [];
+  let run: number[] = [];
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  order.forEach((d, i) => {
+    run.push(d);
+    const next = order[i + 1];
+    if (next === undefined || hoursText(next, l) !== hoursText(d, l)) {
+      const a = DAY_NAMES[l].short[run[0]], b = DAY_NAMES[l].short[run[run.length - 1]];
+      out.push({ days: run.length > 1 ? `${a}–${b}` : a, hours: hoursText(d, l) });
+      run = [];
+    }
+  });
+  return out;
+}
+
 export const BOOKING = {
   durations: [15, 30, 60, 90, 120] as const,
   slotStepMin: 15, // sesje startują co 15 min
@@ -69,11 +93,11 @@ export type Duration = (typeof BOOKING.durations)[number];
 // Grupa GT3 = stanowisko „Formuła 1” (id zostaje "gt3", bo tak jest w bazie). PREMIUM = Nissan 370Z.
 export const GLOVES_PRICE = 5;
 export const PRICES: Record<PriceGroup, Record<Duration, number>> = {
-  STANDARD: { 15: 69, 30: 119, 60: 189, 90: 269, 120: 339 },
+  STANDARD: { 15: 69, 30: 119, 60: 189, 90: 269, 120: 329 },
   PREMIUM: { 15: 79, 30: 129, 60: 219, 90: 319, 120: 399 },
-  GT3: { 15: 49, 30: 69, 60: 119, 90: 179, 120: 238 },
+  GT3: { 15: 49, 30: 69, 60: 119, 90: 169, 120: 199 },
   MOTION5: { 15: 79, 30: 129, 60: 219, 90: 319, 120: 399 },
-  MOTION6: { 15: 99, 30: 169, 60: 289, 90: 399, 120: 499 },
+  MOTION6: { 15: 99, 30: 159, 60: 279, 90: 399, 120: 499 },
 };
 /** Cena do wyświetlenia: 178,5 → „178,50”, 69 → „69”. */
 export const zl = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ","));

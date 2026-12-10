@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SITE } from "@/config/site";
+import { SITE, hoursGrouped } from "@/config/site";
 import type { Dict } from "@/content/dict";
 
 export default function Footer({ t }: { t: Dict }) {
@@ -23,6 +23,14 @@ export default function Footer({ t }: { t: Dict }) {
               <li>{SITE.phone ?? t.footer.phoneSoon}</li>
               <li>
                 <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+              </li>
+              <li>
+                <span style={{ display: "block", marginTop: 10, fontSize: 12, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--muted)" }}>{t.footer.hours}</span>
+                <div className="foot-hours">
+                  {hoursGrouped(t.footer.hours === "Opening hours" ? "en" : "pl").map((h) => (
+                    <div key={h.days}><span>{h.days}</span><span>{h.hours}</span></div>
+                  ))}
+                </div>
               </li>
               <li style={{ color: "var(--dim)", fontSize: 13 }}>{t.footer.longer}</li>
             </ul>
