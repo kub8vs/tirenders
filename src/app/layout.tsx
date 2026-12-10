@@ -46,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Header t={d} lang={lang} />
           <main>{children}</main>
           <Footer t={d} />
-          <BookFab label={lang === "en" ? "Book a ride" : "Zarezerwuj jazdę"} />
+          <BookFab label={lang === "en" ? "Book a ride" : "Zarezerwuj jazdę"} short={lang === "en" ? "Book" : "Zarezerwuj"} />
           <Reveal />
           <Motion />
         </Providers>
