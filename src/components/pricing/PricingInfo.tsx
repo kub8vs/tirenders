@@ -172,12 +172,12 @@ export default function PricingInfo({ lang }: { lang: "pl" | "en" }) {
           </p>
         </div>
         <div className="group-cta">
-          <b>{SITE.phone ?? t.soon}</b>
-          {SITE.phone && (
-            <Cta external href={`tel:${SITE.phone.replace(/\s/g, "")}`}>
-              {t.groupCta}
-            </Cta>
-          )}
+          {SITE.groupPhones.map((p) => (
+            <a key={p} href={`tel:${p.replace(/\s/g, "")}`} style={{ display: "block", fontWeight: 600, fontSize: "inherit", color: "inherit" }}><b>{p}</b></a>
+          ))}
+          <Cta external href={`tel:${SITE.groupPhones[0].replace(/\s/g, "")}`}>
+            {t.groupCta}
+          </Cta>
         </div>
       </section>
 

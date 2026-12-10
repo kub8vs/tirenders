@@ -551,13 +551,11 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
           {wholeSalon ? (
             <div className="whole" role="status">
               <p>{t.wholeSalon}</p>
-              {SITE.phone ? (
-                <a className="btn-white" href={`tel:${SITE.phone.replace(/\s/g, "")}`} style={{ width: "100%", height: 58 }}>
-                  {t.callUs}: {SITE.phone}
+              {SITE.groupPhones.map((p) => (
+                <a key={p} className="btn-white" href={`tel:${p.replace(/\s/g, "")}`} style={{ width: "100%", height: 58, marginTop: 8 }}>
+                  {t.callUs}: {p}
                 </a>
-              ) : (
-                <b>{lang === "pl" ? "Numer infolinii wkrótce" : "Hotline number coming soon"}</b>
-              )}
+              ))}
             </div>
           ) : (
             <>
@@ -576,7 +574,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
           <p className="hint" style={{ fontSize: 12.5 }}>{t.hold}</p>
           <p className="hint" style={{ fontSize: 12.5 }}>{t.methods}</p>
           <p className="hint" style={{ fontSize: 12.5 }}>
-            {t.longer} <b>{SITE.phone ?? (lang === "pl" ? "numer wkrótce" : "number coming soon")}</b>
+            {t.longer} <b>{SITE.groupPhones.join(lang === "pl" ? " lub " : " or ")}</b>
           </p>
         </div>
       </aside>
