@@ -35,6 +35,8 @@ const Walkin = z.object({
   phone: z.union([z.string().trim().regex(/^[+\d][\d\s-]{8,18}$/), z.literal("")]).optional().default(""),
   paid: z.boolean(),
   arrived: z.boolean().optional().default(true),
+  // faktycznie zapłacona kwota w groszach (puste = cennik z rabatami)
+  price: z.number().int().min(0).max(1_000_000).optional(),
 });
 const Cancel = z.object({ action: z.literal("cancel"), id: z.string(), refund: z.number().int().min(0).optional() });
 const Move = z.object({ action: z.literal("move"), id: z.string(), start: z.string().datetime(), simulatorId: z.string().optional() });
@@ -60,9 +62,31 @@ export async function POST(req: Request) {
       if (!d.paid && (!d.email || !d.phone)) return NextResponse.json({ error: "need_contact" }, { status: 400 });
       const email = d.email || `gosc-${Date.now().toString(36)}@brak-maila.invalid`;
       const { bookings } = await createBooking({ simulatorIds: d.simulatorIds, start: new Date(d.start), durationMin: d.durationMin, firstName: d.firstName, lastName: d.lastName || "(z buta)", email, phone: d.phone || "-", locale: "pl", source: "ADMIN", markPaid: d.paid, payLink: !d.paid, note: d.paid ? "Z buta, zapłacone na miejscu" : "Z buta, link do zapłaty" });
-      if (d.paid && d.arrived) await prisma.booking.updateMany({ where: { id: { in: bookings.map((b) => b.id) } }, data: { checkedInAt: new Date(), checkedInBy: me.email } });
+      // Dopisywanie wstecz: data płatności = start jazdy, żeby statystyki dnia się zgadzały.
+      const st = new Date(d.start);
+      const past = st.getTime() < Date.now();
+      const ended = st.getTime() + d.durationMin * 60_000 < Date.now();
+      if (d.paid) {
+        for (const [i, b] of bookings.entries()) {
+          let priceGross = b.priceGross;
+          if (d.price !== undefined) {
+            // kwotę dzielimy po równo na stanowiska (reszta groszy na pierwsze)
+            const per = Math.floor(d.price / bookings.length);
+            priceGross = per + (i === 0 ? d.price - per * bookings.length : 0);
+          }
+          await prisma.booking.update({
+            where: { id: b.id },
+            data: {
+              ...(d.price !== undefined ? { priceGross, discountAmount: Math.max(0, b.listPriceGross - priceGross) } : {}),
+              ...(past ? { paidAt: st } : {}),
+              ...(d.arrived ? { checkedInAt: past ? st : new Date(), checkedInBy: me.email, ...(ended ? { status: "COMPLETED" } : {}) } : ended ? { status: "NO_SHOW" } : {}),
+            },
+          });
+          b.priceGross = priceGross;
+        }
+      }
       const lead = bookings[0];
-      await audit(me.email, "Rezerwacja z buta", { bookingId: lead.id, details: `${bookings.map((x) => x.code).join(", ")} ${lead.name}${d.paid ? ", zapłacone na miejscu" : ""}` });
+      await audit(me.email, "Rezerwacja z buta", { bookingId: lead.id, details: `${bookings.map((x) => x.code).join(", ")} ${lead.name}${d.paid ? ", zapłacone na miejscu" : ""}${past ? " (dopisana wstecz)" : ""}` });
       if (!d.paid) {
         await sendSms(lead.phone, payLinkSms(bookings), lead.id);
         await sendEmail({ to: lead.email, ...payLinkEmail(bookings), bookingId: lead.id });

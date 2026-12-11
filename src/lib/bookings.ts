@@ -218,6 +218,8 @@ async function markOnePaid(bookingId: string, ref: { provider: string; ref?: str
 }
 
 async function afterPaid(b: Booking) {
+  // Rezerwacja dopisana wstecz w panelu (jazda już się odbyła): bez maili.
+  if (b.end.getTime() < Date.now()) return;
   const m = confirmationEmail(b);
   // Regulamin § 5 ust. 8: potwierdzenie z regulaminem w załączniku.
   const terms = [{ filename: "Regulamin-2realsimracing.pdf", path: `${appUrl()}/dokumenty/regulamin-2realsimracing.pdf` }];

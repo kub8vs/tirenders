@@ -217,6 +217,8 @@ function WalkIn({ open, close, sims, onClose, onDone }: { open: string; close: s
   const [start, setStart] = useState<number>(() => (nowStart >= o && nowStart < c ? nowStart : o));
   const [f, setF] = useState({ first: "", last: "", phone: "", email: "" });
   const [paid, setPaid] = useState(true);
+  const [arrived, setArrived] = useState(true);
+  const [custom, setCustom] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [price, setPrice] = useState<{ list: number; total: number } | null>(null);
@@ -228,12 +230,13 @@ function WalkIn({ open, close, sims, onClose, onDone }: { open: string; close: s
   const save = async () => {
     setBusy(true);
     setErr(null);
-    const r = await fetch("/api/admin/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "walkin", simulatorIds: ids, start: new Date(start).toISOString(), durationMin: dur, firstName: f.first, lastName: f.last, phone: f.phone, email: f.email, paid }) });
+    const r = await fetch("/api/admin/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "walkin", simulatorIds: ids, start: new Date(start).toISOString(), durationMin: dur, firstName: f.first, lastName: f.last, phone: f.phone, email: f.email, paid, arrived, price: paid && custom.trim() ? Math.round(parseFloat(custom.replace(",", ".")) * 100) : undefined }) });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setErr(ERR[d.error] ?? "Nie udało się zapisać. Spróbuj ponownie.");
     onDone(paid ? `Dodano: ${d.codes?.join(", ")}, ${(d.total / 100).toFixed(2)} zł zapłacone na miejscu` : `Dodano: ${d.codes?.join(", ")}, klient dostał link do zapłaty`);
   };
+  const past = start < Date.now();
   const lbl = { fontSize: 13, color: "var(--muted)" } as const;
   return (
     <div className="glass" style={{ padding: 20, display: "grid", gap: 12, alignContent: "start", position: "sticky", top: 70, alignSelf: "start" }}>
@@ -272,12 +275,21 @@ function WalkIn({ open, close, sims, onClose, onDone }: { open: string; close: s
         <button type="button" className={paid ? "btn-white" : "btn-ghost"} onClick={() => setPaid(true)}>Płaci na miejscu</button>
         <button type="button" className={!paid ? "btn-white" : "btn-ghost"} onClick={() => setPaid(false)}>Link SMS/mail</button>
       </div>
+      {paid && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, alignItems: "center" }}>
+          <input className="input" style={{ height: 44, width: "100%", minWidth: 0, boxSizing: "border-box" }} inputMode="decimal" placeholder="Inna kwota (zł)" value={custom} onChange={(e) => setCustom(e.target.value)} />
+          <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, cursor: "pointer" }}>
+            <input type="checkbox" checked={arrived} onChange={(e) => setArrived(e.target.checked)} /> Przyszedł
+          </label>
+        </div>
+      )}
+      {past && <span style={{ fontSize: 12, color: "#ffc94d" }}>Ta godzina już minęła: rezerwacja zostanie dopisana wstecz i policzona w statystykach tego dnia.</span>}
       {price && (
         <span style={{ fontSize: 15 }}>
-          Do zapłaty: {price.total !== price.list && <s style={{ color: "#999", marginRight: 6 }}>{(price.list / 100).toFixed(2)} zł</s>}<b>{(price.total / 100).toFixed(2)} zł</b>
+          Do zapłaty: {custom.trim() && paid ? <b>{custom} zł</b> : null}{!(custom.trim() && paid) && price.total !== price.list && <s style={{ color: "#999", marginRight: 6 }}>{(price.list / 100).toFixed(2)} zł</s>}{!(custom.trim() && paid) && <b>{(price.total / 100).toFixed(2)} zł</b>}
         </span>
       )}
-      <span style={{ fontSize: 12, color: "var(--muted)" }}>{paid ? "Gość od razu jest zaznaczony jako obecny." : "Termin czeka na zapłatę, klient dostaje link SMS-em i mailem."}</span>
+      <span style={{ fontSize: 12, color: "var(--muted)" }}>{paid ? "Pole „Inna kwota” zostaw puste, jeśli gość płacił wg cennika." : "Termin czeka na zapłatę, klient dostaje link SMS-em i mailem."}</span>
       {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
       <button className="btn-white" type="button" disabled={busy || !ids.length || f.first.trim().length < 1} onClick={save}>{busy ? "Zapisuję…" : "Dodaj rezerwację"}</button>
     </div>
