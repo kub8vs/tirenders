@@ -17,7 +17,8 @@ export async function findDiscount(code?: string | null, now = new Date()) {
 
 /**
  * Wycena jednego lub kilku stanowisk na ten sam termin.
- * Rabat automatyczny (promocja otwarcia albo grupowy) i kod rabatowy SUMUJĄ się (kub 11.12: −20% + kod −10% = −30%).
+ * Rabat automatyczny (promocja otwarcia albo grupowy) i kod rabatowy sumują się, jeśli kod ma „stacks”
+ * (kub 11.12: −20% + kod −10% = −30%); kod bez tej opcji: liczy się większy z rabatów.
  */
 export async function quote(simulatorIds: string[], duration: number, code?: string | null, day?: string | null) {
   const sims = simulatorIds.map((id) => simById(id));
@@ -34,8 +35,11 @@ export async function quote(simulatorIds: string[], duration: number, code?: str
   let codeDiscount = 0;
   if (d?.percent) codeDiscount = Math.round((list * d.percent) / 100);
   else if (d?.amountOff) codeDiscount = Math.min(d.amountOff, list - 100);
-  const useCode = codeDiscount > 0;
-  const raw = Math.min(groupDiscount + codeDiscount, list - 100 * lists.length);
+  // kod z opcją „sumuje się” dodaje się do promocji/rabatu grupowego; bez niej liczy się większy rabat
+  const stacks = d?.stacks !== false;
+  const useCode = codeDiscount > 0 && (stacks || codeDiscount > groupDiscount);
+  const autoOn = stacks || !useCode;
+  const raw = Math.min((autoOn ? groupDiscount : 0) + (useCode ? codeDiscount : 0), list - 100 * lists.length);
   // rabat rozkładamy proporcjonalnie na stanowiska; sam rabat automatyczny zaokrąglamy do pełnych złotych
   const items = lists.map((l, i) => {
     const exact = (raw * l) / list;
@@ -43,7 +47,7 @@ export async function quote(simulatorIds: string[], duration: number, code?: str
     return { simulatorId: simulatorIds[i], list: l, discount: part, total: l - part };
   });
   const discount = items.reduce((a, x) => a + x.discount, 0);
-  return { list, discount, total: list - discount, code: d?.code ?? null, codeApplied: useCode, codePercent: d?.percent ?? 0, groupPercent: percent, promo: promo && percent > 0, items };
+  return { list, discount, total: list - discount, code: d?.code ?? null, codeApplied: useCode, codePercent: useCode ? d?.percent ?? 0 : 0, groupPercent: autoOn ? percent : 0, promo: autoOn && promo && percent > 0, items };
 }
 
 export function netOf(gross: number, vat: number) {

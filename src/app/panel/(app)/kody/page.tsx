@@ -9,7 +9,7 @@ export default async function Page() {
   return (
     <>
       <h1>Kody rabatowe</h1>
-      <CodesAdmin codes={codes.map((c) => ({ code: c.code, percent: c.percent, amountOff: c.amountOff, uses: c.uses, maxUses: c.maxUses, validTo: c.validTo?.toISOString().slice(0, 10) ?? null, active: c.active }))} />
+      <CodesAdmin codes={codes.map((c) => ({ code: c.code, percent: c.percent, amountOff: c.amountOff, uses: c.uses, maxUses: c.maxUses, validTo: c.validTo?.toISOString().slice(0, 10) ?? null, active: c.active, stacks: c.stacks }))} />
     </>
   );
 }
