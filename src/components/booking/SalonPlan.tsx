@@ -37,7 +37,7 @@ export default function SalonPlan({ free, selected, onSelect, price, disc, lang 
           const isSel = selected.includes(s.id);
           const p = price(s);
           const d = p ? disc?.(s) ?? 0 : 0;
-          const np = p && d ? Math.round(p * (100 - d)) / 100 : p;
+          const np = p && d ? Math.round((p * (100 - d)) / 100) : p;
           const typ = s.dof ? `${s.dof}DOF` : s.priceGroup === "GT3" ? "F1" : pl ? "KAROSERIA" : "CAR BODY";
           return (
             <button
@@ -96,7 +96,7 @@ export default function SalonPlan({ free, selected, onSelect, price, disc, lang 
         .nm { font-size: 13px; font-weight: 600; padding: 4px 6px 0; line-height: 1.2; }
         .typ { font-size: 9.5px; letter-spacing: .08em; color: #ff6a6a; padding: 0 4px; }
         .pr { font-size: 13px; font-weight: 600; color: #fff; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 6px; padding: 0 4px; }
-        .pr s { color: #8a8a8a; font-weight: 500; font-size: 12px; text-decoration-color: #e10600; text-decoration-thickness: 1.5px; }
+        .pr s { color: #c4c4c4; font-weight: 600; font-size: 13px; text-decoration-color: #ff2a2a; text-decoration-thickness: 2px; }
         .pr b { color: #fff; font-weight: 700; }
         .pr em { font-style: normal; font-size: 10px; font-weight: 700; color: #fff; background: #e10600; border-radius: 4px; padding: 1px 4px; letter-spacing: .02em; }
         .tile.free:hover, .tile.free:focus-visible { border-color: rgba(255,255,255,.5); background: #121212; outline: none; }

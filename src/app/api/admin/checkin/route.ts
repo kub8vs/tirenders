@@ -95,13 +95,13 @@ export async function POST(req: Request) {
       await audit(me.email, "Odwołanie przez recepcję", { bookingId: b.id, details: `${b.code} ${b.name}, zwrot ${(amount / 100).toFixed(2)} zł` });
       done.push(b.code);
     } else if (p.data.action === "noshow") {
-      if (b.status !== "PAID" || b.checkedInAt) { refused.push({ code: b.code, reason: "nie można" }); continue; }
-      await prisma.booking.update({ where: { id: b.id }, data: { status: "NO_SHOW" } });
+      if (!["PAID", "COMPLETED"].includes(b.status)) { refused.push({ code: b.code, reason: "nie można" }); continue; }
+      await prisma.booking.update({ where: { id: b.id }, data: { status: "NO_SHOW", checkedInAt: null, checkedInBy: null } });
       await audit(me.email, "Nie przyszedł", { bookingId: b.id, details: `${b.code} ${b.name}` });
       done.push(b.code);
     } else {
       if (!b.checkedInAt && b.status !== "NO_SHOW") { refused.push({ code: b.code, reason: "nie można" }); continue; }
-      await prisma.booking.update({ where: { id: b.id }, data: { checkedInAt: null, checkedInBy: null, status: b.status === "COMPLETED" || b.status === "NO_SHOW" ? (b.end < now ? "NO_SHOW" : "PAID") : b.status } });
+      await prisma.booking.update({ where: { id: b.id }, data: { checkedInAt: null, checkedInBy: null, status: b.status === "COMPLETED" || b.status === "NO_SHOW" ? "PAID" : b.status } });
       await audit(me.email, "Cofnięcie potwierdzenia", { bookingId: b.id, details: `${b.code} ${b.name}` });
       done.push(b.code);
     }

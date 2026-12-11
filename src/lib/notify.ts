@@ -6,6 +6,8 @@ import { prisma } from "./db";
 export type Attachment = { filename: string; content?: Buffer; path?: string };
 
 export async function sendEmail(opts: { to: string; subject: string; html: string; text?: string; attachments?: Attachment[]; bookingId?: string }) {
+  // Gość „z buta” bez maila dostaje adres zastępczy w domenie .invalid: nic nie wysyłamy.
+  if (opts.to.endsWith(".invalid")) return;
   const key = process.env.RESEND_API_KEY;
   const from = process.env.MAIL_FROM || "2Real Simracing <rezerwacje@2realsimracing.com>";
   let status = "DEV";
@@ -50,6 +52,7 @@ export function normalizePhone(raw: string) {
 export async function sendSms(to: string, message: string, bookingId?: string) {
   const token = process.env.SMSAPI_TOKEN;
   const phone = normalizePhone(to);
+  if (phone.replace(/\D/g, "").length < 9) return false;
   let status = "DEV";
   let error: string | undefined;
   if (token) {

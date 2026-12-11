@@ -11,6 +11,7 @@ const LEGEND: [string, string, string][] = [
   ["Opłacona", "rgba(255,255,255,.1)", "rgba(255,255,255,.25)"],
   ["Płaci teraz (termin trzymany chwilę)", "rgba(255,200,0,.08)", "rgba(255,200,0,.5)"],
   ["Klient na miejscu", "rgba(61,220,132,.14)", "rgba(61,220,132,.6)"],
+  ["Nie przyszedł", "rgba(255,42,42,.06)", "rgba(255,42,42,.3)"],
 ];
 const fmt = (iso: string) => new Intl.DateTimeFormat("pl-PL", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Warsaw" }).format(new Date(iso));
 
@@ -19,9 +20,10 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
   const [sel, setSel] = useState<Bk | null>(null);
   const [refund, setRefund] = useState<string>("");
   const [msg, setMsg] = useState<string | null>(null);
+  const [walk, setWalk] = useState(false);
   // Kalendarz odświeża się sam co 5 minut i po powrocie do karty, ale nie wtedy, gdy otwarta jest rezerwacja.
   useEffect(() => {
-    if (sel) return;
+    if (sel || walk) return;
     const tick = () => document.visibilityState === "visible" && router.refresh();
     const t = setInterval(tick, 5 * 60_000);
     document.addEventListener("visibilitychange", tick);
@@ -29,7 +31,7 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
       clearInterval(t);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [sel, router]);
+  }, [sel, walk, router]);
   const o = new Date(open).getTime();
   const c = new Date(close).getTime();
   const totalMin = (c - o) / 60000;
@@ -58,17 +60,23 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
       router.refresh();
     }
   };
-  const checkin = async (code: string) => {
-    const r = await fetch("/api/admin/checkin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
-    const d = await r.json();
-    setMsg(d.ok ? "Przyjście potwierdzone" : `Nie można: ${d.refused?.[0]?.reason ?? d.result ?? "błąd"}`);
-    router.refresh();
+  // Przyszedł / nie przyszedł / cofnij: ten sam mechanizm co w Recepcji.
+  const attend = async (action: "confirm" | "noshow" | "undo", b: Bk) => {
+    const r = await fetch("/api/admin/checkin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ids: [b.id] }) });
+    const d = await r.json().catch(() => ({}));
+    const ok = { confirm: "Zaznaczono: przyszedł", noshow: "Zaznaczono: nie przyszedł", undo: "Cofnięto" }[action];
+    setMsg(d.ok ? ok : `Nie można: ${d.refused?.[0]?.reason ?? "błąd"}`);
+    if (d.ok) {
+      setSel({ ...b, checkedIn: action === "confirm", status: action === "noshow" ? "NO_SHOW" : action === "undo" ? "PAID" : b.status === "NO_SHOW" ? "PAID" : b.status });
+      router.refresh();
+    }
   };
 
   return (
-    <div className={`daycal${sel ? " sel" : ""}`}>
+    <div className={`daycal${sel || walk ? " sel" : ""}`}>
       <style>{`.daycal { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; } @media (min-width: 1100px) { .daycal.sel { grid-template-columns: minmax(0,1fr) 320px; } }`}</style>
       <div style={{ display: "grid", gap: 16, minWidth: 0, alignContent: "start" }}>
+      <button className="btn-white" type="button" style={{ justifySelf: "start", height: 48 }} onClick={() => { setSel(null); setMsg(null); setWalk(true); }}>+ Dodaj rezerwację (gość na miejscu)</button>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 18px", fontSize: 13, color: "#bbb", alignItems: "center" }}>
         {LEGEND.map(([label, bg, bd]) => (
           <span key={label} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -105,12 +113,12 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
                 .map((b) => {
                   const top = ((new Date(b.start).getTime() - o) / 60000) * PX_PER_MIN;
                   const h = ((new Date(b.end).getTime() - new Date(b.start).getTime()) / 60000) * PX_PER_MIN;
-                  const dead = ["CANCELLED", "REFUNDED"].includes(b.status);
+                  const dead = ["CANCELLED", "REFUNDED", "NO_SHOW"].includes(b.status);
                   return (
                     <button
                       key={b.id}
                       type="button"
-                      onClick={() => setSel(b)}
+                      onClick={() => { setWalk(false); setSel(b); }}
                       style={{
                         position: "absolute", left: 4, right: 4, top, height: Math.max(h - 2, 22), borderRadius: 8, padding: "5px 8px", textAlign: "left", cursor: "pointer", overflow: "hidden",
                         border: `1px solid ${b.checkedIn ? "rgba(61,220,132,.6)" : b.status === "PENDING" ? "rgba(255,200,0,.5)" : dead ? "rgba(255,42,42,.3)" : "rgba(255,255,255,.25)"}`,
@@ -148,6 +156,7 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
         </details>
       )}
       </div>
+      {walk && !sel && <WalkIn open={open} close={close} sims={sims.filter((x) => x.active)} onClose={() => setWalk(false)} onDone={(m) => { setWalk(false); setMsg(m); router.refresh(); }} />}
       {sel && (
         <div className="glass" style={{ padding: 20, display: "grid", gap: 12, alignContent: "start", position: "sticky", top: 70, alignSelf: "start" }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -157,13 +166,24 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
           <span className={`pill ${sel.status}`} style={{ justifySelf: "start" }}>{STATUS[sel.status] ?? sel.status}</span>
           <div style={{ fontSize: 14, display: "grid", gap: 4 }}>
             <span>{sel.name}</span>
-            <span style={{ color: "#aaa" }}>{sel.phone}</span>
-            <span style={{ color: "#aaa", wordBreak: "break-all" }}>{sel.email}</span>
+            {sel.phone && sel.phone !== "-" && <span style={{ color: "#aaa" }}>{sel.phone}</span>}
+            {!sel.email.endsWith(".invalid") && <span style={{ color: "#aaa", wordBreak: "break-all" }}>{sel.email}</span>}
             {canRefund && <span>{(sel.price / 100).toFixed(2)} zł</span>}
             {sel.note && <span style={{ color: "#aaa" }}>Notatka: {sel.note}</span>}
           </div>
-          {sel.status === "PAID" && !sel.checkedIn && (
-            <button className="btn-white" type="button" onClick={() => checkin(sel.code)}>Potwierdź przyjście</button>
+          {["PAID", "COMPLETED", "NO_SHOW"].includes(sel.status) && (
+            <div style={{ display: "grid", gap: 8 }}>
+              <span style={{ fontSize: 13, color: "var(--muted)" }}>
+                Obecność: <b style={{ color: sel.checkedIn ? "#3ddc84" : sel.status === "NO_SHOW" ? "#ff5a5a" : "#fff" }}>{sel.checkedIn ? "przyszedł" : sel.status === "NO_SHOW" ? "nie przyszedł" : "jeszcze nie zaznaczono"}</b>
+              </span>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <button className={sel.checkedIn ? "btn-ghost" : "btn-white"} type="button" disabled={sel.checkedIn} onClick={() => attend("confirm", sel)}>Przyszedł</button>
+                <button className="btn-ghost" type="button" disabled={sel.status === "NO_SHOW"} onClick={() => attend("noshow", sel)}>Nie przyszedł</button>
+              </div>
+              {(sel.checkedIn || sel.status === "NO_SHOW") && (
+                <button type="button" onClick={() => attend("undo", sel)} style={{ background: "none", border: 0, color: "#aaa", textDecoration: "underline", cursor: "pointer", fontSize: 13, justifySelf: "start", padding: 0 }}>Cofnij zaznaczenie</button>
+              )}
+            </div>
           )}
           {canRefund && sel.status === "PAID" && (
             <div style={{ display: "grid", gap: 8, borderTop: "1px solid var(--line)", paddingTop: 12 }}>
@@ -177,6 +197,89 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
           {msg && <p className="ok">{msg}</p>}
         </div>
       )}
+    </div>
+  );
+}
+
+const DURS = [15, 30, 60, 90, 120];
+const dayOf = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw" }).format(new Date(iso));
+
+/** Gość „z buta”: rezerwacja od ręki przy ladzie. */
+function WalkIn({ open, close, sims, onClose, onDone }: { open: string; close: string; sims: { id: string; name: string }[]; onClose: () => void; onDone: (msg: string) => void }) {
+  const [ids, setIds] = useState<string[]>([]);
+  const [dur, setDur] = useState(30);
+  const o = new Date(open).getTime();
+  const c = new Date(close).getTime();
+  const step = 5 * 60_000;
+  const nowStart = Math.floor(Date.now() / step) * step;
+  const times: number[] = [];
+  for (let t = o; t + dur * 60_000 <= c; t += step) times.push(t);
+  const [start, setStart] = useState<number>(() => (nowStart >= o && nowStart < c ? nowStart : o));
+  const [f, setF] = useState({ first: "", last: "", phone: "", email: "" });
+  const [paid, setPaid] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [price, setPrice] = useState<{ list: number; total: number } | null>(null);
+  useEffect(() => {
+    if (!ids.length) return setPrice(null);
+    fetch(`/api/quote?sims=${ids.join(",")}&duration=${dur}&day=${dayOf(open)}`).then((r) => r.json()).then((q) => setPrice(q?.total != null ? q : null)).catch(() => setPrice(null));
+  }, [ids, dur, open]);
+  const ERR: Record<string, string> = { slot_taken: "To stanowisko jest w tym czasie zajęte. Wybierz inną godzinę albo stanowisko.", closed: "Ta godzina wychodzi poza godziny otwarcia.", need_contact: "Do linku płatności potrzebny jest telefon i e-mail.", too_soon: "Na zapłatę linkiem jest za mało czasu. Wybierz „Zapłacone na miejscu”.", invalid: "Sprawdź dane (imię, telefon, e-mail)." };
+  const save = async () => {
+    setBusy(true);
+    setErr(null);
+    const r = await fetch("/api/admin/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "walkin", simulatorIds: ids, start: new Date(start).toISOString(), durationMin: dur, firstName: f.first, lastName: f.last, phone: f.phone, email: f.email, paid }) });
+    const d = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) return setErr(ERR[d.error] ?? "Nie udało się zapisać. Spróbuj ponownie.");
+    onDone(paid ? `Dodano: ${d.codes?.join(", ")}, ${(d.total / 100).toFixed(2)} zł zapłacone na miejscu` : `Dodano: ${d.codes?.join(", ")}, klient dostał link do zapłaty`);
+  };
+  const lbl = { fontSize: 13, color: "var(--muted)" } as const;
+  return (
+    <div className="glass" style={{ padding: 20, display: "grid", gap: 12, alignContent: "start", position: "sticky", top: 70, alignSelf: "start" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <b>Gość na miejscu</b>
+        <button type="button" onClick={onClose} style={{ background: "none", border: 0, cursor: "pointer", color: "#aaa" }} aria-label="Zamknij">✕</button>
+      </div>
+      <span style={lbl}>Stanowiska</span>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {sims.map((s) => {
+          const on = ids.includes(s.id);
+          return (
+            <button key={s.id} type="button" onClick={() => setIds(on ? ids.filter((x) => x !== s.id) : [...ids, s.id])} style={{ height: 36, padding: "0 12px", borderRadius: 999, border: `1px solid ${on ? "#fff" : "var(--line-2)"}`, background: on ? "#fff" : "transparent", color: on ? "#000" : "#fff", font: "inherit", fontSize: 13, cursor: "pointer" }}>{s.name}</button>
+          );
+        })}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <label style={{ display: "grid", gap: 6, minWidth: 0 }}><span style={lbl}>Start</span>
+          <select className="input" style={{ height: 44, width: "100%", minWidth: 0, boxSizing: "border-box" }} value={start} onChange={(e) => setStart(Number(e.target.value))}>
+            {times.map((t) => <option key={t} value={t}>{fmt(new Date(t).toISOString())}{t === nowStart ? " (teraz)" : ""}</option>)}
+          </select>
+        </label>
+        <label style={{ display: "grid", gap: 6, minWidth: 0 }}><span style={lbl}>Czas jazdy</span>
+          <select className="input" style={{ height: 44, width: "100%", minWidth: 0, boxSizing: "border-box" }} value={dur} onChange={(e) => setDur(Number(e.target.value))}>
+            {DURS.map((d) => <option key={d} value={d}>{d} min</option>)}
+          </select>
+        </label>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <input className="input" style={{ height: 44, width: "100%", minWidth: 0, boxSizing: "border-box" }} placeholder="Imię" value={f.first} onChange={(e) => setF({ ...f, first: e.target.value })} />
+        <input className="input" style={{ height: 44, width: "100%", minWidth: 0, boxSizing: "border-box" }} placeholder="Nazwisko" value={f.last} onChange={(e) => setF({ ...f, last: e.target.value })} />
+      </div>
+      <input className="input" style={{ height: 44, width: "100%", minWidth: 0, boxSizing: "border-box" }} placeholder={paid ? "Telefon (opcjonalnie)" : "Telefon"} inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+      <input className="input" style={{ height: 44, width: "100%", minWidth: 0, boxSizing: "border-box" }} placeholder={paid ? "E-mail (opcjonalnie)" : "E-mail"} inputMode="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <button type="button" className={paid ? "btn-white" : "btn-ghost"} onClick={() => setPaid(true)}>Płaci na miejscu</button>
+        <button type="button" className={!paid ? "btn-white" : "btn-ghost"} onClick={() => setPaid(false)}>Link SMS/mail</button>
+      </div>
+      {price && (
+        <span style={{ fontSize: 15 }}>
+          Do zapłaty: {price.total !== price.list && <s style={{ color: "#999", marginRight: 6 }}>{(price.list / 100).toFixed(2)} zł</s>}<b>{(price.total / 100).toFixed(2)} zł</b>
+        </span>
+      )}
+      <span style={{ fontSize: 12, color: "var(--muted)" }}>{paid ? "Gość od razu jest zaznaczony jako obecny." : "Termin czeka na zapłatę, klient dostaje link SMS-em i mailem."}</span>
+      {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
+      <button className="btn-white" type="button" disabled={busy || !ids.length || f.first.trim().length < 1} onClick={save}>{busy ? "Zapisuję…" : "Dodaj rezerwację"}</button>
     </div>
   );
 }
