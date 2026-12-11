@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Panel", robots: { index: false, follow: false } };
 
 const NAV: { title: string; items: [string, string, Area][] }[] = [
-  { title: "Przegląd", items: [["/panel", "Pulpit", "dashboard"], ["/panel/strona", "Strona i odwiedziny", "site"]] },
+  { title: "Przegląd", items: [["/panel", "Pulpit", "dashboard"], ["/panel/statystyki", "Statystyki", "finance"], ["/panel/strona", "Strona i odwiedziny", "site"]] },
   {
     title: "Salon",
     items: [

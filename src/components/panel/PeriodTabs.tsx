@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const PERIODS = { "7": "7 dni", "30": "30 dni", "90": "90 dni", "365": "Rok" } as const;
+export const PERIODS = { "1": "Dziś", "7": "7 dni", "30": "30 dni", "90": "90 dni", "365": "Rok" } as const;
 export const periodOf = (p?: string) => (p && p in PERIODS ? Number(p) : 30);
 
 export default function PeriodTabs({ base, current }: { base: string; current: number }) {
