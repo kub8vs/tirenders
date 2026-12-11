@@ -24,7 +24,7 @@ export default async function Page({ searchParams }: { searchParams: { d?: strin
     <>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 20 }}>
         <h1 style={{ margin: 0 }}>Kalendarz</h1>
-        <form style={{ display: "flex", gap: 8, flexWrap: "wrap" }} action="/panel/kalendarz">
+        <form className="cal-nav" style={{ display: "flex", gap: 8, flexWrap: "wrap" }} action="/panel/kalendarz">
           <a className="btn-ghost" href={`/panel/kalendarz?d=${addDays(date, -1)}`}>←</a>
           <input className="input" type="date" name="d" defaultValue={date} style={{ height: 46, width: 170 }} />
           <button className="btn-ghost" type="submit">Pokaż</button>

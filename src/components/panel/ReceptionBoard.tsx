@@ -102,7 +102,7 @@ export default function ReceptionBoard({ rows, sims, today, date }: { rows: Desk
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 22 }}>
       <form className="rc-search" onSubmit={search}>
         <input className="input" placeholder="Kod albo nazwisko gościa" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" autoCapitalize="characters" aria-label="Kod albo nazwisko gościa" />
-        <button className="btn-white" type="submit" disabled={busy || q.trim().length < 2} style={{ height: 60 }}>Szukaj</button>
+        <button className="btn-white" type="submit" disabled={busy || q.trim().length < 2} style={{ height: 60, flex: "none" }}>Szukaj</button>
       </form>
       {msg && !open && <div className={`rc-state ${msg.cls}`} role="status">{msg.text}</div>}
 

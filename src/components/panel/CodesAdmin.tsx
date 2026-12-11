@@ -42,8 +42,8 @@ export default function CodesAdmin({ codes }: { codes: C[] }) {
           <div className="field">
             <label htmlFor="c-st">Łączy się z promocją i rabatem grupowym?</label>
             <select id="c-st" className="input" value={f.stacks} onChange={(e) => setF({ ...f, stacks: e.target.value })}>
-              <option value="yes">Tak, sumuje się (np. −20% + −10% = −30%)</option>
-              <option value="no">Nie, liczy się większy rabat</option>
+              <option value="yes">Tak, sumuje się</option>
+              <option value="no">Nie, liczy się większy</option>
             </select>
           </div>
           <div className="field"><label htmlFor="c-to">Ważny do (opcjonalnie)</label><input id="c-to" className="input" type="date" value={f.validTo} onChange={(e) => setF({ ...f, validTo: e.target.value })} /></div>
