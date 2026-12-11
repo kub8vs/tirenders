@@ -5,7 +5,7 @@ import { staffUser } from "@/lib/auth";
 import { BookingError, cancelBooking, refundPolicy } from "@/lib/bookings";
 import { prisma } from "@/lib/db";
 import { deskRow } from "@/lib/reception";
-import { addDays, todayWarsaw, warsaw } from "@/lib/time";
+import { addDays, todayWarsaw, warsaw, zoned } from "@/lib/time";
 
 const Find = z.object({ action: z.literal("find"), q: z.string().trim().min(2).max(80) });
 const Ids = z.object({ action: z.enum(["confirm", "noshow", "undo", "cancel"]), ids: z.array(z.string()).min(1).max(10) });
@@ -76,7 +76,8 @@ export async function POST(req: Request) {
   for (const b of list) {
     if (p.data.action === "confirm") {
       if (!["PAID", "NO_SHOW", "COMPLETED"].includes(b.status)) { refused.push({ code: b.code, reason: b.status === "PENDING" ? "nieopłacona" : "odwołana" }); continue; }
-      if (b.start.getTime() - now.getTime() > 3 * 3600_000) { refused.push({ code: b.code, reason: "na inny termin" }); continue; }
+      // Przyjście można zaznaczyć w dniu jazdy (i wstecz), ale nie na kolejne dni.
+      if (zoned(b.start).dateStr > todayWarsaw()) { refused.push({ code: b.code, reason: "to rezerwacja na inny dzień, zaznacz w dniu jazdy" }); continue; }
       if (b.checkedInAt) { done.push(b.code); continue; }
       const status = b.status === "NO_SHOW" ? (b.end < now ? "COMPLETED" : "PAID") : b.status;
       await prisma.booking.update({ where: { id: b.id }, data: { checkedInAt: now, checkedInBy: me.email, status } });
