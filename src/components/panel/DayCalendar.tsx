@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { bufferAfter } from "@/config/site";
 
 type Bk = { id: string; code: string; simulatorId: string; start: string; end: string; name: string; phone: string; email: string; status: string; price: number; checkedIn: boolean; source: string; time: string; note: string; hold?: string | null; paid?: boolean; refunded?: number };
 
@@ -156,7 +157,7 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
         </details>
       )}
       </div>
-      {walk && !sel && <WalkIn open={open} close={close} sims={sims.filter((x) => x.active)} onClose={() => setWalk(false)} onDone={(m) => { setWalk(false); setMsg(m); router.refresh(); }} />}
+      {walk && !sel && <WalkIn open={open} close={close} rides={live} sims={sims.filter((x) => x.active)} onClose={() => setWalk(false)} onDone={(m) => { setWalk(false); setMsg(m); router.refresh(); }} />}
       {sel && (
         <div className="glass" style={{ padding: 20, display: "grid", gap: 12, alignContent: "start", position: "sticky", top: 70, alignSelf: "start" }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -205,7 +206,7 @@ const DURS = [15, 30, 60, 90, 120];
 const dayOf = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw" }).format(new Date(iso));
 
 /** Gość „z buta”: rezerwacja od ręki przy ladzie. */
-function WalkIn({ open, close, sims, onClose, onDone }: { open: string; close: string; sims: { id: string; name: string }[]; onClose: () => void; onDone: (msg: string) => void }) {
+function WalkIn({ open, close, rides, sims, onClose, onDone }: { open: string; close: string; rides: Bk[]; sims: { id: string; name: string }[]; onClose: () => void; onDone: (msg: string) => void }) {
   const [ids, setIds] = useState<string[]>([]);
   const [dur, setDur] = useState(30);
   const o = new Date(open).getTime();
@@ -216,6 +217,14 @@ function WalkIn({ open, close, sims, onClose, onDone }: { open: string; close: s
   for (let t = o; t + dur * 60_000 <= c; t += step) times.push(t);
   const [start, setStart] = useState<number>(() => (nowStart >= o && nowStart < c ? nowStart : o));
   const [f, setF] = useState({ first: "", last: "", phone: "", email: "" });
+  // Zajęte godziny dla wybranych stanowisk (z przerwą po każdej jeździe, jak na stronie).
+  const taken = (t: number) =>
+    rides.some((b) => {
+      if (!ids.includes(b.simulatorId)) return false;
+      const bs = new Date(b.start).getTime();
+      const be = new Date(b.end).getTime();
+      return bs < t + dur * 60_000 + bufferAfter(dur) * 60_000 && be + bufferAfter((be - bs) / 60_000) * 60_000 > t;
+    });
   const [paid, setPaid] = useState(true);
   const [arrived, setArrived] = useState(true);
   const [custom, setCustom] = useState("");
@@ -256,7 +265,7 @@ function WalkIn({ open, close, sims, onClose, onDone }: { open: string; close: s
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         <label style={{ display: "grid", gap: 6, minWidth: 0 }}><span style={lbl}>Start</span>
           <select className="input" style={{ height: 44, width: "100%", minWidth: 0, boxSizing: "border-box" }} value={start} onChange={(e) => setStart(Number(e.target.value))}>
-            {times.map((t) => <option key={t} value={t}>{fmt(new Date(t).toISOString())}{t === nowStart ? " (teraz)" : ""}</option>)}
+            {times.map((t) => <option key={t} value={t} disabled={taken(t)}>{fmt(new Date(t).toISOString())}{t === nowStart ? " (teraz)" : ""}{taken(t) ? " zajęte" : ""}</option>)}
           </select>
         </label>
         <label style={{ display: "grid", gap: 6, minWidth: 0 }}><span style={lbl}>Czas jazdy</span>
