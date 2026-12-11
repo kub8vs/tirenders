@@ -186,8 +186,8 @@ export default function Hero({ t }: { t: Dict["hero"] }) {
           <img
             className="cockpit-photo"
             src={COCKPIT.src}
-            srcSet={`${COCKPIT.srcMobile} 1280w, ${COCKPIT.src} 2560w`}
-            sizes="(max-width: 820px) 200vw, 100vw"
+            srcSet={`${COCKPIT.srcMobile} 1920w, ${COCKPIT.src} 3840w`}
+            sizes="(max-width: 820px) 400vw, 100vw"
             alt=""
             width={COCKPIT.w}
             height={COCKPIT.h}
