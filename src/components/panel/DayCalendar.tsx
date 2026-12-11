@@ -231,6 +231,13 @@ function WalkIn({ open, close, rides, sims, onClose, onDone }: { open: string; c
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [price, setPrice] = useState<{ list: number; total: number } | null>(null);
+  // Godzina sama przeskakuje na najbliższy wolny termin dla wybranych stanowisk i czasu jazdy.
+  useEffect(() => {
+    if (!ids.length || !times.length || !taken(start)) return;
+    const next = times.find((t) => t >= start && !taken(t)) ?? times.find((t) => !taken(t));
+    if (next !== undefined) setStart(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids.join(","), dur]);
   useEffect(() => {
     if (!ids.length) return setPrice(null);
     fetch(`/api/quote?sims=${ids.join(",")}&duration=${dur}&day=${dayOf(open)}`).then((r) => r.json()).then((q) => setPrice(q?.total != null ? q : null)).catch(() => setPrice(null));
