@@ -98,30 +98,29 @@ p { margin: 0; }
 /* kokpit BMW M4: zdjęcie z przezroczystą szybą nad sceną WebGL, ekran zegarów nad oryginalnym */
 .cockpit { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; opacity: 0; contain: strict; }
 .no-gl .cockpit { display: none; }
-.cockpit-box { position: absolute; transform-origin: 49.3% 30.2%; will-change: transform; --u: calc(var(--s, 1) * 1px); }
+.cockpit-box { position: absolute; transform-origin: 49.5% 27.8%; will-change: transform; --u: calc(var(--s, 1) * 1px); }
 .cockpit-box img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; user-select: none; -webkit-user-select: none; }
 .cockpit-glass { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 /* światło z zewnątrz rzucane na wnętrze: tylko na nieprzezroczystych częściach zdjęcia */
-.cockpit-light, .cockpit-side { position: absolute; inset: 0; mix-blend-mode: screen; -webkit-mask: url("/img/kokpit-m4.webp") 0 0 / 100% 100% no-repeat; mask: url("/img/kokpit-m4.webp") 0 0 / 100% 100% no-repeat; overflow: hidden; }
-.cockpit-side { -webkit-mask-image: url("/img/kokpit-bok.png"); mask-image: url("/img/kokpit-bok.png"); }
+.cockpit-light, .cockpit-side { position: absolute; inset: 0; mix-blend-mode: screen; -webkit-mask: url("/img/kokpit-f82-m.webp") 0 0 / 100% 100% no-repeat; mask: url("/img/kokpit-f82-m.webp") 0 0 / 100% 100% no-repeat; overflow: hidden; }
+.cockpit-side { display: none; } /* zdjęcie F82: bez bocznej szyby */
 .cockpit-glow { position: absolute; inset: 0; opacity: 0; --glow: 255, 34, 22; background: radial-gradient(62% 40% at 55% 34%, rgba(var(--glow), .34) 0%, rgba(var(--glow), .1) 45%, transparent 72%); }
 .lamp { position: absolute; left: -26%; top: -24%; width: 52%; height: 48%; opacity: 0; background: radial-gradient(closest-side, rgba(255,228,196,.5) 0%, rgba(255,214,176,.17) 42%, transparent 100%); will-change: transform, opacity; }
 .side-streaks { position: absolute; left: 0; top: 40.5%; width: 130%; height: 9%; opacity: 0; background: linear-gradient(180deg, transparent 0 22%, rgba(225,230,255,.38) 30% 34%, transparent 42% 58%, rgba(255,36,24,.62) 66% 72%, transparent 82%); -webkit-mask: repeating-linear-gradient(90deg, transparent 0, #000 22%, #000 64%, transparent 92%) 0 0 / 9.2308% 100%; mask: repeating-linear-gradient(90deg, transparent 0, #000 22%, #000 64%, transparent 92%) 0 0 / 9.2308% 100%; filter: blur(calc(var(--u) * 2.2)); will-change: transform, opacity; }
 .side-flash { position: absolute; left: 0; top: 4%; width: 14%; height: 26%; opacity: 0; background: radial-gradient(closest-side, rgba(255,232,200,.75), rgba(255,220,180,.2) 50%, transparent); will-change: transform, opacity; }
-.dash { position: absolute; left: 42.77%; top: 41.46%; width: 13.38%; height: 5.48%; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; justify-items: center; color: #eef3ff; font-variant-numeric: tabular-nums; background: radial-gradient(closest-side, rgba(3,5,9,.94) 70%, rgba(3,5,9,0) 100%); }
-.dash-speed { display: grid; justify-items: center; line-height: 1; }
-.dash-speed b { font-size: calc(var(--u) * 12.5); font-weight: 600; letter-spacing: -.03em; text-shadow: 0 0 calc(var(--u) * 4) rgba(120,170,255,.55); }
-.dash-speed small { font-size: calc(var(--u) * 3.4); letter-spacing: .14em; color: #7f8db0; margin-top: calc(var(--u) * 1.2); }
-.dash-rev { display: flex; gap: calc(var(--u) * 0.9); align-self: start; margin-top: calc(var(--u) * 6); }
-.dash-rev i { width: calc(var(--u) * 2.6); height: calc(var(--u) * 4.5); border-radius: calc(var(--u) * 0.6); background: rgba(255,255,255,.08); transition: background .06s; }
-.dash-rev i { --on: #dfe8ff; }
-.dash-rev i:nth-child(n+8) { --on: #ff2a2a; }
-.dash-rev[data-on="1"] i:nth-child(-n+1), .dash-rev[data-on="2"] i:nth-child(-n+2), .dash-rev[data-on="3"] i:nth-child(-n+3), .dash-rev[data-on="4"] i:nth-child(-n+4), .dash-rev[data-on="5"] i:nth-child(-n+5), .dash-rev[data-on="6"] i:nth-child(-n+6), .dash-rev[data-on="7"] i:nth-child(-n+7), .dash-rev[data-on="8"] i:nth-child(-n+8), .dash-rev[data-on="9"] i:nth-child(-n+9), .dash-rev[data-on="10"] i { background: var(--on); box-shadow: 0 0 calc(var(--u) * 2.5) var(--on); }
-.dash-rev.limit i { animation: limiter .12s steps(2) infinite; }
-@keyframes limiter { 50% { background: rgba(255,255,255,.08); box-shadow: none; } }
-.dash-gear { display: grid; place-items: center; width: calc(var(--u) * 17); height: calc(var(--u) * 19); border-radius: calc(var(--u) * 3); }
-.dash-gear b { font-size: calc(var(--u) * 15); font-weight: 600; line-height: 1; text-shadow: 0 0 calc(var(--u) * 4) rgba(255,255,255,.4); }
-.dash-gear.shift { animation: shift .35s ease-out; }
+.dash { position: absolute; inset: 0; color: #f2f4f8; font-variant-numeric: tabular-nums; }
+/* wskazówki zegarów M4 F82: czerwone, zwężające się, z lekką poświatą; obrót wokół osi zegara */
+.needle { position: absolute; width: calc(var(--u) * 1.8); transform-origin: 50% 100%; transform: translate(-50%, -100%) rotate(-110deg); will-change: transform;
+  background: linear-gradient(0deg, #b80d06 0%, #ff2b12 40%, #ff5a2e 100%); clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  filter: drop-shadow(0 0 calc(var(--u) * .9) rgba(255,40,10,.75)); }
+.needle-t { transform: translate(-50%, -100%) rotate(-77deg); }
+.hub { position: absolute; width: calc(var(--u) * 7.6); height: calc(var(--u) * 7.6); transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #3a3d44 0%, #15171b 55%, #07080a 100%); box-shadow: 0 0 0 calc(var(--u) * .35) rgba(255,255,255,.08), 0 calc(var(--u) * .5) calc(var(--u) * 1.2) rgba(0,0,0,.7); }
+.dash-speed, .dash-gear { position: absolute; transform: translate(-50%, -50%); font-weight: 500; line-height: 1; color: #e9edf3; text-shadow: 0 0 calc(var(--u) * 1.2) rgba(220,230,255,.45); }
+.dash-speed { font-size: calc(var(--u) * 5); letter-spacing: -.02em; }
+.dash-gear { font-size: calc(var(--u) * 5.8); letter-spacing: .02em; }
+.dash-gear.shift { animation: gearShift .4s ease-out; }
+@keyframes gearShift { from { color: #ff4a2e; text-shadow: 0 0 calc(var(--u) * 4) rgba(255,60,30,.9); } to { color: #e9edf3; } }
 @keyframes shift { from { background: rgba(255,42,42,.55); box-shadow: 0 0 calc(var(--u) * 8) rgba(255,42,42,.6); } to { background: transparent; box-shadow: none; } }
 .hero-skip { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 22px); right: var(--gutter); }
 
