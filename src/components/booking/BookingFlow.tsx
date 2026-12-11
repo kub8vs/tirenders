@@ -173,7 +173,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
   // Cały salon można zaznaczyć, ale zapłacić online nie: rezerwuje go obsługa po telefonie (panel → Rezerwacja telefoniczna).
   const wholeSalon = sims.length >= activeSims().length;
   const [form, setForm] = useState({ first: splitName(prefill?.name).first, last: splitName(prefill?.name).last, email: prefill?.email ?? "", phone: prefill?.phone ?? "", code: "", terms: false });
-  const [quote, setQuote] = useState<{ list: number; discount: number; total: number; codeValid: boolean | null; codeApplied: boolean; groupPercent: number; promo?: boolean } | null>(null);
+  const [quote, setQuote] = useState<{ list: number; discount: number; total: number; codeValid: boolean | null; codeApplied: boolean; codePercent?: number; groupPercent: number; promo?: boolean } | null>(null);
   const [inv, setInv] = useState({ on: false, nip: "", company: "", street: "", postCode: "", city: "", email: "" });
   const invOk = !inv.on || (nipOk(inv.nip) && inv.company.trim().length > 1 && inv.street.trim().length > 1 && /^\d{2}-?\d{3}$/.test(inv.postCode.trim()) && inv.city.trim().length > 1 && (!inv.email || /\S+@\S+\.\S+/.test(inv.email)));
   const [busy, setBusy] = useState(false);
@@ -527,7 +527,14 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
             </div>
             {!!quote?.discount && (
               <div className={quote.promo ? "sum-promo" : ""}>
-                <dt>{quote.groupPercent ? `${quote.promo ? (lang === "pl" ? "Otwarcie" : "Opening") : t.groupDisc} −${quote.groupPercent}%` : t.discount}</dt>
+                <dt>
+                  {[
+                    quote.groupPercent ? `${quote.promo ? (lang === "pl" ? "Otwarcie" : "Opening") : t.groupDisc} −${quote.groupPercent}%` : "",
+                    quote.codeApplied ? `${lang === "pl" ? "kod" : "code"}${quote.codePercent ? ` −${quote.codePercent}%` : ""}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" + ") || t.discount}
+                </dt>
                 <dd>−{(quote.discount / 100).toFixed(0)} zł</dd>
               </div>
             )}

@@ -17,7 +17,7 @@ export async function findDiscount(code?: string | null, now = new Date()) {
 
 /**
  * Wycena jednego lub kilku stanowisk na ten sam termin.
- * Rabat grupowy (2+/3+ stanowiska zależnie od długości, cały salon) i kod rabatowy się nie sumują: liczy się większy.
+ * Rabat automatyczny (promocja otwarcia albo grupowy) i kod rabatowy SUMUJĄ się (kub 11.12: −20% + kod −10% = −30%).
  */
 export async function quote(simulatorIds: string[], duration: number, code?: string | null, day?: string | null) {
   const sims = simulatorIds.map((id) => simById(id));
@@ -34,16 +34,16 @@ export async function quote(simulatorIds: string[], duration: number, code?: str
   let codeDiscount = 0;
   if (d?.percent) codeDiscount = Math.round((list * d.percent) / 100);
   else if (d?.amountOff) codeDiscount = Math.min(d.amountOff, list - 100);
-  const useCode = codeDiscount > groupDiscount;
-  const raw = useCode ? codeDiscount : groupDiscount;
-  // rabat rozkładamy proporcjonalnie na stanowiska; rabat grupowy zaokrąglamy do pełnych złotych
+  const useCode = codeDiscount > 0;
+  const raw = Math.min(groupDiscount + codeDiscount, list - 100 * lists.length);
+  // rabat rozkładamy proporcjonalnie na stanowiska; sam rabat automatyczny zaokrąglamy do pełnych złotych
   const items = lists.map((l, i) => {
     const exact = (raw * l) / list;
     const part = useCode ? Math.round(exact) : Math.round(exact / 100) * 100;
     return { simulatorId: simulatorIds[i], list: l, discount: part, total: l - part };
   });
   const discount = items.reduce((a, x) => a + x.discount, 0);
-  return { list, discount, total: list - discount, code: d?.code ?? null, codeApplied: useCode && !!d, groupPercent: useCode ? 0 : percent, promo: !useCode && promo, items };
+  return { list, discount, total: list - discount, code: d?.code ?? null, codeApplied: useCode, codePercent: d?.percent ?? 0, groupPercent: percent, promo: promo && percent > 0, items };
 }
 
 export function netOf(gross: number, vat: number) {
