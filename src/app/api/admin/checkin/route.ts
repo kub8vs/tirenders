@@ -78,9 +78,9 @@ export async function POST(req: Request) {
       if (!["PAID", "NO_SHOW", "COMPLETED"].includes(b.status)) { refused.push({ code: b.code, reason: b.status === "PENDING" ? "nieopłacona" : "odwołana" }); continue; }
       // Przyjście można zaznaczyć w dniu jazdy (i wstecz), ale nie na kolejne dni.
       if (zoned(b.start).dateStr > todayWarsaw()) { refused.push({ code: b.code, reason: "to rezerwacja na inny dzień, zaznacz w dniu jazdy" }); continue; }
-      if (b.checkedInAt) { done.push(b.code); continue; }
+      if (b.checkedInAt && b.status !== "NO_SHOW") { done.push(b.code); continue; }
       const status = b.status === "NO_SHOW" ? (b.end < now ? "COMPLETED" : "PAID") : b.status;
-      await prisma.booking.update({ where: { id: b.id }, data: { checkedInAt: now, checkedInBy: me.email, status } });
+      await prisma.booking.update({ where: { id: b.id }, data: { checkedInAt: b.checkedInAt ?? now, checkedInBy: b.checkedInBy ?? me.email, status } });
       await audit(me.email, "Potwierdzenie przyjścia", { bookingId: b.id, details: `${b.code} ${b.name}` });
       done.push(b.code);
     } else if (p.data.action === "cancel") {

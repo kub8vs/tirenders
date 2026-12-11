@@ -68,11 +68,10 @@ export async function tick(now = new Date()) {
   }
 
   // 4. Po sesji: status + prośba o opinię (godzinę po końcu, tylko dla tych, co przyszli).
-  const finished = await prisma.booking.findMany({ where: { status: "PAID", end: { lt: now } } });
-  for (const b of finished) {
-    await prisma.booking.update({ where: { id: b.id }, data: { status: b.checkedInAt ? "COMPLETED" : "NO_SHOW" } });
-    out.completed++;
-  }
+  // Jednym zapytaniem z warunkiem na obecność: nie nadpisze przyjścia zaznaczonego w tej samej chwili.
+  const came = await prisma.booking.updateMany({ where: { status: "PAID", end: { lt: now }, checkedInAt: { not: null } }, data: { status: "COMPLETED" } });
+  const missed = await prisma.booking.updateMany({ where: { status: "PAID", end: { lt: now }, checkedInAt: null }, data: { status: "NO_SHOW" } });
+  out.completed += came.count + missed.count;
   const reviews = await prisma.booking.findMany({ where: { status: "COMPLETED", reviewAt: null, end: { lt: new Date(now.getTime() - 60 * MIN) } } });
   for (const b of reviews) {
     await prisma.booking.update({ where: { id: b.id }, data: { reviewAt: now } });
