@@ -261,7 +261,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
   useEffect(() => {
     refreshQuote();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sims.join(","), duration]);
+  }, [sims.join(","), duration, date]);
 
   const price = (s: SimDef) => PRICES[s.priceGroup][duration as 15];
   const ready = !!(start && sims.length && form.first.trim().length > 1 && form.last.trim().length > 1 && /\S+@\S+\.\S+/.test(form.email) && form.phone.replace(/\D/g, "").length >= 9 && form.terms && invOk);
