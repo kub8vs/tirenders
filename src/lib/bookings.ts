@@ -126,7 +126,7 @@ export async function createBooking(input: NewBooking) {
     holdExpiresAt: input.markPaid ? null : holdUntil,
     source: input.source ?? "ONLINE",
     ...(input.invoice ? { invoiceBuyer: input.invoice } : {}),
-    note: input.note ?? (q.promo ? `Promocja na otwarcie ${q.groupPercent}%` : q.groupPercent ? `Rabat grupowy ${q.groupPercent}% (${ids.length} stanowisk)` : undefined),
+    note: input.note ?? (q.promo ? `Promocja na otwarcie ${q.groupPercent}%${q.codeApplied ? ` + kod ${q.code}` : ""}` : q.groupPercent ? `Rabat grupowy ${q.groupPercent}% (${ids.length} stanowisk)` : undefined),
     locale,
   }));
   // Cała grupa zapisuje się w jednej transakcji albo wcale.
