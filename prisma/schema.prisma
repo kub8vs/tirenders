@@ -147,6 +147,7 @@ model DiscountCode {
   maxUses   Int?
   uses      Int       @default(0)
   active    Boolean   @default(true)
+  stacks    Boolean   @default(true) // sumuje się z promocją / rabatem grupowym; false = liczy się większy rabat
   createdAt DateTime  @default(now())
 }
 

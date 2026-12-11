@@ -9,6 +9,7 @@ const Body = z.object({
   amountOff: z.number().min(1).optional(),
   maxUses: z.number().int().min(1).optional(),
   validTo: z.string().optional(),
+  stacks: z.boolean().optional(),
 });
 
 export async function POST(req: Request) {
@@ -19,16 +20,16 @@ export async function POST(req: Request) {
   const code = d.code.toUpperCase();
   await prisma.discountCode.upsert({
     where: { code },
-    update: { percent: d.percent ?? null, amountOff: d.amountOff ? Math.round(d.amountOff * 100) : null, maxUses: d.maxUses ?? null, validTo: d.validTo ? new Date(d.validTo + "T23:59:59") : null, active: true },
-    create: { code, percent: d.percent ?? null, amountOff: d.amountOff ? Math.round(d.amountOff * 100) : null, maxUses: d.maxUses ?? null, validTo: d.validTo ? new Date(d.validTo + "T23:59:59") : null },
+    update: { percent: d.percent ?? null, amountOff: d.amountOff ? Math.round(d.amountOff * 100) : null, maxUses: d.maxUses ?? null, validTo: d.validTo ? new Date(d.validTo + "T23:59:59") : null, active: true, stacks: d.stacks ?? true },
+    create: { code, percent: d.percent ?? null, amountOff: d.amountOff ? Math.round(d.amountOff * 100) : null, maxUses: d.maxUses ?? null, validTo: d.validTo ? new Date(d.validTo + "T23:59:59") : null, stacks: d.stacks ?? true },
   });
   return NextResponse.json({ ok: true });
 }
 
 export async function PATCH(req: Request) {
   if (!(await staffUser("codes"))) return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  const { code, active } = (await req.json().catch(() => ({}))) as { code?: string; active?: boolean };
+  const { code, active, stacks } = (await req.json().catch(() => ({}))) as { code?: string; active?: boolean; stacks?: boolean };
   if (!code) return NextResponse.json({ error: "invalid" }, { status: 400 });
-  await prisma.discountCode.update({ where: { code }, data: { active: !!active } });
+  await prisma.discountCode.update({ where: { code }, data: typeof stacks === "boolean" ? { stacks } : { active: !!active } });
   return NextResponse.json({ ok: true });
 }
