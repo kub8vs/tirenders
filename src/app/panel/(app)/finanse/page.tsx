@@ -1,3 +1,4 @@
+import { SITE } from "@/config/site";
 import { redirect } from "next/navigation";
 import { Bars, HBars } from "@/components/panel/Charts";
 import PeriodTabs, { periodOf } from "@/components/panel/PeriodTabs";
@@ -29,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: { p?: strin
       </div>
       <div className="kpis">
         <div className="kpi glass"><span>Przychód brutto razem</span><b>{pln(s.totalGross)}</b><small className={trend(s.totalGross, prev.totalGross).cls}>{trend(s.totalGross, prev.totalGross).text}</small></div>
-        <div className="kpi glass"><span>Netto / VAT 23%</span><b style={{ fontSize: 24 }}>{pln(s.net)}</b><small>VAT {pln(s.vat)}</small></div>
+        <div className="kpi glass"><span>Netto / VAT {SITE.vatRate}%</span><b style={{ fontSize: 24 }}>{pln(s.net)}</b><small>VAT {pln(s.vat)}</small></div>
         <div className="kpi glass"><span>Rezerwacje</span><b>{pln(s.revenueGross)}</b><small>{s.count} jazd · śr. {pln(s.avg)}</small></div>
         <div className="kpi glass"><span>Sklep (merch, kierownice)</span><b>{pln(s.salesGross)}</b><small>{s.sales.length} sprzedaży</small></div>
         <div className="kpi glass"><span>Zwroty</span><b>{pln(s.refunds)}</b><small>{s.cancellations.length} odwołań</small></div>

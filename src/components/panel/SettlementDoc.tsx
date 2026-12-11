@@ -1,5 +1,5 @@
 import type { Booking, Sale } from "@prisma/client";
-import { simById } from "@/config/site";
+import { SITE, simById } from "@/config/site";
 import { pln } from "@/lib/pricing";
 import type { SettlementTotals } from "@/lib/settlements";
 
@@ -27,7 +27,7 @@ export default function SettlementDoc({ title, from, to, totals: t, paid, refund
           <tr><th>Zwroty</th><td>{t.refundsGross ? `− ${pln(t.refundsGross)}` : pln(0)}</td></tr>
           <tr><th>Sprzedaż w salonie (sklep)</th><td>{pln(t.salesGross)}</td></tr>
           <tr className="strong"><th>Razem brutto</th><td>{pln(t.totalGross)}</td></tr>
-          <tr><th>Netto / VAT 23%</th><td>{pln(t.net)} / {pln(t.vat)}</td></tr>
+          <tr><th>Netto / VAT {SITE.vatRate}%</th><td>{pln(t.net)} / {pln(t.vat)}</td></tr>
           <tr><th>W tym z fakturą na firmę</th><td>{pln(t.invoicedGross)}</td></tr>
           <tr><th>W tym osoby prywatne (bez faktury)</th><td>{pln(t.privateGross)}</td></tr>
         </tbody>

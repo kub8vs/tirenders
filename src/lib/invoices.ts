@@ -1,12 +1,12 @@
 import { Prisma, type Booking } from "@prisma/client";
 import { z } from "zod";
-import { simById } from "@/config/site";
+import { SITE, simById } from "@/config/site";
 import { prisma } from "./db";
 
 // Faktury VAT przez Fakturownię (konto klienta). Zmienne w Vercel:
 // FAKTUROWNIA_DOMAIN (np. 2realsimracing.fakturownia.pl), FAKTUROWNIA_API_TOKEN
 // (Fakturownia → Ustawienia → Ustawienia konta → Integracja → Kod autoryzacyjny API),
-// opcjonalnie FAKTUROWNIA_VAT (domyślnie 23).
+// opcjonalnie FAKTUROWNIA_VAT (domyślnie SITE.vatRate = 8).
 
 export const invoicesLive = () => !!(process.env.FAKTUROWNIA_DOMAIN && process.env.FAKTUROWNIA_API_TOKEN);
 const host = () => {
@@ -76,7 +76,7 @@ export async function issueInvoice(b: Booking, buyerOverride?: InvoiceBuyer) {
   if (!list.length) throw new Error("Rezerwacja nie jest opłacona");
   if (!invoicesLive()) throw new Error("Brak kluczy Fakturowni (FAKTUROWNIA_DOMAIN, FAKTUROWNIA_API_TOKEN)");
 
-  const vat = Number(process.env.FAKTUROWNIA_VAT ?? 23);
+  const vat = Number(process.env.FAKTUROWNIA_VAT ?? SITE.vatRate);
   const paidAt = lead.paidAt ?? new Date();
   const total = list.reduce((s, x) => s + x.priceGross, 0);
   const email = buyer.email || lead.email;
@@ -136,7 +136,7 @@ export async function issueReceipt(b: Booking) {
   const lead = list[0] ?? b;
   if (lead.invoiceNumber || !list.length) return null;
   const ids = list.map((x) => x.id);
-  const vat = Number(process.env.FAKTUROWNIA_VAT ?? 23);
+  const vat = Number(process.env.FAKTUROWNIA_VAT ?? SITE.vatRate);
   const paidAt = lead.paidAt ?? new Date();
   const total = list.reduce((s, x) => s + x.priceGross, 0);
   try {
