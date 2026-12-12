@@ -169,3 +169,15 @@
   .rc-search .btn-white { padding: 0 16px; }
   h1 { word-break: break-word; }
 }
+
+/* Chowanie lewego menu (komputer) */
+.adm-fold { display: none; }
+@media (min-width: 1024px) {
+  .adm { transition: grid-template-columns .25s ease; }
+  .adm-fold { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 14px; bottom: 16px; z-index: 50; height: 38px; padding: 0 14px 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(0, 0, 0, .75); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #ddd; font: inherit; font-size: 13px; cursor: pointer; }
+  .adm-fold:hover { background: #fff; color: #000; }
+  .adm.hide { grid-template-columns: 0 minmax(0, 1fr); }
+  .adm.hide .adm-side { visibility: hidden; padding: 0; border: 0; overflow: hidden; }
+  .adm:not(.hide) .adm-side { padding-bottom: 70px; }
+}
+@media print { .adm-fold { display: none !important; } }
