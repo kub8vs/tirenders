@@ -1,4 +1,4 @@
-import type { Booking } from "@prisma/client";
+import type { Booking, Voucher } from "@prisma/client";
 import { BOOKING, SITE, simById } from "@/config/site";
 import { pln } from "./pricing";
 import { fmtLong, fmtDate, fmtTime } from "./time";
@@ -207,4 +207,34 @@ export function passwordEmail(url: string, invite: boolean) {
 
 export function reportEmail(title: string, summary: string) {
   return shell(title, summary);
+}
+
+const vTitle = (v: Voucher) => (v.kind === "SIM" ? `${simById(v.simulatorId ?? "")?.name ?? "Symulator"} · ${v.durationMin} min jazdy` : `${(v.value / 100).toFixed(0)} zł do wykorzystania`);
+const vDate = (d: Date) => new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" }).format(d);
+
+/** Mail do kupującego voucher, z PDF w załączniku. */
+export function voucherEmail(v: Voucher) {
+  const list: [string, string][] = [
+    ["Dla kogo", v.recipient],
+    ["Voucher", vTitle(v)],
+    ["Ważny do", vDate(v.validUntil)],
+    ["Zapłacono", pln(v.price, "pl")],
+  ];
+  const table = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;background:#0d0d0d;border:1px solid #1d1d1d;border-radius:14px;border-collapse:separate">${list
+    .map(([k, val], i) => `<tr><td style="padding:12px 16px;${i < list.length - 1 ? "border-bottom:1px solid #1d1d1d;" : ""}color:#8c8c8c;font-size:13px">${k}</td><td style="padding:12px 16px;${i < list.length - 1 ? "border-bottom:1px solid #1d1d1d;" : ""}color:#fff;text-align:right;font-size:14px;font-weight:600">${val}</td></tr>`)
+    .join("")}</table>`;
+  const pickup =
+    v.source === "SALON"
+      ? `<p style="margin:0 0 16px">Voucher jest w załączniku (PDF, A4 poziomo). Wydrukuj go albo prześlij dalej.</p>`
+      : `<p style="margin:0 0 16px">Voucher jest w załączniku (PDF, A4 poziomo). Wydrukuj go albo po prostu prześlij dalej.</p>`;
+  const body = `Dziękujemy ${v.buyerName.split(" ")[0]}! Voucher jest aktywny.${table}
+${ticket(v.code, "Kod vouchera")}
+${pickup}
+<p style="margin:0 0 22px">Jak wykorzystać: zarezerwuj termin na stronie i wpisz kod w podsumowaniu rezerwacji${v.kind === "AMOUNT" ? ". Jeśli zostanie część kwoty, zostaje na kodzie na kolejną jazdę" : ""}. Można też zadzwonić do salonu.</p>
+${btn(`${appUrl()}/rezerwacja?voucher=${encodeURIComponent(v.code)}`, "Zarezerwuj z voucherem")}`;
+  return {
+    subject: `Voucher 2Real dla ${v.recipient} · ${v.code}`,
+    html: shell("Prezent gotowy.", body, { hero: true, kicker: "Voucher podarunkowy", preheader: `${vTitle(v)} · ważny do ${vDate(v.validUntil)}` }),
+    text: `Voucher 2Real dla ${v.recipient}: ${vTitle(v)}. Kod ${v.code}, ważny do ${vDate(v.validUntil)}.`,
+  };
 }

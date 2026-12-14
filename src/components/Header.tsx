@@ -13,6 +13,22 @@ export default function Header({ t, lang }: { t: Dict; lang: Lang }) {
   const { data } = useSession();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
+  // Otwarte menu na telefonie: strona pod spodem się nie przewija
+  useEffect(() => {
+    const html = document.documentElement;
+    if (!open) return;
+    const y = window.scrollY;
+    const prev = [html.style.overflow, document.body.style.overflow, document.body.style.position, document.body.style.top, document.body.style.width];
+    html.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${y}px`;
+    document.body.style.width = "100%";
+    return () => {
+      [html.style.overflow, document.body.style.overflow, document.body.style.position, document.body.style.top, document.body.style.width] = prev;
+      window.scrollTo(0, y);
+    };
+  }, [open]);
   // Na stronie głównej logo w nagłówku pojawia się dopiero po zjechaniu poniżej intro (żeby nie było dwóch logo naraz)
   useEffect(() => {
     const html = document.documentElement;
@@ -36,6 +52,7 @@ export default function Header({ t, lang }: { t: Dict; lang: Lang }) {
     ["/oferta", t.nav.offer],
     ["/cennik", t.nav.pricing],
     ["/rezerwacja", t.nav.booking],
+    ["/vouchery", t.nav.vouchers],
     ["/sklep", t.nav.shop],
     ["/galeria", t.nav.gallery],
     ["/o-nas", t.nav.about],

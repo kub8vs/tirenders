@@ -1,5 +1,6 @@
 import { Duration, groupPercent, priceFor, promoPercent, simById } from "@/config/site";
 import { prisma } from "./db";
+import { usableVoucher, voucherCover } from "./vouchers";
 
 export const gr = (pln: number) => Math.round(pln * 100);
 export const pln = (grosze: number, locale = "pl") =>
@@ -47,7 +48,23 @@ export async function quote(simulatorIds: string[], duration: number, code?: str
     return { simulatorId: simulatorIds[i], list: l, discount: part, total: l - part };
   });
   const discount = items.reduce((a, x) => a + x.discount, 0);
-  return { list, discount, total: list - discount, code: d?.code ?? null, codeApplied: useCode, codePercent: useCode ? d?.percent ?? 0 : 0, groupPercent: autoOn ? percent : 0, promo: autoOn && promo && percent > 0, items };
+  // Voucher podarunkowy (ten sam formularz co kod rabatowy): pokrywa część albo całość ceny po rabatach.
+  let voucher: { code: string; kind: string; amount: number; error: string | null } | null = null;
+  const vItems = items.map((x) => ({ ...x, voucher: 0 }));
+  if (!d && code) {
+    const u = await usableVoucher(code);
+    if (u?.error) voucher = { code: u.v.code, kind: u.v.kind, amount: 0, error: u.error };
+    else if (u) {
+      const c = voucherCover(u.v, items, duration);
+      c.cover.forEach((v, i) => {
+        vItems[i].voucher = v;
+        vItems[i].total -= v;
+      });
+      voucher = { code: u.v.code, kind: u.v.kind, amount: c.cover.reduce((a, b) => a + b, 0), error: c.error };
+    }
+  }
+  const vAmount = voucher?.amount ?? 0;
+  return { list, discount, total: list - discount - vAmount, code: d?.code ?? (voucher && !voucher.error ? voucher.code : null), codeApplied: useCode, codePercent: useCode ? d?.percent ?? 0 : 0, groupPercent: autoOn ? percent : 0, promo: autoOn && promo && percent > 0, items: vItems, voucher };
 }
 
 export function netOf(gross: number, vat: number) {

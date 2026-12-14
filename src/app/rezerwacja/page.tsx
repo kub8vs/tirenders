@@ -6,7 +6,7 @@ import { getLang, tr } from "@/lib/i18n";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Rezerwacja" };
 
-export default async function Page({ searchParams }: { searchParams: { sim?: string } }) {
+export default async function Page({ searchParams }: { searchParams: { sim?: string; voucher?: string } }) {
   const promoWindow = Date.now() < new Date(`${OPENING_PROMO.to}T23:59:59+01:00`).getTime();
   const l = getLang();
   const u = await currentUser();
@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: { sim?: str
           })}
         </p>
       </div>
-      <BookingFlow lang={l} signedIn={!!u} prefill={u ? { name: u.name ?? "", email: u.email, phone: u.phone ?? "" } : null} initialSim={searchParams.sim} />
+      <BookingFlow lang={l} signedIn={!!u} prefill={u ? { name: u.name ?? "", email: u.email, phone: u.phone ?? "" } : null} initialSim={searchParams.sim} initialCode={searchParams.voucher} />
     </div>
   );
 }

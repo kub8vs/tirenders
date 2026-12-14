@@ -1,0 +1,182 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import type { Lang } from "@/content/dict";
+
+type Sim = { id: string; name: string; prices: Record<number, number> };
+const DURS = [15, 30, 60, 90, 120];
+const zl = (gr: number) => `${(gr / 100).toLocaleString("pl-PL", { minimumFractionDigits: gr % 100 ? 2 : 0, maximumFractionDigits: 2 })} zł`;
+
+export default function VoucherForm({ lang, sims, amounts, min, max, msgMax }: { lang: Lang; sims: Sim[]; amounts: number[]; min: number; max: number; msgMax: number; phone: string }) {
+  const t = <T,>(pl: T, en: T) => (lang === "en" ? en : pl);
+  const [kind, setKind] = useState<"SIM" | "AMOUNT">("SIM");
+  const [sim, setSim] = useState(sims[0]?.id ?? "");
+  const [dur, setDur] = useState(30);
+  const [amount, setAmount] = useState(200);
+  const [custom, setCustom] = useState("");
+  const [f, setF] = useState({ recipient: "", message: "", name: "", email: "", phone: "", terms: false });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  const s = sims.find((x) => x.id === sim);
+  const amt = custom ? Number(custom.replace(",", ".")) : amount;
+  const price = useMemo(() => (kind === "SIM" ? (s?.prices[dur] ?? 0) : Math.round(amt * 100)), [kind, s, dur, amt]);
+  const amountOk = kind === "SIM" || (amt >= min && amt <= max);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    if (!amountOk) return setErr(t(`Kwota od ${min} do ${max} zł.`, `Amount from ${min} to ${max} zł.`));
+    setBusy(true);
+    try {
+      const r = await fetch("/api/vouchers", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          kind,
+          simulatorId: kind === "SIM" ? sim : null,
+          durationMin: kind === "SIM" ? dur : null,
+          amount: kind === "AMOUNT" ? amt : null,
+          recipient: f.recipient,
+          message: f.message || null,
+          buyerName: f.name,
+          buyerEmail: f.email,
+          buyerPhone: f.phone,
+          terms: f.terms,
+        }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.checkoutUrl) {
+        window.location.href = d.checkoutUrl;
+        return;
+      }
+      setErr(
+        d.error === "payments_soon"
+          ? t("Płatności online chwilowo nie działają. Zadzwoń do salonu.", "Online payments are unavailable right now. Please call the venue.")
+          : d.error === "rate"
+            ? t("Za dużo prób. Spróbuj za kilka minut.", "Too many attempts. Try again in a few minutes.")
+            : d.error === "invalid" || d.error === "amount"
+              ? t("Sprawdź pola formularza.", "Please check the form fields.")
+              : t("Coś poszło nie tak. Spróbuj ponownie.", "Something went wrong. Please try again."),
+      );
+    } catch {
+      setErr(t("Brak połączenia. Spróbuj ponownie.", "No connection. Please try again."));
+    }
+    setBusy(false);
+  }
+
+  return (
+    <form className="v-form" onSubmit={submit}>
+      <div className="v-main">
+        <section className="bk-step">
+          <h2><span>01</span>{t("Rodzaj vouchera", "Voucher type")}</h2>
+          <div className="v-kinds" role="radiogroup">
+            <button type="button" role="radio" aria-checked={kind === "SIM"} className={`v-kind ${kind === "SIM" ? "on" : ""}`} onClick={() => setKind("SIM")}>
+              <b>{t("Na symulator", "For a simulator")}</b>
+              <small>{t("Konkretne stanowisko i czas jazdy", "A chosen rig and ride time")}</small>
+            </button>
+            <button type="button" role="radio" aria-checked={kind === "AMOUNT"} className={`v-kind ${kind === "AMOUNT" ? "on" : ""}`} onClick={() => setKind("AMOUNT")}>
+              <b>{t("Kwotowy", "Amount")}</b>
+              <small>{t("Do wykorzystania na dowolną jazdę", "Use on any ride")}</small>
+            </button>
+          </div>
+        </section>
+
+        {kind === "SIM" ? (
+          <section className="bk-step">
+            <h2><span>02</span>{t("Symulator i czas", "Simulator and time")}</h2>
+            <div className="chips" role="radiogroup" aria-label={t("Symulator", "Simulator")}>
+              {sims.map((x) => (
+                <button type="button" role="radio" aria-checked={sim === x.id} key={x.id} className={`opt ${sim === x.id ? "on" : ""}`} onClick={() => setSim(x.id)}>
+                  {x.name}
+                </button>
+              ))}
+            </div>
+            <div className="chips" role="radiogroup" aria-label={t("Czas", "Time")} style={{ marginTop: 12 }}>
+              {DURS.filter((d) => s?.prices[d]).map((d) => (
+                <button type="button" role="radio" aria-checked={dur === d} key={d} className={`opt ${dur === d ? "on" : ""}`} onClick={() => setDur(d)}>
+                  <b>{d}</b> min · {zl(s!.prices[d])}
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <section className="bk-step">
+            <h2><span>02</span>{t("Kwota", "Amount")}</h2>
+            <div className="chips" role="radiogroup" aria-label={t("Kwota", "Amount")}>
+              {amounts.map((a) => (
+                <button type="button" role="radio" aria-checked={!custom && amount === a} key={a} className={`opt ${!custom && amount === a ? "on" : ""}`} onClick={() => { setAmount(a); setCustom(""); }}>
+                  <b>{a}</b> zł
+                </button>
+              ))}
+            </div>
+            <div className="field" style={{ marginTop: 14, maxWidth: 260 }}>
+              <label htmlFor="v-custom">{t(`Inna kwota (${min}–${max} zł)`, `Other amount (${min}–${max} zł)`)}</label>
+              <input id="v-custom" className="input" inputMode="decimal" placeholder="np. 150" value={custom} onChange={(e) => setCustom(e.target.value.replace(/[^\d,.]/g, ""))} />
+            </div>
+          </section>
+        )}
+
+        <section className="bk-step">
+          <h2><span>03</span>{t("Dla kogo", "Who is it for")}</h2>
+          <div className="form-grid">
+            <div className="field" style={{ gridColumn: "1 / -1" }}>
+              <label htmlFor="v-rec">{t("Imię osoby obdarowanej (będzie na voucherze)", "Recipient's name (printed on the voucher)")}</label>
+              <input id="v-rec" className="input" maxLength={40} placeholder={t("np. Michał", "e.g. Michael")} value={f.recipient} onChange={(e) => setF({ ...f, recipient: e.target.value })} required minLength={2} />
+            </div>
+            <div className="field" style={{ gridColumn: "1 / -1" }}>
+              <label htmlFor="v-msg">{t("Życzenia (opcjonalnie)", "Message (optional)")}</label>
+              <textarea id="v-msg" className="input" style={{ height: 110, padding: 14, resize: "vertical" }} maxLength={msgMax} placeholder={t("np. Wszystkiego najlepszego! Pokaż im, jak się jeździ.", "e.g. Happy birthday! Show them how it's done.")} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} />
+              <small style={{ color: "var(--muted)", fontSize: 12 }}>{f.message.length}/{msgMax}</small>
+            </div>
+          </div>
+        </section>
+
+        <section className="bk-step">
+          <h2><span>04</span>{t("Twoje dane", "Your details")}</h2>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="v-name">{t("Imię i nazwisko", "Full name")}</label>
+              <input id="v-name" className="input" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required minLength={3} />
+            </div>
+            <div className="field">
+              <label htmlFor="v-email">{t("E-mail (tu wyślemy voucher)", "Email (voucher goes here)")}</label>
+              <input id="v-email" className="input" type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required />
+            </div>
+            <div className="field">
+              <label htmlFor="v-phone">{t("Telefon (opcjonalnie)", "Phone (optional)")}</label>
+              <input id="v-phone" className="input" type="tel" autoComplete="tel" placeholder="+48 …" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+            </div>
+          </div>
+          <label className="check" style={{ marginTop: 20 }}>
+            <input type="checkbox" checked={f.terms} onChange={(e) => setF({ ...f, terms: e.target.checked })} required />
+            <span>
+              {t("Akceptuję ", "I accept the ")}
+              <Link href="/regulamin" target="_blank">{t("regulamin", "terms")}</Link>
+              {t(" i ", " and ")}
+              <Link href="/polityka-prywatnosci" target="_blank">{t("politykę prywatności", "privacy policy")}</Link>.
+            </span>
+          </label>
+        </section>
+      </div>
+
+      <aside className="v-side">
+        <div className="v-card">
+          <p className="eyebrow" style={{ margin: 0 }}>{t("Podsumowanie", "Summary")}</p>
+          <div className="v-preview">
+            <small>VOUCHER 2REAL</small>
+            <b>{f.recipient ? t(`Dla ${f.recipient}`, `For ${f.recipient}`) : t("Dla …", "For …")}</b>
+            <span>{kind === "SIM" ? `${dur} min · ${s?.name ?? ""}` : amountOk ? zl(price) : "—"}</span>
+          </div>
+          <div className="v-row"><span>{t("Do zapłaty", "Total")}</span><b>{amountOk ? zl(price) : "—"}</b></div>
+          <p className="v-note">{t("Kod i PDF dostaniesz mailem od razu po zapłacie. Ważny 12 miesięcy.", "You get the code and PDF by email right after payment. Valid 12 months.")}</p>
+          {err && <p className="v-err" role="alert">{err}</p>}
+          <button type="submit" className="btn-white" style={{ width: "100%", height: 58 }} disabled={busy || !amountOk}>
+            {busy ? t("Przekierowuję…", "Redirecting…") : t("Kupuję i płacę", "Buy and pay")}
+          </button>
+        </div>
+      </aside>
+    </form>
+  );
+}

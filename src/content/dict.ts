@@ -5,7 +5,7 @@ const pl = {
     title: "2Real Simracing · Symulatory jazdy w Warszawie",
     description: "Pierwszy w Polsce salon sim racingu w prawdziwych karoseriach aut. 7 stanowisk, platformy ruchu 5DOF i 6DOF. Warszawa, od 11.12.",
   },
-  nav: { home: "Strona główna", offer: "Nasze symulatory", directions: "Jak dojechać", pricing: "Cennik", booking: "Rezerwacja", shop: "Sklep", gallery: "Galeria", about: "O nas", faq: "FAQ" },
+  nav: { home: "Strona główna", offer: "Nasze symulatory", directions: "Jak dojechać", pricing: "Cennik", vouchers: "Vouchery", booking: "Rezerwacja", shop: "Sklep", gallery: "Galeria", about: "O nas", faq: "FAQ" },
   pill: { status: "Otwarcie 11.12", city: "Warszawa" },
   account: { signIn: "Zaloguj się", account: "Twoje konto" },
   hero: {
@@ -82,7 +82,7 @@ const en: Dict = {
     title: "2Real Simracing · Racing simulators in Warsaw",
     description: "Poland's first sim racing venue built inside real car bodies. 7 rigs, 5DOF and 6DOF motion platforms. Warsaw, from 11 Dec.",
   },
-  nav: { home: "Home", offer: "Our simulators", directions: "Getting here", pricing: "Pricing", booking: "Book", shop: "Shop", gallery: "Gallery", about: "About", faq: "FAQ" },
+  nav: { home: "Home", offer: "Our simulators", directions: "Getting here", pricing: "Pricing", vouchers: "Vouchers", booking: "Book", shop: "Shop", gallery: "Gallery", about: "About", faq: "FAQ" },
   pill: { status: "Opening 11 Dec", city: "Warsaw" },
   account: { signIn: "Sign in", account: "Your account" },
   hero: {

@@ -28,6 +28,7 @@ const NAV: { title: string; items: [string, string, Area][] }[] = [
       ["/panel/rozliczenia", "Rozliczenia", "settlements"],
       ["/panel/raporty", "Raporty Excel", "reports"],
       ["/panel/kody", "Kody rabatowe", "codes"],
+      ["/panel/vouchery", "Vouchery", "vouchers"],
     ],
   },
   { title: "Ustawienia", items: [["/panel/uzytkownicy", "Zespół", "users"], ["/panel/historia", "Historia zmian", "logs"], ["/panel/technika", "Technika", "tech"]] },

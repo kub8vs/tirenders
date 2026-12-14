@@ -2,6 +2,7 @@ import { Prisma, type Booking } from "@prisma/client";
 import { BOOKING, SITE, simById } from "@/config/site";
 import { isFree, validStart } from "./availability";
 import { prisma } from "./db";
+import { returnToVoucher, takeFromVoucher } from "./vouchers";
 import { sendEmail } from "./notify";
 import { createCheckout, expireCheckout, paymentStatus, refund, type PayMethod } from "./payments";
 import { quote } from "./pricing";
@@ -13,7 +14,7 @@ import { InvoiceBuyer, invoicesLive, issueInvoice, issueReceipt, receiptsLive } 
 import { bookingCode } from "./tokens";
 
 export class BookingError extends Error {
-  constructor(public code: "slot_taken" | "invalid" | "closed" | "not_allowed" | "too_soon" | "refund_no_funds" | "refund_failed") {
+  constructor(public code: "slot_taken" | "invalid" | "closed" | "not_allowed" | "too_soon" | "refund_no_funds" | "refund_failed" | "voucher_used" | "voucher_expired" | "voucher_mismatch") {
     super(code);
   }
 }
@@ -79,6 +80,8 @@ export async function createBooking(input: NewBooking) {
   if (!validStart(input.start, input.durationMin, new Date(), admin)) throw new BookingError("closed");
   const end = new Date(input.start.getTime() + input.durationMin * MIN);
   const q = await quote(ids, input.durationMin, input.discountCode, zoned(input.start).dateStr);
+  if (q.voucher?.error) throw new BookingError(`voucher_${q.voucher.error}` as "voucher_used");
+  const vCode = q.voucher && !q.voucher.error && q.voucher.amount > 0 ? q.voucher.code : null;
   const holdUntil = input.payLink ? payLinkDeadline(input.start) : new Date(Date.now() + BOOKING.holdMin * MIN);
   // Klient musi mieć choć 15 min na zapłatę linkiem.
   if (input.payLink && holdUntil.getTime() < Date.now() + 15 * MIN) throw new BookingError("too_soon");
@@ -119,6 +122,8 @@ export async function createBooking(input: NewBooking) {
     discountAmount: item.discount,
     discountCode: q.codeApplied ? q.code : null,
     priceGross: item.total,
+    voucherCode: vCode && item.voucher > 0 ? vCode : null,
+    voucherAmount: vCode ? item.voucher : 0,
     status: input.markPaid ? "PAID" : "PENDING",
     paidAt: input.markPaid ? new Date() : null,
     paymentProvider: input.markPaid ? "onsite" : null,
@@ -137,6 +142,24 @@ export async function createBooking(input: NewBooking) {
   });
 
   const booking = bookings[0];
+  // Voucher: zdejmujemy kwotę od razu (wraca, gdy rezerwacja wygaśnie albo zostanie odwołana).
+  if (vCode) {
+    const v = await prisma.voucher.findUnique({ where: { code: vCode } });
+    for (const b of bookings) {
+      if (b.voucherAmount <= 0) continue;
+      const ok = await takeFromVoucher(prisma, vCode, b.id, b.voucherAmount, v?.kind === "SIM");
+      if (!ok) {
+        await prisma.booking.updateMany({ where: { id: { in: bookings.map((x) => x.id) } }, data: { status: "CANCELLED", cancelledAt: new Date() } });
+        for (const x of bookings) await returnToVoucher(x, "Rezerwacja nie doszła do skutku");
+        throw new BookingError("voucher_used");
+      }
+    }
+    // Voucher pokrył całość: bez Tpay, od razu opłacona.
+    if (!input.markPaid && bookings.every((b) => b.priceGross === 0)) {
+      await markPaid(booking.id, { provider: "voucher", method: "VOUCHER" });
+      return { booking, bookings, checkoutUrl: `/rezerwacja/sukces?b=${booking.id}` };
+    }
+  }
   if (input.markPaid) {
     for (const b of bookings) await afterPaid(b);
     return { booking, bookings, checkoutUrl: null };
@@ -165,7 +188,7 @@ export async function markPaid(bookingId: string, ref: { provider: string; ref?:
 /** Klient zaznaczył fakturę na firmę: wystawiamy ją w Fakturowni i wysyłamy mailem. Błąd nie psuje rezerwacji (alarm + ponowienie w panelu). */
 // Osoba prywatna: paragon w Fakturowni, który sama drukuje drukarka fiskalna (gdy FAKTUROWNIA_PARAGONY=1).
 async function invoiceAfterPaid<T extends Booking | null>(b: T): Promise<T> {
-  if (!b || b.status !== "PAID" || b.invoiceNumber || !invoicesLive()) return b;
+  if (!b || b.status !== "PAID" || b.invoiceNumber || !invoicesLive() || b.priceGross <= 0) return b;
   if (!b.invoiceBuyer && !receiptsLive()) return b;
   try {
     if (b.invoiceBuyer) await issueInvoice(b);
@@ -212,6 +235,12 @@ async function markOnePaid(bookingId: string, ref: { provider: string; ref?: str
   }
   const updated = await prisma.booking.findUniqueOrThrow({ where: { id: b.id } });
   if (claimed !== 1) return updated;
+  // Opłacona po wygaśnięciu: voucher mógł już wrócić na kod, zdejmujemy go ponownie.
+  if (b.status === "EXPIRED" && updated.voucherCode && updated.voucherAmount > 0) {
+    const net = (await prisma.voucherUse.findMany({ where: { bookingId: b.id } })).reduce((a, u) => a + u.amount, 0);
+    const v = await prisma.voucher.findUnique({ where: { code: updated.voucherCode } });
+    if (net <= 0 && !(await takeFromVoucher(prisma, updated.voucherCode, b.id, updated.voucherAmount, v?.kind === "SIM"))) await alarm(`voucher ${updated.voucherCode} (rezerwacja ${updated.code} opłacona po wygaśnięciu, voucher już wykorzystany)`, new Error("voucher"));
+  }
   if (updated.discountCode) await prisma.discountCode.update({ where: { code: updated.discountCode }, data: { uses: { increment: 1 } } }).catch(() => null);
   await afterPaid(updated);
   return updated;
@@ -249,7 +278,9 @@ export async function cancelBooking(id: string, by: "customer" | "admin", refund
   if (!b) throw new BookingError("invalid");
   if (b.status === "PENDING") {
     if (b.paymentRef) await expireCheckout(b.paymentRef);
-    return prisma.booking.update({ where: { id }, data: { status: "CANCELLED", cancelledAt: new Date() } });
+    const c = await prisma.booking.update({ where: { id }, data: { status: "CANCELLED", cancelledAt: new Date() } });
+    await returnToVoucher(c, "Rezerwacja odwołana przed płatnością");
+    return c;
   }
   const policy = refundPolicy(b);
   if (by === "customer" && !policy.canCancel) throw new BookingError("not_allowed");
@@ -266,6 +297,8 @@ export async function cancelBooking(id: string, by: "customer" | "admin", refund
     where: { id },
     data: { status: amount > 0 ? "REFUNDED" : "CANCELLED", refundAmount: amount, cancelledAt: new Date() },
   });
+  // Część opłacona voucherem wraca na voucher, gdy przysługuje zwrot (wg regulaminu albo decyzją obsługi).
+  if (b.voucherAmount > 0 && (by === "admin" ? refundOverride === undefined || refundOverride > 0 || b.priceGross === 0 : policy.canCancel)) await returnToVoucher(b, "Rezerwacja odwołana");
   const m = cancelledEmail(updated, amount, by === "admin" ? "admin" : "customer");
   await sendEmail({ to: updated.email, ...m, bookingId: updated.id });
   return updated;
