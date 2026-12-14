@@ -230,7 +230,8 @@ function WalkIn({ open, close, rides, sims, onClose, onDone }: { open: string; c
   const [custom, setCustom] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [price, setPrice] = useState<{ list: number; total: number } | null>(null);
+  const [price, setPrice] = useState<{ list: number; total: number; codeApplied?: boolean; codeValid?: boolean | null; codePercent?: number } | null>(null);
+  const [code, setCode] = useState("");
   // Godzina sama przeskakuje na najbliższy wolny termin dla wybranych stanowisk i czasu jazdy.
   useEffect(() => {
     if (!ids.length || !times.length || !taken(start)) return;
@@ -240,13 +241,13 @@ function WalkIn({ open, close, rides, sims, onClose, onDone }: { open: string; c
   }, [ids.join(","), dur]);
   useEffect(() => {
     if (!ids.length) return setPrice(null);
-    fetch(`/api/quote?sims=${ids.join(",")}&duration=${dur}&day=${dayOf(open)}`).then((r) => r.json()).then((q) => setPrice(q?.total != null ? q : null)).catch(() => setPrice(null));
-  }, [ids, dur, open]);
+    fetch(`/api/quote?sims=${ids.join(",")}&duration=${dur}&day=${dayOf(open)}&panel=1${code.trim() ? `&code=${encodeURIComponent(code.trim())}` : ""}`).then((r) => r.json()).then((q) => setPrice(q?.total != null ? q : null)).catch(() => setPrice(null));
+  }, [ids, dur, open, code]);
   const ERR: Record<string, string> = { slot_taken: "To stanowisko jest w tym czasie zajęte. Wybierz inną godzinę albo stanowisko.", closed: "Ta godzina wychodzi poza godziny otwarcia.", need_contact: "Do linku płatności potrzebny jest telefon i e-mail.", too_soon: "Na zapłatę linkiem jest za mało czasu. Wybierz „Zapłacone na miejscu”.", invalid: "Sprawdź dane (imię, telefon, e-mail)." };
   const save = async () => {
     setBusy(true);
     setErr(null);
-    const r = await fetch("/api/admin/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "walkin", simulatorIds: ids, start: new Date(start).toISOString(), durationMin: dur, firstName: f.first, lastName: f.last, phone: f.phone, email: f.email, paid, arrived, price: paid && custom.trim() ? Math.round(parseFloat(custom.replace(",", ".")) * 100) : undefined }) });
+    const r = await fetch("/api/admin/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "walkin", simulatorIds: ids, start: new Date(start).toISOString(), durationMin: dur, firstName: f.first, lastName: f.last, phone: f.phone, email: f.email, paid, arrived, discountCode: price?.codeApplied ? code.trim() : null, price: paid && custom.trim() ? Math.round(parseFloat(custom.replace(",", ".")) * 100) : undefined }) });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setErr(ERR[d.error] ?? "Nie udało się zapisać. Spróbuj ponownie.");
@@ -299,6 +300,8 @@ function WalkIn({ open, close, rides, sims, onClose, onDone }: { open: string; c
           </label>
         </div>
       )}
+      <input className="input" style={{ height: 44 }} placeholder="Kod rabatowy (opcjonalnie)" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
+      {code.trim() && price && (price.codeValid ? <span style={{ fontSize: 12, color: "#9ff0c0" }}>Kod działa{price.codePercent ? ` −${price.codePercent}%` : ""}</span> : <span style={{ fontSize: 12, color: "#ff8a80" }}>Kod nie działa</span>)}
       {past && <span style={{ fontSize: 12, color: "#ffc94d" }}>Ta godzina już minęła: rezerwacja zostanie dopisana wstecz i policzona w statystykach tego dnia.</span>}
       {price && (
         <span style={{ fontSize: 15 }}>

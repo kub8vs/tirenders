@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type C = { code: string; percent: number | null; amountOff: number | null; uses: number; maxUses: number | null; validTo: string | null; active: boolean; stacks: boolean };
+type C = { code: string; percent: number | null; amountOff: number | null; uses: number; maxUses: number | null; validTo: string | null; active: boolean; stacks: boolean; panelOnly: boolean };
 
 export default function CodesAdmin({ codes }: { codes: C[] }) {
   const router = useRouter();
-  const [f, setF] = useState({ code: "", type: "percent", value: "", maxUses: "", validTo: "", stacks: "yes" });
+  const [f, setF] = useState({ code: "", type: "percent", value: "", maxUses: "", validTo: "", stacks: "yes", where: "all" });
   const [msg, setMsg] = useState<string | null>(null);
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -15,13 +15,17 @@ export default function CodesAdmin({ codes }: { codes: C[] }) {
     const r = await fetch("/api/admin/codes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: f.code, percent: f.type === "percent" ? Math.round(v) : undefined, amountOff: f.type === "amount" ? v : undefined, maxUses: f.maxUses ? Number(f.maxUses) : undefined, validTo: f.validTo || undefined, stacks: f.stacks === "yes" }),
+      body: JSON.stringify({ code: f.code, percent: f.type === "percent" ? Math.round(v) : undefined, amountOff: f.type === "amount" ? v : undefined, maxUses: f.maxUses ? Number(f.maxUses) : undefined, validTo: f.validTo || undefined, stacks: f.stacks === "yes", panelOnly: f.where === "panel" }),
     });
     setMsg(r.ok ? "Zapisano" : "Sprawdź dane (kod: litery i cyfry)");
     if (r.ok) router.refresh();
   };
   const setStacks = async (code: string, stacks: boolean) => {
     await fetch("/api/admin/codes", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, stacks }) });
+    router.refresh();
+  };
+  const setWhere = async (code: string, panelOnly: boolean) => {
+    await fetch("/api/admin/codes", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, panelOnly }) });
     router.refresh();
   };
   const toggle = async (code: string, active: boolean) => {
@@ -46,13 +50,20 @@ export default function CodesAdmin({ codes }: { codes: C[] }) {
               <option value="no">Nie, liczy się większy</option>
             </select>
           </div>
+          <div className="field">
+            <label htmlFor="c-where">Gdzie działa?</label>
+            <select id="c-where" className="input" value={f.where} onChange={(e) => setF({ ...f, where: e.target.value })}>
+              <option value="all">Strona i panel</option>
+              <option value="panel">Tylko w panelu (telefon, na miejscu)</option>
+            </select>
+          </div>
           <div className="field"><label htmlFor="c-to">Ważny do (opcjonalnie)</label><input id="c-to" className="input" type="date" value={f.validTo} onChange={(e) => setF({ ...f, validTo: e.target.value })} /></div>
         </div>
         <div><button className="btn-white" type="submit" disabled={!f.code || !f.value}>Zapisz kod</button></div>
         {msg && <p className="ok">{msg}</p>}
       </form>
       <table>
-        <thead><tr><th>Kod</th><th>Rabat</th><th>Sumuje się</th><th>Użycia</th><th>Ważny do</th><th>Status</th><th /></tr></thead>
+        <thead><tr><th>Kod</th><th>Rabat</th><th>Sumuje się</th><th>Gdzie działa</th><th>Użycia</th><th>Ważny do</th><th>Status</th><th /></tr></thead>
         <tbody>
           {codes.map((c) => (
             <tr key={c.code}>
@@ -61,6 +72,11 @@ export default function CodesAdmin({ codes }: { codes: C[] }) {
               <td>
                 <button className="chip" type="button" title="Kliknij, żeby zmienić" onClick={() => setStacks(c.code, !c.stacks)}>
                   {c.stacks ? "Tak, sumuje się" : "Nie, większy rabat"}
+                </button>
+              </td>
+              <td>
+                <button className="chip" type="button" title="Kliknij, żeby zmienić" onClick={() => setWhere(c.code, !c.panelOnly)}>
+                  {c.panelOnly ? "Tylko w panelu" : "Strona i panel"}
                 </button>
               </td>
               <td>{c.uses}{c.maxUses ? ` / ${c.maxUses}` : ""}</td>

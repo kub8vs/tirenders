@@ -150,6 +150,7 @@ model DiscountCode {
   uses      Int       @default(0)
   active    Boolean   @default(true)
   stacks    Boolean   @default(true) // sumuje się z promocją / rabatem grupowym; false = liczy się większy rabat
+  panelOnly Boolean   @default(false) // działa tylko przy rezerwacji z panelu (telefon, na miejscu), nie na stronie
   createdAt DateTime  @default(now())
 }
 
