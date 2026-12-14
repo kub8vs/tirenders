@@ -79,7 +79,7 @@ export async function createBooking(input: NewBooking) {
   const admin = input.source === "ADMIN";
   if (!validStart(input.start, input.durationMin, new Date(), admin)) throw new BookingError("closed");
   const end = new Date(input.start.getTime() + input.durationMin * MIN);
-  const q = await quote(ids, input.durationMin, input.discountCode, zoned(input.start).dateStr);
+  const q = await quote(ids, input.durationMin, input.discountCode, zoned(input.start).dateStr, input.source === "ADMIN");
   if (q.voucher?.error) throw new BookingError(`voucher_${q.voucher.error}` as "voucher_used");
   const vCode = q.voucher && !q.voucher.error && q.voucher.amount > 0 ? q.voucher.code : null;
   const holdUntil = input.payLink ? payLinkDeadline(input.start) : new Date(Date.now() + BOOKING.holdMin * MIN);

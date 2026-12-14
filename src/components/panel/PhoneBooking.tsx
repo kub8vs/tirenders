@@ -7,7 +7,7 @@ const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${St
 
 // Rezerwacja telefoniczna (też cały salon). Płatność tylko przez stronę: klient dostaje link SMS-em i mailem.
 export default function PhoneBooking({ days, step, durations, sims }: { days: Day[]; step: number; durations: number[]; sims: { id: string; name: string }[] }) {
-  const [f, setF] = useState({ date: days[0]?.date ?? "", time: "", duration: 60, first: "", last: "", phone: "", email: "", sims: [] as string[] });
+  const [f, setF] = useState({ date: days[0]?.date ?? "", time: "", duration: 60, first: "", last: "", phone: "", email: "", code: "", sims: [] as string[] });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -25,16 +25,16 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
   const all = f.sims.length === sims.length;
 
   // Cena z rabatem grupowym (2+ do 45 min −10%, 3+ od 1 h −20%, cały salon −25%), liczona przez serwer.
-  const [q, setQ] = useState<{ list: number; discount: number; total: number; groupPercent: number; promo?: boolean } | null>(null);
+  const [q, setQ] = useState<{ list: number; discount: number; total: number; groupPercent: number; promo?: boolean; codeApplied?: boolean; codePercent?: number; codeValid?: boolean | null } | null>(null);
   useEffect(() => {
     if (!f.sims.length) return setQ(null);
     const c = new AbortController();
-    fetch(`/api/quote?sims=${f.sims.join(",")}&duration=${f.duration}&day=${f.date}`, { signal: c.signal })
+    fetch(`/api/quote?sims=${f.sims.join(",")}&duration=${f.duration}&day=${f.date}&panel=1${f.code.trim() ? `&code=${encodeURIComponent(f.code.trim())}` : ""}`, { signal: c.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then(setQ)
       .catch(() => {});
     return () => c.abort();
-  }, [f.sims, f.duration, f.date]);
+  }, [f.sims, f.duration, f.date, f.code]);
   // Kalendarz zajętości wybranego dnia: kto już jeździ, serwis i eventy. Klik w wolne pole ustawia godzinę i stanowisko.
   type Busy = { sim: string; start: string; end: string; label: string; kind: string };
   const [occ, setOcc] = useState<{ open: string; close: string; busy: Busy[] } | null>(null);
@@ -68,7 +68,7 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
     const r = await fetch("/api/admin/bookings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "create", simulatorIds: f.sims, date: f.date, time, durationMin: f.duration, firstName: f.first, lastName: f.last, email: f.email, phone: f.phone }),
+      body: JSON.stringify({ action: "create", simulatorIds: f.sims, date: f.date, time, durationMin: f.duration, firstName: f.first, lastName: f.last, email: f.email, phone: f.phone, discountCode: q?.codeApplied ? f.code.trim() : null }),
     });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
@@ -128,6 +128,11 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
         <div className="field"><label htmlFor="pb-last">Nazwisko</label><input id="pb-last" className="input" autoComplete="off" value={f.last} onChange={(e) => setF({ ...f, last: e.target.value })} /></div>
         <div className="field"><label htmlFor="pb-phone">Telefon</label><input id="pb-phone" className="input" type="tel" inputMode="tel" autoComplete="off" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="np. 600 100 200" /></div>
         <div className="field"><label htmlFor="pb-email">E-mail</label><input id="pb-email" className="input" type="email" autoComplete="off" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
+        <div className="field">
+          <label htmlFor="pb-code">Kod rabatowy (opcjonalnie)</label>
+          <input id="pb-code" className="input" autoComplete="off" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} />
+          {f.code.trim() && q && (q.codeValid ? <small style={{ color: "#9ff0c0" }}>Kod działa{q.codePercent ? ` −${q.codePercent}%` : ""}</small> : <small style={{ color: "#ff8a80" }}>Kod nie działa</small>)}
+        </div>
       </div>
       {day && (
         <div className="field">
@@ -171,7 +176,7 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
             {q.discount > 0 && <s style={{ color: "var(--muted)", fontSize: 18, marginRight: 10 }}>{zl(q.list)}</s>}
             {zl(q.total)}
           </p>
-          {q.discount > 0 && <small style={{ color: "#9ff0c0" }}>{q.promo ? "Otwarcie" : all ? "Cały salon" : "Rabat grupowy"} −{q.groupPercent}% (−{zl(q.discount)})</small>}
+          {q.discount > 0 && <small style={{ color: "#9ff0c0" }}>{[q.groupPercent ? `${q.promo ? "Otwarcie" : all ? "Cały salon" : "Rabat grupowy"} −${q.groupPercent}%` : "", q.codeApplied ? `kod${q.codePercent ? ` −${q.codePercent}%` : ""}` : ""].filter(Boolean).join(" + ")} (−{zl(q.discount)})</small>}
         </div>
       )}
       <div>

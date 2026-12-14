@@ -22,6 +22,7 @@ const Create = z.object({
   lastName: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(160),
   phone: z.string().trim().regex(/^[+\d][\d\s-]{8,18}$/),
+  discountCode: z.string().trim().max(40).optional().nullable(),
 });
 // Gość „z buta”: rezerwacja od ręki w salonie, zapłacona na miejscu albo z linkiem do zapłaty.
 const Walkin = z.object({
@@ -37,6 +38,7 @@ const Walkin = z.object({
   arrived: z.boolean().optional().default(true),
   // faktycznie zapłacona kwota w groszach (puste = cennik z rabatami)
   price: z.number().int().min(0).max(1_000_000).optional(),
+  discountCode: z.string().trim().max(40).optional().nullable(),
 });
 const Cancel = z.object({ action: z.literal("cancel"), id: z.string(), refund: z.number().int().min(0).optional() });
 const Move = z.object({ action: z.literal("move"), id: z.string(), start: z.string().datetime(), simulatorId: z.string().optional() });
@@ -50,7 +52,7 @@ export async function POST(req: Request) {
       const d = Create.parse(body);
       // Rezerwacja telefoniczna, płatność tylko przez stronę: wszystkie stanowiska jako jedna grupa i jedna płatność.
       // Termin jest zablokowany od razu; jeśli klient nie zapłaci w czasie, wraca do sprzedaży.
-      const { bookings } = await createBooking({ simulatorIds: d.simulatorIds, start: warsaw(d.date, d.time), durationMin: d.durationMin, firstName: d.firstName, lastName: d.lastName, email: d.email, phone: d.phone, locale: "pl", source: "ADMIN", payLink: true });
+      const { bookings } = await createBooking({ simulatorIds: d.simulatorIds, start: warsaw(d.date, d.time), durationMin: d.durationMin, firstName: d.firstName, lastName: d.lastName, email: d.email, phone: d.phone, discountCode: d.discountCode || null, locale: "pl", source: "ADMIN", payLink: true });
       const lead = bookings[0];
       await audit(me.email, "Rezerwacja telefoniczna", { bookingId: lead.id, details: `${bookings.map((x) => x.code).join(", ")} ${lead.name}` });
       const sms = (await sendSms(lead.phone, payLinkSms(bookings), lead.id)) && !!process.env.SMSAPI_TOKEN;
@@ -61,7 +63,7 @@ export async function POST(req: Request) {
       const d = Walkin.parse(body);
       if (!d.paid && (!d.email || !d.phone)) return NextResponse.json({ error: "need_contact" }, { status: 400 });
       const email = d.email || `gosc-${Date.now().toString(36)}@brak-maila.invalid`;
-      const { bookings } = await createBooking({ simulatorIds: d.simulatorIds, start: new Date(d.start), durationMin: d.durationMin, firstName: d.firstName, lastName: d.lastName || "(z buta)", email, phone: d.phone || "-", locale: "pl", source: "ADMIN", markPaid: d.paid, payLink: !d.paid, note: d.paid ? "Z buta, zapłacone na miejscu" : "Z buta, link do zapłaty" });
+      const { bookings } = await createBooking({ simulatorIds: d.simulatorIds, start: new Date(d.start), durationMin: d.durationMin, firstName: d.firstName, lastName: d.lastName || "(z buta)", email, phone: d.phone || "-", discountCode: d.discountCode || null, locale: "pl", source: "ADMIN", markPaid: d.paid, payLink: !d.paid, note: d.paid ? "Z buta, zapłacone na miejscu" : "Z buta, link do zapłaty" });
       // Dopisywanie wstecz: data płatności = start jazdy, żeby statystyki dnia się zgadzały.
       const st = new Date(d.start);
       const past = st.getTime() < Date.now();
