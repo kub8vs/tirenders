@@ -66,6 +66,8 @@ model Booking {
   listPriceGross  Int
   discountCode    String?
   discountAmount  Int       @default(0)
+  voucherCode     String? // voucher użyty przy tej rezerwacji
+  voucherAmount   Int       @default(0) // ile grosze pokrył voucher (reszta = priceGross, płatna Tpay)
   status          String    @default("PENDING") // PENDING | PAID | CANCELLED | REFUNDED | EXPIRED | COMPLETED | NO_SHOW
   holdExpiresAt   DateTime?
   paymentProvider String?
@@ -200,4 +202,50 @@ model SimBlock {
   createdAt   DateTime @default(now())
 
   @@index([end])
+}
+
+/// Voucher podarunkowy: na konkretne stanowisko i czas albo na kwotę. Kod wpisuje się przy rezerwacji.
+model Voucher {
+  id              String        @id @default(cuid())
+  code            String        @unique
+  kind            String // SIM | AMOUNT
+  simulatorId     String?
+  durationMin     Int?
+  value           Int // grosze: wartość vouchera (dla SIM cena jazdy w dniu zakupu)
+  balance         Int // grosze: ile zostało (SIM: value albo 0 po wykorzystaniu)
+  price           Int // grosze: ile zapłacił kupujący (z dopłatą za wydruk)
+  delivery        String        @default("PDF") // PDF | PRINT (odbiór wydruku w salonie, +10 zł)
+  recipient       String
+  message         String?
+  buyerName       String
+  buyerEmail      String
+  buyerPhone      String?
+  status          String        @default("PENDING") // PENDING | ACTIVE | USED | CANCELLED
+  source          String        @default("ONLINE") // ONLINE | SALON
+  validUntil      DateTime
+  paidAt          DateTime?
+  paymentProvider String?
+  paymentRef      String?
+  paymentMethod   String?
+  sentAt          DateTime?
+  printedAt       DateTime? // wydruk odebrany w salonie
+  createdBy       String?
+  note            String?
+  createdAt       DateTime      @default(now())
+  uses            VoucherUse[]
+
+  @@index([status])
+  @@index([buyerEmail])
+}
+
+model VoucherUse {
+  id        String   @id @default(cuid())
+  voucherId String
+  voucher   Voucher  @relation(fields: [voucherId], references: [id])
+  bookingId String?
+  amount    Int // grosze zdjęte z vouchera (ujemne = zwrot na voucher)
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([voucherId])
 }

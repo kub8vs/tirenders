@@ -2,6 +2,7 @@ import { alarm } from "@/lib/alarm";
 import { markPaid } from "@/lib/bookings";
 import { prisma } from "@/lib/db";
 import { notificationValid, paymentStatus } from "@/lib/payments";
+import { voucherPaid } from "@/lib/vouchers";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,15 @@ export async function POST(req: Request) {
     return new Response("FALSE - signature", { status: 400 });
   }
   try {
-    if (f.tr_status?.toUpperCase() === "TRUE") {
+    if (f.tr_status?.toUpperCase() === "TRUE" && f.tr_crc?.startsWith("V:")) {
+      // Voucher podarunkowy
+      const v = await prisma.voucher.findUnique({ where: { id: f.tr_crc.slice(2) } });
+      if (v?.paymentRef && v.status === "PENDING") {
+        const st = await paymentStatus(v.paymentRef);
+        if (!st) throw new Error(`Nie udało się sprawdzić transakcji ${v.paymentRef}`);
+        if (st.paid) await voucherPaid(v.id, { provider: "tpay", ref: v.paymentRef, method: st.method });
+      }
+    } else if (f.tr_status?.toUpperCase() === "TRUE") {
       const b = await prisma.booking.findUnique({ where: { id: f.tr_crc } });
       if (b?.paymentRef) {
         const st = await paymentStatus(b.paymentRef);

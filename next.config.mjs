@@ -7,6 +7,10 @@ const nextConfig = {
       { source: "/admin/:path*", destination: "/panel/:path*", permanent: true },
     ];
   },
-  experimental: { serverComponentsExternalPackages: ["exceljs", "@prisma/client"] },
+  experimental: {
+    serverComponentsExternalPackages: ["exceljs", "@prisma/client", "pdf-lib", "@pdf-lib/fontkit"],
+    // Grafiki i fonty do PDF vouchera czytane z dysku w funkcjach serwera
+    outputFileTracingIncludes: { "/api/**/*": ["./assets/voucher/**/*"], "/vouchery/**/*": ["./assets/voucher/**/*"] },
+  },
 };
 export default nextConfig;

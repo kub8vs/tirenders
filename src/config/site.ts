@@ -151,3 +151,13 @@ export function groupPercent(count: number, durationMin: number) {
   if (count >= 2 && count >= activeSims().length) return WHOLE_SALON_PERCENT;
   return GROUP_DISCOUNTS.reduce((p, t) => (count >= t.min && durationMin <= t.maxMin && durationMin >= t.minMin && t.percent > p ? t.percent : p), 0 as number);
 }
+
+/** Vouchery podarunkowe (kub 14.12.2026). */
+export const VOUCHER = {
+  validMonths: 12,
+  salonFee: 1000, // grosze: dopłata za zakup vouchera na miejscu w salonie
+  amounts: [100, 200, 300, 500], // zł, szybki wybór przy voucherze kwotowym
+  minAmount: 50,
+  maxAmount: 3000,
+  messageMax: 200,
+};

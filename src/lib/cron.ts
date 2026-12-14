@@ -6,6 +6,7 @@ import { reminder24, reminderSms, reviewEmail } from "./templates";
 import { MIN, zoned } from "./time";
 import { HOURS } from "@/config/site";
 import { fiscalizePending } from "./invoices";
+import { releaseExpiredVoucherHolds, syncVoucher } from "./vouchers";
 
 /** Uruchamiane co minutę (Vercel Cron lub zewnętrzny ping). */
 export async function tick(now = new Date()) {
@@ -28,6 +29,8 @@ export async function tick(now = new Date()) {
     out.expired++;
   }
 
+  await releaseExpiredVoucherHolds().catch(() => null);
+
   // 1b. Siatka bezpieczeństwa: co 10 min sprawdzamy w Tpay nieopłacone rezerwacje z ostatnich 7 dni.
   // Gdy powiadomienie z Tpay zginęło, a klient zapłacił, rezerwacja i tak zostaje opłacona (mail, faktura, paragon).
   if (now.getUTCMinutes() % 10 === 3) {
@@ -43,6 +46,9 @@ export async function tick(now = new Date()) {
       const r = await syncPayment(b).catch(() => null);
       if (r && r.status === "PAID") out.recovered++;
     }
+    // Vouchery opłacone, a bez powiadomienia z Tpay.
+    const vs = await prisma.voucher.findMany({ where: { status: "PENDING", paymentRef: { not: null }, createdAt: { gt: new Date(now.getTime() - 7 * 24 * 60 * MIN) } }, take: 20 });
+    for (const v of vs) await syncVoucher(v).catch(() => null);
   }
 
   // 2. Przypomnienie 24 h przed: tylko mail (potwierdzenia i przypomnienia mailowe są darmowe).

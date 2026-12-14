@@ -42,6 +42,7 @@ export default function Footer({ t }: { t: Dict }) {
               <li><Link href="/jak-dojechac">{t.nav.directions}</Link></li>
               <li><Link href="/cennik">{t.nav.pricing}</Link></li>
               <li><Link href="/rezerwacja">{t.nav.booking}</Link></li>
+              <li><Link href="/vouchery">{t.nav.vouchers}</Link></li>
               <li><Link href="/sklep">{t.nav.shop}</Link></li>
               <li><Link href="/galeria">{t.nav.gallery}</Link></li>
               <li><Link href="/o-nas">{t.nav.about}</Link></li>

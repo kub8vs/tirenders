@@ -161,7 +161,7 @@ function nipOk(raw: string) {
   return sum !== 10 && sum === Number(d[9]);
 }
 
-export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { lang: "pl" | "en"; prefill: Prefill; initialSim?: string; signedIn: boolean }) {
+export default function BookingFlow({ lang, prefill, initialSim, initialCode, signedIn }: { lang: "pl" | "en"; prefill: Prefill; initialSim?: string; initialCode?: string; signedIn: boolean }) {
   const t = T[lang];
   const [duration, setDuration] = useState<number>(30);
   const [dates, setDates] = useState<{ date: string; open: boolean }[]>([]);
@@ -172,8 +172,8 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
   const toggleSim = (id: string) => setSims((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   // Cały salon można zaznaczyć, ale zapłacić online nie: rezerwuje go obsługa po telefonie (panel → Rezerwacja telefoniczna).
   const wholeSalon = sims.length >= activeSims().length;
-  const [form, setForm] = useState({ first: splitName(prefill?.name).first, last: splitName(prefill?.name).last, email: prefill?.email ?? "", phone: prefill?.phone ?? "", code: "", terms: false });
-  const [quote, setQuote] = useState<{ list: number; discount: number; total: number; codeValid: boolean | null; codeApplied: boolean; codePercent?: number; groupPercent: number; promo?: boolean } | null>(null);
+  const [form, setForm] = useState({ first: splitName(prefill?.name).first, last: splitName(prefill?.name).last, email: prefill?.email ?? "", phone: prefill?.phone ?? "", code: (initialCode ?? "").toUpperCase().slice(0, 40), terms: false });
+  const [quote, setQuote] = useState<{ list: number; discount: number; total: number; codeValid: boolean | null; codeApplied: boolean; codePercent?: number; groupPercent: number; promo?: boolean; voucher?: { code: string; kind: string; amount: number; error: string | null } | null } | null>(null);
   const [inv, setInv] = useState({ on: false, nip: "", company: "", street: "", postCode: "", city: "", email: "" });
   const invOk = !inv.on || (nipOk(inv.nip) && inv.company.trim().length > 1 && inv.street.trim().length > 1 && /^\d{2}-?\d{3}$/.test(inv.postCode.trim()) && inv.city.trim().length > 1 && (!inv.email || /\S+@\S+\.\S+/.test(inv.email)));
   const [busy, setBusy] = useState(false);
@@ -271,7 +271,7 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
     if (!ready || busy || wholeSalon) return;
     setBusy(true);
     setError(null);
-    const body = JSON.stringify({ simulatorIds: sims, start, durationMin: duration, firstName: form.first, lastName: form.last, email: form.email, phone: form.phone, discountCode: quote?.codeApplied ? form.code : null, terms: true, lang, method, invoice: inv.on ? { nip: inv.nip, company: inv.company, street: inv.street, postCode: inv.postCode, city: inv.city, email: inv.email } : null });
+    const body = JSON.stringify({ simulatorIds: sims, start, durationMin: duration, firstName: form.first, lastName: form.last, email: form.email, phone: form.phone, discountCode: quote?.codeApplied || (quote?.voucher && !quote.voucher.error) ? form.code : null, terms: true, lang, method, invoice: inv.on ? { nip: inv.nip, company: inv.company, street: inv.street, postCode: inv.postCode, city: inv.city, email: inv.email } : null });
     // Przy tłumie (otwarcie) serwer może chwilowo odpowiedzieć „zajęty”: próbujemy jeszcze dwa razy, w losowym odstępie.
     let res: Response | null = null;
     let d: { error?: string; checkoutUrl?: string } = {};
@@ -297,6 +297,9 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
     else if (d.error === "invalid") setError(t.invalid);
     else if (d.error === "busy") setError(t.busy);
     else if (d.error === "payments_soon") setError(t.paymentsSoon);
+    else if (d.error === "voucher_used") setError(lang === "pl" ? "Ten voucher jest już wykorzystany." : "This voucher has already been used.");
+    else if (d.error === "voucher_expired") setError(lang === "pl" ? "Ten voucher wygasł." : "This voucher has expired.");
+    else if (d.error === "voucher_mismatch") setError(lang === "pl" ? "Voucher jest na inny symulator lub czas jazdy." : "The voucher is for a different simulator or ride time.");
     else setError(t.server);
   };
 
@@ -538,6 +541,12 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
                 <dd>−{(quote.discount / 100).toFixed(0)} zł</dd>
               </div>
             )}
+            {!!quote?.voucher?.amount && !quote.voucher.error && (
+              <div className="sum-promo">
+                <dt>{lang === "pl" ? "Voucher" : "Voucher"} {quote.voucher.code}</dt>
+                <dd>−{(quote.voucher.amount / 100).toFixed(quote.voucher.amount % 100 ? 2 : 0)} zł</dd>
+              </div>
+            )}
           </dl>
           <div className="sum-code">
             <label htmlFor="bk-code">{t.code}</label>
@@ -547,8 +556,20 @@ export default function BookingFlow({ lang, prefill, initialSim, signedIn }: { l
                 {t.apply}
               </button>
             </div>
-            {form.code && quote?.codeValid === true && (quote.codeApplied ? <span className="ok">{t.codeOk}</span> : <span className="hint" style={{ marginTop: 6 }}>{t.codeWeaker}</span>)}
-            {form.code && quote?.codeValid === false && <span className="err">{t.codeBad}</span>}
+            {form.code && quote?.voucher ? (
+              quote.voucher.error ? (
+                <span className="err">
+                  {quote.voucher.error === "used"
+                    ? lang === "pl" ? "Ten voucher jest już wykorzystany." : "This voucher has already been used."
+                    : quote.voucher.error === "expired"
+                      ? lang === "pl" ? "Ten voucher wygasł." : "This voucher has expired."
+                      : lang === "pl" ? "Voucher jest na inny symulator lub czas jazdy. Wybierz ten z vouchera." : "The voucher is for a different simulator or ride time."}
+                </span>
+              ) : (
+                <span className="ok">{lang === "pl" ? "Voucher działa" : "Voucher applied"}</span>
+              )
+            ) : form.code && quote?.codeValid === true && (quote.codeApplied ? <span className="ok">{t.codeOk}</span> : <span className="hint" style={{ marginTop: 6 }}>{t.codeWeaker}</span>)}
+            {form.code && !quote?.voucher && quote?.codeValid === false && <span className="err">{t.codeBad}</span>}
           </div>
           <div className="bk-total">
             <span>{t.total}</span>

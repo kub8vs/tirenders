@@ -120,6 +120,7 @@ export const ADMIN_ACCESS = {
   invoices: ["OWNER", "ACCOUNTING"],
   settlements: ["OWNER"],
   codes: ["OWNER"],
+  vouchers: ["OWNER", "STAFF"], // sprzedaż voucherów w salonie i wydruki
   users: ["OWNER"],
   logs: ["OWNER"],
   tech: ["OWNER"],

@@ -70,9 +70,9 @@ p { margin: 0; }
   .burger[aria-expanded="true"] i:first-child { transform: translateY(3.25px) rotate(45deg); }
   .burger[aria-expanded="true"] i:last-child { transform: translateY(-3.25px) rotate(-45deg); }
   .acct-pill { padding: 0 18px; }
-  .mobile-nav { position: fixed; z-index: 49; inset: 0; background: rgba(0,0,0,.94); backdrop-filter: blur(20px); display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 90px var(--gutter) 40px; opacity: 0; pointer-events: none; transition: opacity .35s; }
+  .mobile-nav { position: fixed; z-index: 49; inset: 0; background: rgba(0,0,0,.94); backdrop-filter: blur(20px); display: flex; flex-direction: column; justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; gap: 6px; padding: 90px var(--gutter) 40px; opacity: 0; pointer-events: none; transition: opacity .35s; }
   .mobile-nav.open { opacity: 1; pointer-events: auto; }
-  .mobile-nav a { font-size: clamp(34px, 9vw, 54px); letter-spacing: -.03em; color: #9a9a9a; }
+  .mobile-nav a { font-size: clamp(28px, 7.6vw, 50px); letter-spacing: -.03em; color: #9a9a9a; }
   .mobile-nav a[aria-current="page"], .mobile-nav a:hover { color: #fff; }
 }
 @media (max-width: 420px) { .acct-pill { display: none; } }
@@ -795,3 +795,40 @@ html[data-intro="on"] .book-fab { opacity: 0; pointer-events: none; }
 
 .rig-card .rig-body, .rig-card .rig-foot { text-shadow: 0 2px 14px rgba(0,0,0,.85); }
 .rig-card .rig-body span { color: #e2e2e2; }
+
+/* Vouchery */
+.v-form { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; align-items: start; margin-top: 30px; }
+.v-side { position: sticky; top: 110px; }
+.v-card { background: #0b0b0b; border: 1px solid var(--line); border-radius: 18px; padding: 22px; display: grid; gap: 16px; }
+.v-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.v-kind { text-align: left; display: grid; gap: 6px; padding: 18px; border-radius: 14px; background: #0e0e0e; border: 1px solid var(--line-2); color: #fff; font: inherit; cursor: pointer; }
+.v-kind b { font-size: 17px; }
+.v-kind small { color: var(--muted); font-size: 13px; }
+.v-kind.on { border-color: #e10600; box-shadow: inset 0 0 0 1px #e10600; background: linear-gradient(180deg, rgba(225,6,0,.12), #0e0e0e); }
+.v-preview { display: grid; gap: 6px; padding: 20px; border-radius: 14px; background: radial-gradient(120% 120% at 0% 100%, rgba(225,6,0,.35), transparent 60%), #141414; border: 1px solid #2a2a2a; }
+.v-preview small { letter-spacing: .3em; font-size: 10.5px; color: #9a9a9a; }
+.v-preview b { font-size: 22px; font-style: italic; font-weight: 800; text-transform: uppercase; overflow-wrap: anywhere; }
+.v-preview span { color: #ff3b30; font-weight: 700; }
+.v-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
+.v-row b { font-size: 24px; }
+.v-note { margin: 0; color: var(--muted); font-size: 13px; }
+.v-err { margin: 0; color: #ff5a52; font-size: 14px; }
+.v-alert { margin: 20px 0 0; padding: 14px 18px; border-radius: 12px; border: 1px solid rgba(225,6,0,.5); background: rgba(225,6,0,.1); color: #ffb3ae; }
+.v-code { margin-top: 26px; padding: 24px; border-radius: 16px; background: #fff; color: #000; display: grid; gap: 6px; border-left: 8px solid #e10600; }
+.v-code small { letter-spacing: .2em; text-transform: uppercase; font-size: 11px; color: #666; }
+.v-code b { font-size: clamp(26px, 6vw, 40px); letter-spacing: .06em; font-family: ui-monospace, monospace; }
+.v-code span { color: #444; font-size: 14px; }
+@media (max-width: 900px) {
+  .v-form { grid-template-columns: 1fr; }
+  .v-side { position: static; }
+}
+@media (max-width: 520px) { .v-kinds { grid-template-columns: 1fr; } }
+.v-main { display: grid; gap: 44px; min-width: 0; }
+.v-main .bk-step h2 { font-size: clamp(24px, 2.4vw, 34px); display: flex; gap: 16px; align-items: baseline; margin: 0 0 22px; }
+.v-main .bk-step h2 span { font-size: 12px; letter-spacing: .2em; color: var(--muted); }
+.v-main .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.v-main .opt { height: 52px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; cursor: pointer; font: inherit; font-size: 14px; color: #bbb; }
+.v-main .opt b { font-size: 18px; font-weight: 500; color: #fff; margin-right: 2px; }
+.v-main .opt.on { background: #fff; color: #000; border-color: #fff; }
+.v-main .opt.on b { color: #000; }
+@media (max-width: 520px) { .v-main .opt { height: 46px; padding: 0 16px; } }
