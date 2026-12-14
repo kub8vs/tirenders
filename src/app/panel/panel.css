@@ -181,3 +181,16 @@
   .adm:not(.hide) .adm-side { padding-bottom: 70px; }
 }
 @media print { .adm-fold { display: none !important; } }
+
+/* Kody rabatowe na telefonie: każdy kod jako karta zamiast szerokiej tabeli */
+@media (max-width: 760px) {
+  .codes-tbl, .codes-tbl tbody { display: block; width: 100%; }
+  .codes-tbl thead { display: none; }
+  .codes-tbl tr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 14px; background: #0b0b0b; }
+  .codes-tbl td { display: grid; gap: 4px; padding: 0; border: 0; min-width: 0; }
+  .codes-tbl td::before { content: attr(data-label); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .codes-tbl td[data-label=""]::before, .codes-tbl td[data-label="Kod"]::before { display: none; }
+  .codes-tbl td[data-label="Kod"] { grid-column: 1 / -1; font-size: 18px; }
+  .codes-tbl td[data-label=""] { grid-column: 1 / -1; }
+  .codes-tbl .chip { justify-self: start; white-space: nowrap; }
+}

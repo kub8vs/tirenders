@@ -63,9 +63,10 @@ const addMonths = (d: Date, m: number) => {
 };
 
 /** Nowy voucher. Online: PENDING + link Tpay. Salon: od razu aktywny (zapłacone na miejscu). */
-export async function createVoucher(input: VoucherInput, opts: { source: "ONLINE" | "SALON"; createdBy?: string; paidOnSite?: boolean; method?: PayMethod }) {
+export async function createVoucher(input: VoucherInput, opts: { source: "ONLINE" | "SALON"; createdBy?: string; paidOnSite?: boolean; method?: PayMethod; price?: number; note?: string }) {
   const value = voucherValue(input);
-  const price = value + (opts.source === "SALON" ? VOUCHER.salonFee : 0); // na miejscu +10 zł
+  // na miejscu +10 zł; panel może podać inną cenę (rabat, np. dla rodziny). Wartość vouchera zostaje pełna.
+  const price = opts.price ?? value + (opts.source === "SALON" ? VOUCHER.salonFee : 0);
   let code = voucherCode();
   for (let i = 0; i < 5 && (await prisma.voucher.findUnique({ where: { code } })); i++) code = voucherCode();
   const v = await prisma.voucher.create({
@@ -85,6 +86,7 @@ export async function createVoucher(input: VoucherInput, opts: { source: "ONLINE
       buyerPhone: input.buyerPhone?.trim() || null,
       source: opts.source,
       createdBy: opts.createdBy ?? null,
+      note: opts.note ?? null,
       validUntil: addMonths(new Date(), VOUCHER.validMonths),
     },
   });
