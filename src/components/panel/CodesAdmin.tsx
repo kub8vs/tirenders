@@ -62,27 +62,27 @@ export default function CodesAdmin({ codes }: { codes: C[] }) {
         <div><button className="btn-white" type="submit" disabled={!f.code || !f.value}>Zapisz kod</button></div>
         {msg && <p className="ok">{msg}</p>}
       </form>
-      <table>
+      <table className="codes-tbl">
         <thead><tr><th>Kod</th><th>Rabat</th><th>Sumuje się</th><th>Gdzie działa</th><th>Użycia</th><th>Ważny do</th><th>Status</th><th /></tr></thead>
         <tbody>
           {codes.map((c) => (
             <tr key={c.code}>
-              <td><b style={{ letterSpacing: ".1em" }}>{c.code}</b></td>
-              <td>{c.percent ? `${c.percent}%` : `${((c.amountOff ?? 0) / 100).toFixed(2)} zł`}</td>
-              <td>
+              <td data-label="Kod"><b style={{ letterSpacing: ".1em" }}>{c.code}</b></td>
+              <td data-label="Rabat">{c.percent ? `${c.percent}%` : `${((c.amountOff ?? 0) / 100).toFixed(2)} zł`}</td>
+              <td data-label="Sumuje się">
                 <button className="chip" type="button" title="Kliknij, żeby zmienić" onClick={() => setStacks(c.code, !c.stacks)}>
                   {c.stacks ? "Tak, sumuje się" : "Nie, większy rabat"}
                 </button>
               </td>
-              <td>
+              <td data-label="Gdzie działa">
                 <button className="chip" type="button" title="Kliknij, żeby zmienić" onClick={() => setWhere(c.code, !c.panelOnly)}>
                   {c.panelOnly ? "Tylko w panelu" : "Strona i panel"}
                 </button>
               </td>
-              <td>{c.uses}{c.maxUses ? ` / ${c.maxUses}` : ""}</td>
-              <td>{c.validTo ?? "—"}</td>
-              <td><span className={`pill ${c.active ? "PAID" : "CANCELLED"}`}>{c.active ? "aktywny" : "wyłączony"}</span></td>
-              <td><button className="chip" type="button" onClick={() => toggle(c.code, !c.active)}>{c.active ? "Wyłącz" : "Włącz"}</button></td>
+              <td data-label="Użycia">{c.uses}{c.maxUses ? ` / ${c.maxUses}` : ""}</td>
+              <td data-label="Ważny do">{c.validTo ?? "—"}</td>
+              <td data-label="Status"><span className={`pill ${c.active ? "PAID" : "CANCELLED"}`}>{c.active ? "aktywny" : "wyłączony"}</span></td>
+              <td data-label=""><button className="chip" type="button" onClick={() => toggle(c.code, !c.active)}>{c.active ? "Wyłącz" : "Włącz"}</button></td>
             </tr>
           ))}
         </tbody>

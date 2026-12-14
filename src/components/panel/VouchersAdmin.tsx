@@ -14,16 +14,26 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("pl-PL", { timeZon
 const STATUS: Record<string, [string, string]> = { ACTIVE: ["aktywny", "PAID"], USED: ["wykorzystany", "COMPLETED"], CANCELLED: ["anulowany", "CANCELLED"] };
 const DURS = [15, 30, 60, 90, 120];
 
-export default function VouchersAdmin({ owner, q, sims, amounts, fee, stats, list }: { owner: boolean; q: string; sims: Sim[]; amounts: number[]; fee: number; stats: { count: number; price: number; balance: number }; list: Row[] }) {
+export default function VouchersAdmin({ owner, q, sims, amounts, fee, codes, stats, list }: { owner: boolean; q: string; sims: Sim[]; amounts: number[]; fee: number; codes: { code: string; percent: number | null; amountOff: number | null }[]; stats: { count: number; price: number; balance: number }; list: Row[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ kind: "SIM", sim: sims[0]?.id ?? "", dur: 30, amount: "200", recipient: "", message: "", name: "", email: "", phone: "" });
+  const [f, setF] = useState({ kind: "SIM", sim: sims[0]?.id ?? "", dur: 30, amount: "200", recipient: "", message: "", name: "", email: "", phone: "", disc: "none", code: "", price: "" });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; id?: string } | null>(null);
   const [exp, setExp] = useState<string | null>(null);
 
   const s = sims.find((x) => x.id === f.sim);
   const value = f.kind === "SIM" ? (s?.prices[f.dur] ?? 0) : Math.round(Number(f.amount.replace(",", ".")) * 100) || 0;
+
+  const full = value + fee;
+  const dc = codes.find((c) => c.code === f.code.trim().toUpperCase());
+  const toPay =
+    f.disc === "price" && f.price.trim() !== ""
+      ? Math.round(Number(f.price.replace(",", ".")) * 100) || 0
+      : f.disc === "code" && dc
+        ? Math.max(0, dc.percent ? Math.round((full * (100 - dc.percent)) / 100) : full - (dc.amountOff ?? 0))
+        : full;
+  const discOk = f.disc === "none" || (f.disc === "code" ? !!dc : f.price.trim() !== "" && !Number.isNaN(Number(f.price.replace(",", "."))));
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -43,15 +53,17 @@ export default function VouchersAdmin({ owner, q, sims, amounts, fee, stats, lis
         buyerName: f.name,
         buyerEmail: f.email,
         buyerPhone: f.phone,
+        discountCode: f.disc === "code" ? f.code.trim() : null,
+        price: f.disc === "price" ? Number(f.price.replace(",", ".")) : null,
       }),
     });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
     if (r.ok) {
       setMsg({ ok: true, text: `Voucher ${d.code} dodany${f.email ? ", wysłany mailem" : ""}.`, id: d.id });
-      setF({ ...f, recipient: "", message: "", name: "", email: "", phone: "" });
+      setF({ ...f, recipient: "", message: "", name: "", email: "", phone: "", disc: "none", code: "", price: "" });
       router.refresh();
-    } else setMsg({ ok: false, text: d.error === "amount" ? "Zła kwota." : "Sprawdź pola (imię obdarowanego min. 2 znaki, kupujący min. 3 znaki, poprawny e-mail)." });
+    } else setMsg({ ok: false, text: d.error === "bad_code" ? "Ten kod rabatowy nie działa." : d.error === "amount" ? "Zła kwota." : "Sprawdź pola (imię obdarowanego min. 2 znaki, kupujący min. 3 znaki, poprawny e-mail)." });
   }
 
   async function act(action: "resend" | "cancel", v: Row) {
@@ -116,10 +128,36 @@ export default function VouchersAdmin({ owner, q, sims, amounts, fee, stats, lis
             <div className="field"><label htmlFor="v-email">E-mail (opcjonalnie)</label><input id="v-email" className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
             <div className="field"><label htmlFor="v-phone">Telefon (opcjonalnie)</label><input id="v-phone" className="input" type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
           </div>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="v-disc">Rabat (np. dla rodziny)</label>
+              <select id="v-disc" className="input" value={f.disc} onChange={(e) => setF({ ...f, disc: e.target.value })}>
+                <option value="none">Bez rabatu</option>
+                <option value="code">Kod rabatowy</option>
+                <option value="price">Własna cena</option>
+              </select>
+            </div>
+            {f.disc === "code" && (
+              <div className="field">
+                <label htmlFor="v-code">Kod rabatowy</label>
+                <input id="v-code" className="input" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} />
+                {f.code.trim() && <small style={{ color: dc ? "#9ff0c0" : "#ff8a80" }}>{dc ? `Kod działa${dc.percent ? ` −${dc.percent}%` : ` −${zl(dc.amountOff ?? 0)}`}` : "Nie ma takiego aktywnego kodu"}</small>}
+              </div>
+            )}
+            {f.disc === "price" && (
+              <div className="field">
+                <label htmlFor="v-price">Cena do zapłaty (zł)</label>
+                <input id="v-price" className="input" inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value.replace(/[^\d,.]/g, "") })} />
+              </div>
+            )}
+          </div>
           <p style={{ margin: 0, fontSize: 15 }}>
-            Wartość vouchera <b>{zl(value)}</b> + zakup w salonie <b>{zl(fee)}</b> = do zapłaty <b style={{ fontSize: 20 }}>{zl(value + fee)}</b>
+            Wartość vouchera <b>{zl(value)}</b> + zakup w salonie <b>{zl(fee)}</b> = <b>{zl(full)}</b>
+            {toPay !== full && <> · po rabacie <s style={{ color: "var(--muted)" }}>{zl(full)}</s></>}
+            <br />Do zapłaty <b style={{ fontSize: 20 }}>{zl(toPay)}</b>
+            {toPay !== full && <small style={{ color: "var(--muted)" }}> (voucher i tak jest na pełną wartość {zl(value)})</small>}
           </p>
-          <div><button className="btn-white" type="submit" disabled={busy || !value || !f.recipient || !f.name}>{busy ? "Zapisuję…" : "Zapisz (zapłacono na miejscu)"}</button></div>
+          <div><button className="btn-white" type="submit" disabled={busy || !value || !f.recipient || !f.name || !discOk}>{busy ? "Zapisuję…" : "Zapisz (zapłacono na miejscu)"}</button></div>
           {msg && (
             <p className={msg.ok ? "ok" : "err"} style={{ margin: 0 }}>
               {msg.text} {msg.id && <a href={`/api/vouchers/${msg.id}/pdf`} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>Otwórz PDF do druku</a>}

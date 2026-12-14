@@ -20,6 +20,10 @@ export default async function Page({ searchParams }: { searchParams: { q?: strin
     take: 200,
     include: { uses: { orderBy: { createdAt: "asc" } } },
   });
+  const now = new Date();
+  const codes = (await prisma.discountCode.findMany({ where: { active: true } }))
+    .filter((c) => (!c.validFrom || c.validFrom <= now) && (!c.validTo || c.validTo >= now) && (c.maxUses == null || c.uses < c.maxUses))
+    .map((c) => ({ code: c.code, percent: c.percent, amountOff: c.amountOff }));
   const sold = await prisma.voucher.aggregate({ where: { status: { in: ["ACTIVE", "USED"] } }, _sum: { price: true, balance: true }, _count: true });
   const sims = SIMULATORS.filter((s) => s.status === "ACTIVE").map((s) => ({ id: s.id, name: s.name, prices: Object.fromEntries(Object.entries(PRICES[s.priceGroup]).map(([d, p]) => [d, Math.round(Number(p) * 100)])) as Record<number, number> }));
   return (
@@ -31,6 +35,7 @@ export default async function Page({ searchParams }: { searchParams: { q?: strin
         sims={sims}
         amounts={VOUCHER.amounts}
         fee={VOUCHER.salonFee}
+        codes={codes}
         stats={{ count: sold._count, price: sold._sum.price ?? 0, balance: sold._sum.balance ?? 0 }}
         list={list.map((v) => ({
           id: v.id,
