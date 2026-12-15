@@ -1,3 +1,4 @@
+import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { Bars, HBars } from "@/components/panel/Charts";
 import PeriodTabs, { periodOf } from "@/components/panel/PeriodTabs";
@@ -31,10 +32,19 @@ export default async function Page({ searchParams }: { searchParams: { p?: strin
 
   // Kanały płatności
   const ch = {
-    online: live.filter((b) => b.source !== "ADMIN" && b.paymentMethod !== "ONSITE"),
-    phone: live.filter((b) => b.source === "ADMIN" && b.paymentMethod !== "ONSITE"),
-    onsite: live.filter((b) => b.paymentMethod === "ONSITE"),
+    online: live.filter((b) => !b.voucherAmount && b.source !== "ADMIN" && b.paymentMethod !== "ONSITE"),
+    phone: live.filter((b) => !b.voucherAmount && b.source === "ADMIN" && b.paymentMethod !== "ONSITE"),
+    onsite: live.filter((b) => !b.voucherAmount && b.paymentMethod === "ONSITE"),
+    voucher: live.filter((b) => b.voucherAmount > 0),
   };
+
+  // Vouchery: sprzedane w okresie (data zapłaty) i wykorzystane na jazdy
+  const until = new Date();
+  const vSold = await prisma.voucher.findMany({ where: { paidAt: { gte: since, lte: until }, status: { in: ["ACTIVE", "USED"] } }, select: { price: true, value: true, source: true } });
+  const vOnline = vSold.filter((v) => v.source === "ONLINE");
+  const vSalon = vSold.filter((v) => v.source === "SALON");
+  const vUsedValue = ch.voucher.reduce((a, b) => a + b.voucherAmount, 0);
+  const vOpen = await prisma.voucher.aggregate({ where: { status: "ACTIVE" }, _sum: { balance: true }, _count: true });
   const chSum = (l: typeof live) => l.reduce((a, b) => a + net(b), 0);
 
   // Obecność (tylko jazdy, które już się zaczęły)
@@ -70,7 +80,7 @@ export default async function Page({ searchParams }: { searchParams: { p?: strin
       <p className="muted" style={{ marginTop: -10, marginBottom: 18, fontSize: 13 }}>Okres {r.from} – {r.to}. Jazdy liczą się w dniu jazdy, także te dopisane wstecz w kalendarzu.</p>
 
       <div className="kpis">
-        <div className="kpi glass"><span>Przychód razem</span><b>{zl(s.totalGross)}</b><small>jazdy {zl(s.revenueGross)} · sklep {zl(s.salesGross)}</small></div>
+        <div className="kpi glass"><span>Przychód razem</span><b>{zl(s.totalGross + vSold.reduce((a, v) => a + v.price, 0))}</b><small>jazdy {zl(s.revenueGross)} · sklep {zl(s.salesGross)} · vouchery {zl(vSold.reduce((a, v) => a + v.price, 0))}</small></div>
         <div className="kpi glass"><span>Jazdy</span><b>{s.count}</b><small>{Math.round(s.minutes / 60)} h na symulatorach</small></div>
         <div className="kpi glass"><span>Średnio za jazdę</span><b>{zl(s.avg)}</b><small>obłożenie {Math.round(s.occupancyAll * 100)}%</small></div>
         <div className="kpi glass"><span>Klienci</span><b>{s.customers.length}</b><small>{newC} nowych · {s.customers.length - newC} wróciło</small></div>
@@ -81,11 +91,20 @@ export default async function Page({ searchParams }: { searchParams: { p?: strin
         <div className="kpi glass"><span>Przez stronę</span><b>{ch.online.length}</b><small>{zl(chSum(ch.online))} · {pctOf(ch.online.length, live.length)} jazd</small></div>
         <div className="kpi glass"><span>Telefon + link</span><b>{ch.phone.length}</b><small>{zl(chSum(ch.phone))} · {pctOf(ch.phone.length, live.length)} jazd</small></div>
         <div className="kpi glass"><span>Na miejscu</span><b>{ch.onsite.length}</b><small>{zl(chSum(ch.onsite))} · {pctOf(ch.onsite.length, live.length)} jazd</small></div>
+        <div className="kpi glass"><span>Z vouchera</span><b>{ch.voucher.length}</b><small>voucherem {zl(vUsedValue)} · dopłaty {zl(chSum(ch.voucher))}</small></div>
         <div className="kpi glass"><span>Odwołania i zwroty</span><b>{s.cancellations.length}</b><small>zwrócono {zl(s.refunds)}</small></div>
       </div>
       <div className="glass panel-box" style={{ marginTop: 12 }}>
         <b style={{ fontWeight: 500, display: "block", marginBottom: 10 }}>Metody płatności</b>
         <HBars fmt={zl} rows={[...s.byMethod.entries()].sort((a, b) => b[1].gross - a[1].gross).map(([k, v]) => ({ label: k, value: v.gross, note: `(${v.count})` }))} />
+      </div>
+
+      <h2>Vouchery</h2>
+      <div className="kpis">
+        <div className="kpi glass"><span>Sprzedane</span><b>{vSold.length}</b><small>{zl(vSold.reduce((a, v) => a + v.price, 0))} wpłat</small></div>
+        <div className="kpi glass"><span>Przez stronę</span><b>{vOnline.length}</b><small>{zl(vOnline.reduce((a, v) => a + v.price, 0))}</small></div>
+        <div className="kpi glass"><span>W salonie</span><b>{vSalon.length}</b><small>{zl(vSalon.reduce((a, v) => a + v.price, 0))}</small></div>
+        <div className="kpi glass"><span>Do wykorzystania</span><b>{vOpen._count}</b><small>{zl(vOpen._sum.balance ?? 0)} na aktywnych voucherach (łącznie)</small></div>
       </div>
 
       <h2>Obecność</h2>
