@@ -133,11 +133,11 @@ export const simById = (id: string) => SIMULATORS.find((s) => s.id === id);
 export const priceFor = (group: PriceGroup, d: Duration) => PRICES[group][d];
 
 // Rabaty grupowe (klient 9.12.2026): kilka stanowisk na tę samą godzinę w jednej rezerwacji.
-// −10%: 2+ stanowiska na krótką jazdę (do 45 min, czyli 15 i 30 min). −20%: 3+ stanowiska na minimum 1 h.
+// kub 15.12: rabat zależy tylko od liczby stanowisk (każda długość jazdy): 2+ −10%, 3+ −20%, cały salon −25%; liczony od sumy.
 // Cały salon = wszystkie aktywne stanowiska naraz, −25%, tylko telefonicznie. Rabat nie łączy się z kodem: liczy się większy.
 export const GROUP_DISCOUNTS = [
-  { min: 2, percent: 10, maxMin: 45, minMin: 0, pl: "2+ stanowiska, jazda do 45 min", en: "2+ rigs, up to 45 min" },
-  { min: 3, percent: 20, maxMin: Infinity, minMin: 60, pl: "3+ stanowiska, minimum 1 h", en: "3+ rigs, at least 1 h" },
+  { min: 2, percent: 10, maxMin: Infinity, minMin: 0, pl: "2+ stanowiska", en: "2+ rigs" },
+  { min: 3, percent: 20, maxMin: Infinity, minMin: 0, pl: "3+ stanowiska", en: "3+ rigs" },
 ] as const;
 export const WHOLE_SALON_PERCENT = 25;
 export const activeSims = () => SIMULATORS.filter((s) => s.status === "ACTIVE");
