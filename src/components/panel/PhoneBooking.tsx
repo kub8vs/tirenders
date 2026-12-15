@@ -24,7 +24,7 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
   const toggle = (id: string) => setF({ ...f, sims: f.sims.includes(id) ? f.sims.filter((x) => x !== id) : [...f.sims, id] });
   const all = f.sims.length === sims.length;
 
-  // Cena z rabatem grupowym (2+ do 45 min −10%, 3+ od 1 h −20%, cały salon −25%), liczona przez serwer.
+  // Cena z rabatem grupowym (2+ −10%, 3+ −20%, cały salon −25%), liczona przez serwer.
   const [q, setQ] = useState<{ list: number; discount: number; total: number; groupPercent: number; promo?: boolean; codeApplied?: boolean; codePercent?: number; codeValid?: boolean | null } | null>(null);
   useEffect(() => {
     if (!f.sims.length) return setQ(null);
