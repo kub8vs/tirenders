@@ -325,7 +325,8 @@ export default function BookingFlow({ lang, prefill, initialSim, initialCode, si
   // rabat pokazywany na kafelku stanowiska (przekreślona cena): promocja otwarcia w wybrany dzień,
   // a poza nią rabat grupowy, jaki byłby z tym stanowiskiem w koszyku
   const promoNow = date ? promoPercent(date) : promoWindow ? OPENING_PROMO.percent : 0;
-  const tileDisc = (s: SimDef) => promoNow || (promoWindow ? 0 : groupPercent(sims.includes(s.id) ? sims.length : sims.length + 1, duration));
+  // kub 15.12: bez „podpowiadanego” rabatu na niewybranych kafelkach; rabat grupowy tylko na zaznaczonych.
+  const tileDisc = (s: SimDef) => promoNow || (sims.includes(s.id) ? pct : 0);
   // następny próg rabatu dla wybranej długości jazdy: ile stanowisk brakuje i ile wtedy procent
   const nextTier = GROUP_DISCOUNTS.filter((t) => duration <= t.maxMin && duration >= t.minMin).find((t) => t.min > sims.length && t.min < nActive && t.percent > pct);
 
