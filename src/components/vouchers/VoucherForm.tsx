@@ -16,6 +16,7 @@ export default function VoucherForm({ lang, sims, amounts, min, max, msgMax }: {
   const [amount, setAmount] = useState(200);
   const [custom, setCustom] = useState("");
   const [f, setF] = useState({ recipient: "", message: "", name: "", email: "", phone: "", terms: false });
+  const [code, setCode] = useState({ text: "", ok: null as null | { code: string; percent: number | null; amountOff: number | null }, bad: false });
   const [inv, setInv] = useState({ on: false, nip: "", company: "", street: "", postCode: "", city: "", email: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -23,6 +24,13 @@ export default function VoucherForm({ lang, sims, amounts, min, max, msgMax }: {
   const s = sims.find((x) => x.id === sim);
   const amt = custom ? Number(custom.replace(",", ".")) : amount;
   const price = useMemo(() => (kind === "SIM" ? (s?.prices[dur] ?? 0) : Math.round(amt * 100)), [kind, s, dur, amt]);
+  const pay = code.ok ? Math.max(0, code.ok.percent ? Math.round((price * (100 - code.ok.percent)) / 100) : price - (code.ok.amountOff ?? 0)) : price;
+  async function checkCode() {
+    const c = code.text.trim();
+    if (!c) return setCode({ text: "", ok: null, bad: false });
+    const d = await fetch(`/api/vouchers/code?code=${encodeURIComponent(c)}`).then((r) => r.json()).catch(() => ({}));
+    setCode({ text: c.toUpperCase(), ok: d.valid ? { code: d.code, percent: d.percent, amountOff: d.amountOff } : null, bad: !d.valid });
+  }
   const amountOk = kind === "SIM" || (amt >= min && amt <= max);
 
   async function submit(e: React.FormEvent) {
@@ -45,6 +53,7 @@ export default function VoucherForm({ lang, sims, amounts, min, max, msgMax }: {
           buyerEmail: f.email,
           buyerPhone: f.phone,
           terms: f.terms,
+          discountCode: code.ok?.code ?? null,
           invoice: inv.on ? { nip: inv.nip, company: inv.company, street: inv.street, postCode: inv.postCode, city: inv.city, email: inv.email } : null,
         }),
       });
@@ -58,6 +67,10 @@ export default function VoucherForm({ lang, sims, amounts, min, max, msgMax }: {
           ? t("Płatności online chwilowo nie działają. Zadzwoń do salonu.", "Online payments are unavailable right now. Please call the venue.")
           : d.error === "rate"
             ? t("Za dużo prób. Spróbuj za kilka minut.", "Too many attempts. Try again in a few minutes.")
+            : d.error === "bad_code"
+              ? t("Ten kod rabatowy nie działa.", "This discount code doesn't work.")
+            : d.error === "free"
+              ? t("Z tym kodem voucher byłby za darmo. Zadzwoń do salonu.", "With this code the voucher would be free. Please call the venue.")
             : d.error === "invoice"
               ? t("Sprawdź dane do faktury (NIP, adres, kod pocztowy).", "Check the invoice details (tax ID, address, postcode).")
             : d.error === "invalid" || d.error === "amount"
@@ -188,7 +201,16 @@ export default function VoucherForm({ lang, sims, amounts, min, max, msgMax }: {
             <b>{f.recipient ? t(`Dla ${f.recipient}`, `For ${f.recipient}`) : t("Dla …", "For …")}</b>
             <span>{kind === "SIM" ? `${dur} min · ${s?.name ?? ""}` : amountOk ? zl(price) : "—"}</span>
           </div>
-          <div className="v-row"><span>{t("Do zapłaty", "Total")}</span><b>{amountOk ? zl(price) : "—"}</b></div>
+          <div className="field" style={{ marginTop: 14 }}>
+            <label htmlFor="v-code">{t("Kod rabatowy (opcjonalnie)", "Discount code (optional)")}</label>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input id="v-code" className="input" style={{ flex: 1, minWidth: 0 }} value={code.text} onChange={(e) => setCode({ text: e.target.value.toUpperCase(), ok: null, bad: false })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); checkCode(); } }} onBlur={() => code.text && !code.ok && checkCode()} />
+              <button type="button" className="btn-ghost" style={{ flex: "none", padding: "0 16px" }} onClick={checkCode} disabled={!code.text.trim()}>{t("Użyj", "Apply")}</button>
+            </div>
+            {code.ok && <small style={{ color: "#7ee08a" }}>{t("Kod działa", "Code applied")}: {code.ok.percent ? `−${code.ok.percent}%` : `−${zl(code.ok.amountOff ?? 0)}`}</small>}
+            {code.bad && <small style={{ color: "#ff8a8a" }}>{t("Ten kod nie działa.", "This code doesn't work.")}</small>}
+          </div>
+          <div className="v-row"><span>{t("Do zapłaty", "Total")}</span><b>{amountOk ? (code.ok && pay !== price ? <><s style={{ opacity: 0.5, fontWeight: 400, marginRight: 8 }}>{zl(price)}</s>{zl(pay)}</> : zl(price)) : "—"}</b></div>
           <p className="v-note">{t("Kod i PDF dostaniesz mailem od razu po zapłacie. Ważny 12 miesięcy.", "You get the code and PDF by email right after payment. Valid 12 months.")}</p>
           {err && <p className="v-err" role="alert">{err}</p>}
           <button type="submit" className="btn-white" style={{ width: "100%", height: 58 }} disabled={busy || !amountOk}>
