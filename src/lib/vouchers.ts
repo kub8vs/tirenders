@@ -4,6 +4,7 @@ import { priceFor, simById, VOUCHER, type Duration } from "@/config/site";
 import { alarm } from "./alarm";
 import { prisma } from "./db";
 import { sendEmail } from "./notify";
+import { issueVoucherDoc } from "./invoices";
 import { gr } from "./pricing";
 import { paymentsLive, testPayAllowed, tpay, type PayMethod } from "./payments";
 import { appUrl, voucherEmail } from "./templates";
@@ -31,6 +32,7 @@ export type VoucherInput = {
   buyerName: string;
   buyerEmail: string;
   buyerPhone?: string | null;
+  invoice?: unknown;
 };
 
 export class VoucherError extends Error {
@@ -84,6 +86,7 @@ export async function createVoucher(input: VoucherInput, opts: { source: "ONLINE
       buyerName: input.buyerName.trim(),
       buyerEmail: input.buyerEmail.trim().toLowerCase(),
       buyerPhone: input.buyerPhone?.trim() || null,
+      ...(input.invoice ? { invoiceBuyer: input.invoice as object } : {}),
       source: opts.source,
       createdBy: opts.createdBy ?? null,
       note: opts.note ?? null,
@@ -120,6 +123,7 @@ export async function voucherPaid(id: string, ref: { provider: string; ref?: str
   const v = await prisma.voucher.findUniqueOrThrow({ where: { id } });
   if (count) {
     await sendVoucher(v).catch((e) => alarm(`voucher ${v.code} (mail)`, e));
+    await issueVoucherDoc(v, voucherTitle(v)).catch((e) => alarm(`voucher ${v.code} (paragon/faktura)`, e));
   }
   return v;
 }

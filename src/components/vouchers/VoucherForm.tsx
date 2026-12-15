@@ -16,6 +16,7 @@ export default function VoucherForm({ lang, sims, amounts, min, max, msgMax }: {
   const [amount, setAmount] = useState(200);
   const [custom, setCustom] = useState("");
   const [f, setF] = useState({ recipient: "", message: "", name: "", email: "", phone: "", terms: false });
+  const [inv, setInv] = useState({ on: false, nip: "", company: "", street: "", postCode: "", city: "", email: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -44,6 +45,7 @@ export default function VoucherForm({ lang, sims, amounts, min, max, msgMax }: {
           buyerEmail: f.email,
           buyerPhone: f.phone,
           terms: f.terms,
+          invoice: inv.on ? { nip: inv.nip, company: inv.company, street: inv.street, postCode: inv.postCode, city: inv.city, email: inv.email } : null,
         }),
       });
       const d = await r.json().catch(() => ({}));
@@ -56,6 +58,8 @@ export default function VoucherForm({ lang, sims, amounts, min, max, msgMax }: {
           ? t("Płatności online chwilowo nie działają. Zadzwoń do salonu.", "Online payments are unavailable right now. Please call the venue.")
           : d.error === "rate"
             ? t("Za dużo prób. Spróbuj za kilka minut.", "Too many attempts. Try again in a few minutes.")
+            : d.error === "invoice"
+              ? t("Sprawdź dane do faktury (NIP, adres, kod pocztowy).", "Check the invoice details (tax ID, address, postcode).")
             : d.error === "invalid" || d.error === "amount"
               ? t("Sprawdź pola formularza.", "Please check the form fields.")
               : t("Coś poszło nie tak. Spróbuj ponownie.", "Something went wrong. Please try again."),
@@ -150,6 +154,21 @@ export default function VoucherForm({ lang, sims, amounts, min, max, msgMax }: {
             </div>
           </div>
           <label className="check" style={{ marginTop: 20 }}>
+            <input type="checkbox" checked={inv.on} onChange={(e) => setInv({ ...inv, on: e.target.checked })} />
+            <span>{t("Chcę fakturę VAT na firmę", "I need a VAT invoice for a company")}</span>
+          </label>
+          {inv.on && (
+            <div className="form-grid" style={{ marginTop: 14 }}>
+              {([["nip", t("NIP", "Tax ID (NIP)"), "off"], ["company", t("Nazwa firmy", "Company name"), "organization"], ["street", t("Ulica i numer", "Street"), "street-address"], ["postCode", t("Kod pocztowy", "Postcode"), "postal-code"], ["city", t("Miasto", "City"), "address-level2"], ["email", t("E-mail do faktury (opcjonalnie)", "Invoice email (optional)"), "email"]] as [keyof typeof inv, string, string][]).map(([k, label, ac]) => (
+                <div className="field" key={k}>
+                  <label htmlFor={`v-inv-${k}`}>{label}</label>
+                  <input id={`v-inv-${k}`} className="input" autoComplete={ac} inputMode={k === "nip" || k === "postCode" ? "numeric" : undefined} value={String(inv[k])} onChange={(e) => setInv({ ...inv, [k]: e.target.value })} required={k !== "email"} />
+                </div>
+              ))}
+              <p className="hint" style={{ gridColumn: "1 / -1", fontSize: 12.5 }}>{t("Fakturę wyślemy mailem zaraz po płatności.", "We e-mail the invoice right after payment.")}</p>
+            </div>
+          )}
+          <label className="check" style={{ marginTop: 14 }}>
             <input type="checkbox" checked={f.terms} onChange={(e) => setF({ ...f, terms: e.target.checked })} required />
             <span>
               {t("Akceptuję ", "I accept the ")}

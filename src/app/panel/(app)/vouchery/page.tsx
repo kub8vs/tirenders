@@ -47,6 +47,8 @@ export default async function Page({ searchParams }: { searchParams: { q?: strin
           email: v.buyerEmail.endsWith(".invalid") ? "" : v.buyerEmail,
           phone: v.buyerPhone ?? "",
           price: v.price,
+          doc: v.invoiceNumber,
+          docError: v.invoiceError,
           value: v.value,
           balance: v.balance,
           kind: v.kind,

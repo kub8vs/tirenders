@@ -231,6 +231,11 @@ model Voucher {
   sentAt          DateTime?
   printedAt       DateTime? // wydruk odebrany w salonie
   createdBy       String?
+  invoiceBuyer    Json? // faktura na firmę (jak przy rezerwacji); brak = paragon
+  invoiceId       String?
+  invoiceNumber   String?
+  invoiceToken    String?
+  invoiceError    String?
   note            String?
   createdAt       DateTime      @default(now())
   uses            VoucherUse[]
