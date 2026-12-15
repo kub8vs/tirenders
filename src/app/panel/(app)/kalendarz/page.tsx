@@ -17,6 +17,10 @@ export default async function Page({ searchParams }: { searchParams: { d?: strin
     where: { start: { gte: from, lt: to }, status: { notIn: ["EXPIRED"] } },
     orderBy: { start: "asc" },
   });
+  // Skąd jest rezerwacja (kolor paska w kalendarzu): strona / telefon / z salonu / voucher.
+  const vUsed = new Set((await prisma.voucherUse.findMany({ where: { bookingId: { in: bookings.map((b) => b.id) }, amount: { gt: 0 } }, select: { bookingId: true } })).map((u) => u.bookingId));
+  const channel = (b: (typeof bookings)[number]) =>
+    b.paymentProvider === "voucher" || vUsed.has(b.id) ? "VOUCHER" : b.source === "ADMIN" ? ((b.note ?? "").startsWith("Z buta") ? "SALON" : "PHONE") : "ONLINE";
   const h = HOURS[dowOf(date)];
   const active = bookings.filter((b) => ["PAID", "COMPLETED", "NO_SHOW"].includes(b.status));
   const revenue = active.reduce((s, b) => s + b.priceGross - b.refundAmount, 0);
@@ -42,7 +46,7 @@ export default async function Page({ searchParams }: { searchParams: { d?: strin
           open={warsaw(date, h.open).toISOString()}
           close={warsaw(date, h.close).toISOString()}
           sims={SIMULATORS.map((s) => ({ id: s.id, name: s.name, active: s.status === "ACTIVE" }))}
-          bookings={bookings.map((b) => ({ id: b.id, code: b.code, simulatorId: b.simulatorId, start: b.start.toISOString(), end: b.end.toISOString(), name: b.name, phone: b.phone, email: b.email, status: b.status, price: b.priceGross, checkedIn: !!b.checkedInAt, source: b.source, time: fmtTime(b.start), note: b.note ?? "", hold: b.holdExpiresAt?.toISOString() ?? null, paid: !!b.paidAt, refunded: b.refundAmount }))}
+          bookings={bookings.map((b) => ({ id: b.id, code: b.code, simulatorId: b.simulatorId, start: b.start.toISOString(), end: b.end.toISOString(), name: b.name, phone: b.phone, email: b.email, status: b.status, price: b.priceGross, checkedIn: !!b.checkedInAt, source: b.source, time: fmtTime(b.start), note: b.note ?? "", hold: b.holdExpiresAt?.toISOString() ?? null, paid: !!b.paidAt, refunded: b.refundAmount, channel: channel(b) }))}
         />
       ) : (
         <p className="notice">Tego dnia salon jest zamknięty (wg godzin otwarcia w konfiguracji).</p>

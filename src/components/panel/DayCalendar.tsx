@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { bufferAfter } from "@/config/site";
 
-type Bk = { id: string; code: string; simulatorId: string; start: string; end: string; name: string; phone: string; email: string; status: string; price: number; checkedIn: boolean; source: string; time: string; note: string; hold?: string | null; paid?: boolean; refunded?: number };
+type Bk = { id: string; code: string; simulatorId: string; start: string; end: string; name: string; phone: string; email: string; status: string; price: number; checkedIn: boolean; source: string; time: string; note: string; hold?: string | null; paid?: boolean; refunded?: number; channel?: string };
 
 const STATUS: Record<string, string> = { PAID: "Opłacona", COMPLETED: "Była", NO_SHOW: "Nie przyszedł", PENDING: "Płaci…", CANCELLED: "Odwołana", REFUNDED: "Zwrot" };
 const PX_PER_MIN = 1.6;
@@ -14,6 +14,13 @@ const LEGEND: [string, string, string][] = [
   ["Klient na miejscu", "rgba(61,220,132,.14)", "rgba(61,220,132,.6)"],
   ["Nie przyszedł", "rgba(255,42,42,.06)", "rgba(255,42,42,.3)"],
 ];
+// Skąd przyszła rezerwacja: kolorowy pasek z lewej + dopisek (kub 15.12).
+const CHANNEL: Record<string, [string, string]> = {
+  ONLINE: ["Ze strony", "#4da3ff"],
+  PHONE: ["Telefonicznie", "#b07cff"],
+  SALON: ["Z salonu", "#ff9f43"],
+  VOUCHER: ["Voucher", "#ff5fa2"],
+};
 const fmt = (iso: string) => new Intl.DateTimeFormat("pl-PL", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Warsaw" }).format(new Date(iso));
 
 export default function DayCalendar({ open, close, sims, bookings, canRefund }: { canRefund: boolean; open: string; close: string; sims: { id: string; name: string; active: boolean }[]; bookings: Bk[] }) {
@@ -85,6 +92,13 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
             {label}
           </span>
         ))}
+        <span style={{ flexBasis: "100%", height: 0 }} />
+        {Object.values(CHANNEL).map(([label, c]) => (
+          <span key={label} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <i style={{ width: 5, height: 16, borderRadius: 3, background: c }} />
+            {label}
+          </span>
+        ))}
         <span style={{ color: "var(--muted)" }}>Puste pole = termin wolny i widoczny dla klientów na stronie.</span>
       </div>
       <div style={{ overflowX: "auto", border: "1px solid var(--line)", borderRadius: 14 }}>
@@ -125,10 +139,11 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
                         border: `1px solid ${b.checkedIn ? "rgba(61,220,132,.6)" : b.status === "PENDING" ? "rgba(255,200,0,.5)" : dead ? "rgba(255,42,42,.3)" : "rgba(255,255,255,.25)"}`,
                         background: dead ? "rgba(255,42,42,.06)" : b.status === "PENDING" ? "rgba(255,200,0,.08)" : b.checkedIn ? "rgba(61,220,132,.14)" : "rgba(255,255,255,.1)",
                         opacity: dead ? 0.5 : 1, fontSize: 12, lineHeight: 1.25, color: "#fff",
+                        boxShadow: `inset 4px 0 0 ${CHANNEL[b.channel ?? "ONLINE"]?.[1] ?? "transparent"}`, paddingLeft: 11,
                       }}
                     >
                       <b style={{ fontWeight: 500 }}>{b.time}</b> {b.name}
-                      <small style={{ display: "block", color: "#aaa" }}>{b.checkedIn ? "Na miejscu" : b.status === "PENDING" && b.hold ? `Płaci, trzymamy do ${fmt(b.hold)}` : STATUS[b.status] ?? b.status}{b.source === "ADMIN" ? " · tel." : ""}</small>
+                      <small style={{ display: "block", color: "#aaa" }}>{b.checkedIn ? "Na miejscu" : b.status === "PENDING" && b.hold ? `Płaci, trzymamy do ${fmt(b.hold)}` : STATUS[b.status] ?? b.status}<span style={{ color: CHANNEL[b.channel ?? "ONLINE"]?.[1] }}> · {CHANNEL[b.channel ?? "ONLINE"]?.[0]}</span></small>
                     </button>
                   );
                 })}
@@ -170,6 +185,7 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
             {sel.phone && sel.phone !== "-" && <span style={{ color: "#aaa" }}>{sel.phone}</span>}
             {!sel.email.endsWith(".invalid") && <span style={{ color: "#aaa", wordBreak: "break-all" }}>{sel.email}</span>}
             {canRefund && <span>{(sel.price / 100).toFixed(2)} zł</span>}
+            <span style={{ color: CHANNEL[sel.channel ?? "ONLINE"]?.[1] }}>Źródło: {CHANNEL[sel.channel ?? "ONLINE"]?.[0]}</span>
             {sel.note && <span style={{ color: "#aaa" }}>Notatka: {sel.note}</span>}
           </div>
           {["PAID", "COMPLETED", "NO_SHOW"].includes(sel.status) && (

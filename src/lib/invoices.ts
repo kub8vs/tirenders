@@ -33,9 +33,9 @@ export const InvoiceBuyer = z.object({
 });
 export type InvoiceBuyer = z.infer<typeof InvoiceBuyer>;
 
-async function api<T>(path: string, body?: unknown): Promise<T> {
+async function api<T>(path: string, body?: unknown, method?: "PUT"): Promise<T> {
   const r = await fetch(`${host()}${path}`, {
-    method: body === undefined ? "GET" : "POST",
+    method: method ?? (body === undefined ? "GET" : "POST"),
     headers: { Authorization: `Bearer ${process.env.FAKTUROWNIA_API_TOKEN}`, "Content-Type": "application/json", Accept: "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(15_000),
@@ -318,4 +318,16 @@ export async function fiscalizePending(opts: { only?: string; force?: boolean } 
     }
   }
   return out;
+}
+
+/**
+ * Voucher wykorzystany na rezerwację: dopisujemy jej termin do notatki dokumentu vouchera w Fakturowni
+ * (kub 15.12). Notatka wewnętrzna nie zmienia kwot ani danych fiskalnych.
+ */
+export async function noteVoucherBooking(voucherCode: string, line: string) {
+  const v = await prisma.voucher.findUnique({ where: { code: voucherCode } });
+  if (!v?.invoiceId || !invoicesLive()) return;
+  const cur = await api<{ internal_note?: string | null }>(`/invoices/${v.invoiceId}.json`);
+  const note = [cur.internal_note?.trim(), line].filter(Boolean).join("\n");
+  await api(`/invoices/${v.invoiceId}.json`, { invoice: { internal_note: note } }, "PUT");
 }

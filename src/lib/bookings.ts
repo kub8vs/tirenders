@@ -10,7 +10,7 @@ import { serviceBlocks, services } from "./sims";
 import { appUrl, cancelledEmail, confirmationEmail, rescheduledEmail, staffEmail } from "./templates";
 import { MIN, zoned } from "./time";
 import { alarm } from "./alarm";
-import { InvoiceBuyer, invoicesLive, issueInvoice, issueReceipt, receiptsLive } from "./invoices";
+import { InvoiceBuyer, invoicesLive, issueInvoice, issueReceipt, receiptsLive, noteVoucherBooking } from "./invoices";
 import { bookingCode } from "./tokens";
 
 export class BookingError extends Error {
@@ -242,6 +242,13 @@ async function markOnePaid(bookingId: string, ref: { provider: string; ref?: str
     if (net <= 0 && !(await takeFromVoucher(prisma, updated.voucherCode, b.id, updated.voucherAmount, v?.kind === "SIM"))) await alarm(`voucher ${updated.voucherCode} (rezerwacja ${updated.code} opłacona po wygaśnięciu, voucher już wykorzystany)`, new Error("voucher"));
   }
   if (updated.discountCode) await prisma.discountCode.update({ where: { code: updated.discountCode }, data: { uses: { increment: 1 } } }).catch(() => null);
+  if (updated.voucherCode && updated.voucherAmount > 0) {
+    // Termin jazdy z vouchera: w historii vouchera i w notatce jego dokumentu w Fakturowni.
+    const when = new Intl.DateTimeFormat("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Warsaw" }).format(updated.start);
+    const line = `Rezerwacja ${updated.code}: ${when}, ${updated.durationMin} min, ${simById(updated.simulatorId)?.name ?? updated.simulatorId}`;
+    await prisma.voucherUse.updateMany({ where: { bookingId: updated.id, amount: { gt: 0 } }, data: { note: line } }).catch(() => null);
+    await noteVoucherBooking(updated.voucherCode, line).catch((e) => alarm(`voucher ${updated.voucherCode} (notatka w Fakturowni)`, e));
+  }
   await afterPaid(updated);
   return updated;
 }
