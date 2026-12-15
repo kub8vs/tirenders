@@ -13,5 +13,6 @@ export const VoucherBody = z.object({
   buyerEmail: z.string().trim().email().max(160),
   buyerPhone: z.union([z.string().trim().regex(/^[+\d][\d\s-]{8,18}$/), z.literal("")]).optional().nullable(),
   invoice: z.unknown().optional().nullable(),
+  discountCode: z.string().trim().max(40).optional().nullable(),
   terms: z.literal(true),
 });
