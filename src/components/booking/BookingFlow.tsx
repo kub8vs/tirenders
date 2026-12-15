@@ -585,8 +585,8 @@ export default function BookingFlow({ lang, prefill, initialSim, initialCode, si
             <div className="whole" role="status">
               <p>{t.wholeSalon}</p>
               {SITE.groupPhones.map((p) => (
-                <a key={p} className="btn-white" href={`tel:${p.replace(/\s/g, "")}`} style={{ width: "100%", height: 58, marginTop: 8 }}>
-                  {t.callUs}: {p}
+                <a key={p} className="btn-white" href={`tel:${p.replace(/\s/g, "")}`} style={{ width: "100%", minHeight: 54, height: "auto", padding: "10px 16px" }}>
+                  {lang === "pl" ? "Zadzwoń" : "Call"}: {p}
                 </a>
               ))}
             </div>
@@ -639,9 +639,9 @@ export default function BookingFlow({ lang, prefill, initialSim, initialCode, si
         .days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
         .day { flex: 0 0 auto; width: 74px; height: 92px; border-radius: 16px; border: 1px solid var(--line-2); background: #090909; display: grid; place-items: center; align-content: center; gap: 2px; cursor: pointer; }
         .day b { font-size: 26px; font-weight: 500; line-height: 1.1; }
-        .whole { display: grid; gap: 14px; padding: 18px; border-radius: 16px; border: 1px solid rgba(255,42,42,.45); background: rgba(255,42,42,.08); }
+        .whole { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 10px; padding: 18px; border-radius: 16px; border: 1px solid rgba(255,42,42,.45); background: rgba(255,42,42,.08); }
         .whole p { margin: 0; color: #eee; line-height: 1.5; }
-        .whole .btn-white { display: inline-flex; align-items: center; justify-content: center; }
+        .whole .btn-white { display: inline-flex; align-items: center; justify-content: center; white-space: normal; text-align: center; }
         .day small { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
         .day.on { background: #fff; color: #000; border-color: #fff; }
         .day.on small { color: #555; }
@@ -675,11 +675,11 @@ export default function BookingFlow({ lang, prefill, initialSim, initialCode, si
         .promo-actions { display: flex; gap: 8px; flex-wrap: wrap; }
         .promo-actions :global(.btn-ghost) { height: 44px; }
         .bk-side { position: sticky; top: 100px; min-width: 0; }
-        .bk-sum { padding: 24px; display: grid; gap: 16px; }
+        .bk-sum { padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
         dl { margin: 0; display: grid; }
         dl div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
-        dt { color: var(--muted); }
-        dd { margin: 0; text-align: right; }
+        dt { color: var(--muted); flex: none; }
+        dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
         .bk-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 4px; }
         .bk-total b { font-size: 34px; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
         @media (max-width: 980px) { .bk-final { grid-template-columns: minmax(0, 1fr); } .bk-side { position: static; } }
