@@ -3,7 +3,8 @@ import VouchersAdmin from "@/components/panel/VouchersAdmin";
 import { PRICES, SIMULATORS, VOUCHER } from "@/config/site";
 import { staffUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { voucherTitle } from "@/lib/vouchers";
+import { issueMissingVoucherDocs } from "@/lib/invoices";
+import { syncVoucher, voucherTitle } from "@/lib/vouchers";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,10 @@ export default async function Page({ searchParams }: { searchParams: { q?: strin
   const me = await staffUser("vouchers");
   if (!me) redirect("/panel");
   const q = (searchParams.q ?? "").trim();
+  // Przy wejściu do zakładki: dociągamy płatności z Tpay i wystawiamy brakujące paragony/faktury.
+  const pending = await prisma.voucher.findMany({ where: { status: "PENDING", paymentRef: { not: null }, createdAt: { gte: new Date(Date.now() - 7 * 864e5) } }, take: 10 });
+  for (const p of pending) await syncVoucher(p).catch(() => null);
+  await issueMissingVoucherDocs(voucherTitle).catch(() => 0);
   const list = await prisma.voucher.findMany({
     where: {
       status: { not: "PENDING" },
