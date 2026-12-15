@@ -12,6 +12,14 @@ import Split from "@/components/Split";
 import VideoLoop from "@/components/VideoLoop";
 import { REEL } from "@/config/media";
 import { getDict, getLang, tr } from "@/lib/i18n";
+import { googleVerification } from "@/lib/siteSettings";
+import type { Metadata } from "next";
+
+// Kod weryfikacji Google Search Console wklejany przez właściciela w panelu (Strona i odwiedziny).
+export async function generateMetadata(): Promise<Metadata> {
+  const google = await googleVerification();
+  return google ? { verification: { google } } : {};
+}
 
 export default function Home() {
   const d = getDict();

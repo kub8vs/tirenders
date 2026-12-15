@@ -255,3 +255,10 @@ model VoucherUse {
 
   @@index([voucherId])
 }
+
+/// Proste ustawienia strony zmieniane z panelu (np. kod weryfikacji Google Search Console).
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @default(now()) @updatedAt
+}

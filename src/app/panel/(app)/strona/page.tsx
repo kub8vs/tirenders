@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { Bars, HBars } from "@/components/panel/Charts";
 import PeriodTabs, { periodOf } from "@/components/panel/PeriodTabs";
+import GoogleVerify from "@/components/panel/GoogleVerify";
 import { staffUser } from "@/lib/auth";
+import { googleVerification } from "@/lib/siteSettings";
 import { prisma } from "@/lib/db";
 import { lastDays } from "@/lib/stats";
 import { addDays, todayWarsaw, warsaw } from "@/lib/time";
@@ -13,12 +15,15 @@ const DEVICE: Record<string, string> = { mobile: "Telefon", desktop: "Komputer",
 const PAGE: Record<string, string> = { "/": "Strona główna", "/rezerwacja": "Rezerwacja", "/oferta": "Nasze symulatory", "/cennik": "Cennik", "/faq": "FAQ", "/o-nas": "O nas", "/regulamin": "Regulamin", "/sklep": "Sklep" };
 
 export default async function Page({ searchParams }: { searchParams: { p?: string } }) {
-  if (!(await staffUser("site"))) redirect("/panel");
+  const me = await staffUser("site");
+  if (!me) redirect("/panel");
   const days = periodOf(searchParams.p);
+  const gv = me.role === "OWNER" ? <GoogleVerify current={await googleVerification()} /> : null;
   if (!analyticsReady())
     return (
       <>
         <h1>Strona i odwiedziny</h1>
+        {gv}
         <div className="glass panel-box" style={{ maxWidth: 680, display: "grid", gap: 10 }}>
           <b style={{ fontWeight: 500 }}>Potrzebny jeden klucz z Vercela</b>
           <p className="muted">Statystyki odwiedzin zbiera Vercel. Żeby pokazać je tutaj, właściciel strony dodaje raz token:</p>
@@ -47,6 +52,7 @@ export default async function Page({ searchParams }: { searchParams: { p?: strin
     <>
       <div className="head">
         <h1>Strona i odwiedziny</h1>
+        {gv}
         <PeriodTabs base="/panel/strona" current={days} />
       </div>
       {daily === null && <p className="err" style={{ marginBottom: 16 }}>Vercel nie odpowiedział albo token jest nieprawidłowy. Spróbuj za chwilę.</p>}
