@@ -1,4 +1,4 @@
-import { Prisma, type Booking } from "@prisma/client";
+import { Prisma, type Booking, type Voucher } from "@prisma/client";
 import { z } from "zod";
 import { SITE, simById } from "@/config/site";
 import { prisma } from "./db";
@@ -171,6 +171,62 @@ export async function issueReceipt(b: Booking) {
     await prisma.booking.updateMany({ where: { id: { in: ids } }, data: { invoiceError: `Paragon: ${String(e).slice(0, 280)}` } });
     throw e;
   }
+}
+
+/**
+ * Voucher podarunkowy = bon jednego przeznaczenia (jedna usługa, jedna stawka VAT), więc VAT przy sprzedaży:
+ * faktura na firmę albo paragon w Fakturowni od razu po zapłacie. Jazda opłacona potem voucherem nie dostaje
+ * drugiego paragonu (rezerwacje z ceną 0 są pomijane, przy dopłacie paragon jest tylko na dopłatę).
+ */
+export async function issueVoucherDoc(v: Voucher, title: string) {
+  if (v.invoiceNumber || v.price <= 0 || !invoicesLive()) return null;
+  if (!["ACTIVE", "USED"].includes(v.status) || !v.paidAt || v.paymentProvider === "test") return null;
+  const buyer = v.invoiceBuyer ? InvoiceBuyer.safeParse(v.invoiceBuyer) : null;
+  if (!buyer && !receiptsLive()) return null;
+  if (buyer && !buyer.success) {
+    await prisma.voucher.update({ where: { id: v.id }, data: { invoiceError: "Błędne dane firmy (NIP albo adres)." } });
+    throw new Error("Błędne dane do faktury (voucher)");
+  }
+  const vat = Number(process.env.FAKTUROWNIA_VAT ?? SITE.vatRate);
+  const noMail = v.buyerEmail.endsWith(".invalid");
+  const email = (buyer?.success && buyer.data.email) || (noMail ? "" : v.buyerEmail);
+  const common = {
+    issue_date: day(new Date()),
+    sell_date: day(v.paidAt),
+    place: "Warszawa",
+    buyer_email: email,
+    payment_type: METHOD[v.paymentMethod ?? ""] ?? (v.paymentProvider === "onsite" ? "card" : "Tpay"),
+    status: "paid",
+    paid: (v.price / 100).toFixed(2),
+    paid_date: day(v.paidAt),
+    payment_to_kind: "off",
+    oid: `V-${v.code}`,
+    oid_unique: "yes",
+    positions: [{ name: `Voucher podarunkowy 2Real Simracing: ${title} (kod ${v.code})`, quantity: 1, total_price_gross: (v.price / 100).toFixed(2), tax: vat }],
+  };
+  try {
+    let invoice: Record<string, unknown>;
+    if (buyer?.success) {
+      const b = buyer.data;
+      invoice = { ...common, kind: "vat", buyer_name: b.company, buyer_tax_no: b.nip.replace(/\D/g, ""), buyer_street: b.street, buyer_post_code: b.postCode.includes("-") ? b.postCode : `${b.postCode.slice(0, 2)}-${b.postCode.slice(2)}`, buyer_city: b.city, buyer_country: "PL", buyer_person: "", description: `Voucher ${v.code}` };
+    } else invoice = { ...common, kind: "receipt", buyer_name: v.buyerName };
+    const r = await api<{ id: number; number: string; token: string }>("/invoices.json", { invoice });
+    await prisma.voucher.update({ where: { id: v.id }, data: { invoiceId: String(r.id), invoiceNumber: r.number, invoiceToken: r.token, invoiceError: null } });
+    if (email) await api(`/invoices/${r.id}/send_by_email.json?email_to=${encodeURIComponent(email)}&email_pdf=true`, {}).catch(() => {});
+    return { number: r.number };
+  } catch (e) {
+    await prisma.voucher.update({ where: { id: v.id }, data: { invoiceError: String(e).slice(0, 300) } });
+    throw e;
+  }
+}
+
+/** Zaległe dokumenty za vouchery (np. sprzedane przed podpięciem Fakturowni 15.12.2026). */
+export async function issueMissingVoucherDocs(title: (v: Voucher) => string) {
+  if (!invoicesLive()) return 0;
+  const list = await prisma.voucher.findMany({ where: { status: { in: ["ACTIVE", "USED"] }, invoiceNumber: null, invoiceError: null, price: { gt: 0 }, paymentProvider: { in: ["tpay", "onsite"] } }, take: 10 });
+  let n = 0;
+  for (const v of list) if (await issueVoucherDoc(v, title(v)).catch((e) => (console.error(`[alarm] dokument voucher ${v.code}:`, String(e).slice(0, 300)), null))) n++;
+  return n;
 }
 
 /** Ponowna wysyłka już wystawionej faktury mailem. */

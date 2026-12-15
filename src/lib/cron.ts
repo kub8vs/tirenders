@@ -5,8 +5,8 @@ import { expireCheckout } from "./payments";
 import { reminder24, reminderSms, reviewEmail } from "./templates";
 import { MIN, zoned } from "./time";
 import { HOURS } from "@/config/site";
-import { fiscalizePending } from "./invoices";
-import { releaseExpiredVoucherHolds, syncVoucher } from "./vouchers";
+import { fiscalizePending, issueMissingVoucherDocs } from "./invoices";
+import { releaseExpiredVoucherHolds, syncVoucher, voucherTitle } from "./vouchers";
 
 /** Uruchamiane co minutę (Vercel Cron lub zewnętrzny ping). */
 export async function tick(now = new Date()) {
@@ -30,6 +30,7 @@ export async function tick(now = new Date()) {
   }
 
   await releaseExpiredVoucherHolds().catch(() => null);
+  await issueMissingVoucherDocs(voucherTitle).catch(() => null);
 
   // 1b. Siatka bezpieczeństwa: co 10 min sprawdzamy w Tpay nieopłacone rezerwacje z ostatnich 7 dni.
   // Gdy powiadomienie z Tpay zginęło, a klient zapłacił, rezerwacja i tak zostaje opłacona (mail, faktura, paragon).

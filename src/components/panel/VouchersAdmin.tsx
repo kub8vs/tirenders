@@ -8,6 +8,7 @@ type Row = {
   id: string; code: string; title: string; recipient: string; message: string | null; buyer: string; email: string; phone: string;
   price: number; value: number; balance: number; kind: string; status: string; source: string; created: string; validUntil: string;
   uses: { amount: number; note: string; at: string }[];
+  doc: string | null; docError: string | null;
 };
 const zl = (gr: number) => `${(gr / 100).toLocaleString("pl-PL", { minimumFractionDigits: gr % 100 ? 2 : 0, maximumFractionDigits: 2 })} zł`;
 const day = (iso: string) => new Date(iso).toLocaleDateString("pl-PL", { timeZone: "Europe/Warsaw" });
@@ -179,7 +180,7 @@ export default function VouchersAdmin({ owner, q, sims, amounts, fee, codes, sta
               <Fragment key={v.id}>
                 <tr>
                   <td><b style={{ letterSpacing: ".06em", whiteSpace: "nowrap" }}>{v.code}</b><br /><small style={{ color: "var(--muted)" }}>{v.source === "SALON" ? "salon" : "strona"} · {day(v.created)}</small></td>
-                  <td>{v.title}<br /><small style={{ color: "var(--muted)" }}>zapłacono {zl(v.price)}</small></td>
+                  <td>{v.title}<br /><small style={{ color: "var(--muted)" }}>zapłacono {zl(v.price)}{v.doc ? ` · ${v.doc}` : v.docError ? " · błąd Fakturowni" : ""}</small></td>
                   <td>{v.recipient}</td>
                   <td>{v.buyer}{v.email && <><br /><small style={{ color: "var(--muted)" }}>{v.email}</small></>}{v.phone && <><br /><small style={{ color: "var(--muted)" }}>{v.phone}</small></>}</td>
                   <td>{zl(v.balance)}{v.balance !== v.value && <><br /><small style={{ color: "var(--muted)" }}>z {zl(v.value)}</small></>}</td>
