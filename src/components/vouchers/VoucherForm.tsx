@@ -83,7 +83,13 @@ export default function VoucherForm({ lang, sims, amounts, min, max, msgMax }: {
     setBusy(false);
   }
 
+  const W = 436.535, H = 314.646;
+  const box = (b: number[]) => ({ left: `${(b[0] / W) * 100}%`, top: `${(b[1] / H) * 100}%`, width: `${((b[2] - b[0]) / W) * 100}%`, height: `${((b[3] - b[1]) / H) * 100}%` });
+  const fs = (pt: number) => `${(pt / W) * 100}cqw`;
+  const until = new Date(); until.setFullYear(until.getFullYear() + 1);
+  const untilTxt = new Intl.DateTimeFormat("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" }).format(until);
   return (
+    <>
     <form className="v-form" onSubmit={submit}>
       <div className="v-main">
         <section className="bk-step">
@@ -194,7 +200,7 @@ export default function VoucherForm({ lang, sims, amounts, min, max, msgMax }: {
       </div>
 
       <aside className="v-side">
-        <div className="v-card">
+        <div className="vp-card">
           <p className="eyebrow" style={{ margin: 0 }}>{t("Podsumowanie", "Summary")}</p>
           <div className="v-preview">
             <small>VOUCHER 2REAL</small>
@@ -219,5 +225,47 @@ export default function VoucherForm({ lang, sims, amounts, min, max, msgMax }: {
         </div>
       </aside>
     </form>
+    <section className="v-prev" aria-label={t("Podgląd vouchera", "Voucher preview")}>
+      <h2>{t("Tak będzie wyglądał Twój voucher", "This is how your voucher will look")}</h2>
+      <p>{t("Podgląd zmienia się na żywo, gdy wpisujesz dane powyżej. Kod i datę ważności nadamy po zakupie.", "The preview updates as you type above. The code and expiry date are set after purchase.")}</p>
+      <div className="v-prev-pair">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="vp-card" src="/img/voucher-przod.webp" alt={t("Przód vouchera", "Voucher front")} loading="lazy" />
+        <div className="vp-card vp-back">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/img/voucher-tyl.webp" alt={t("Tył vouchera z Twoimi danymi", "Voucher back with your details")} loading="lazy" />
+          <div className="vp-box" style={box([208.1, 108.6, 407.1, 146.6])}>
+            <b style={{ fontSize: fs(13.5) }}>{(f.recipient || t("Imię i nazwisko", "Name")).toUpperCase()}</b>
+            {f.message && <i style={{ fontSize: fs(6.2) }}>„{f.message.length > 110 ? f.message.slice(0, 110) + "…" : f.message}”</i>}
+          </div>
+          <div className="vp-box" style={box([193.7, 175.4, 407.1, 214.0])}>
+            {kind === "SIM" ? (
+              <b style={{ fontSize: fs(14) }}>{`${dur} MIN · ${(s?.name ?? "").toUpperCase()}`}</b>
+            ) : (
+              <>
+                <b style={{ fontSize: fs(20), color: "#db1a1f" }}>{amountOk ? `${Math.round(amt)} ZŁ` : "— ZŁ"}</b>
+                <i style={{ fontSize: fs(6.5), fontStyle: "normal" }}>na dowolne stanowisko</i>
+              </>
+            )}
+          </div>
+          <div className="vp-box" style={box([178.0, 242.8, 311.5, 280.1])}><b style={{ fontSize: fs(14) }}>2R-XXXX-XXXX</b></div>
+          <div className="vp-box" style={box([320.7, 242.8, 407.1, 280.1])}><b style={{ fontSize: fs(12) }}>{untilTxt}</b></div>
+        </div>
+      </div>
+      <style>{`
+        .v-prev { margin-top: clamp(48px, 7vw, 96px); text-align: center; }
+        .v-prev h2 { font-size: clamp(26px, 3vw, 40px); letter-spacing: -.02em; margin: 0 0 10px; }
+        .v-prev p { color: var(--muted); margin: 0 auto 28px; max-width: 560px; }
+        .v-prev-pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2.4vw, 32px); }
+        .vp-card { display: block; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 24px 70px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08); }
+        .vp-back { position: relative; container-type: inline-size; overflow: hidden; }
+        .vp-back img { display: block; width: 100%; height: auto; }
+        .vp-box { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #121214; line-height: 1.15; padding: 0 2%; box-sizing: border-box; overflow: hidden; }
+        .vp-box b { font-weight: 800; font-style: italic; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 .2em; }
+        .vp-box i { color: #4c4c52; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        @media (max-width: 760px) { .v-prev-pair { grid-template-columns: 1fr; } }
+      `}</style>
+    </section>
+    </>
   );
 }

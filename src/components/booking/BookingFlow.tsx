@@ -381,7 +381,10 @@ export default function BookingFlow({ lang, prefill, initialSim, initialCode, si
                   {i === 2 && (
                     <span className="tier-tel">
                       {SITE.groupPhones.map((n) => (
-                        <a key={n} href={`tel:${n.replace(/\s/g, "")}`}>{n}</a>
+                        <a key={n} href={`tel:${n.replace(/\s/g, "")}`}>
+                          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
+                          {n}
+                        </a>
                       ))}
                     </span>
                   )}
@@ -672,19 +675,19 @@ export default function BookingFlow({ lang, prefill, initialSim, initialCode, si
         .promo-head { display: grid; gap: 4px; }
         .promo-head b { font-size: 18px; font-weight: 500; }
         .promo-head span { color: var(--muted); font-size: 14px; }
-        .promo-tiers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-        .promo-tiers li { border: 1px solid var(--line-2); border-radius: 14px; padding: 12px; display: grid; gap: 2px; transition: background .3s, color .3s, border-color .3s; }
-        .promo-tiers b { font-size: 22px; font-weight: 500; letter-spacing: -.02em; }
-        .promo-tiers span { font-size: 12px; color: var(--muted); }
+        .promo-tiers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .promo-tiers li { border: 1px solid var(--line-2); border-radius: 16px; padding: 16px 18px; display: grid; gap: 4px; background: rgba(255,255,255,.03); transition: background .3s, color .3s, border-color .3s; }
+        .promo-tiers b { font-size: 26px; font-weight: 600; letter-spacing: -.03em; line-height: 1; }
+        .promo-tiers span { font-size: 13px; color: var(--muted); }
         .promo-tiers li.hit { background: #fff; color: #000; border-color: #fff; }
         .promo-tiers li.hit span { color: #555; }
-        .promo-tiers li.big { grid-column: 1 / -1; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; border-color: rgba(225,29,42,.55); background: rgba(225,29,42,.08); }
-        .promo-tiers li.big b { grid-row: span 2; font-size: 30px; }
-        .promo-tiers li.big > span:not(.tier-tel) { font-size: 14px; color: var(--fg, #fff); }
-        .tier-tel { display: flex; flex-wrap: wrap; gap: 6px 14px; }
-        .tier-tel a { font-size: 17px; font-weight: 600; color: #fff; text-decoration: none; letter-spacing: .01em; }
-        .tier-tel a::before { content: "☎ "; color: #e11d2a; }
-        .promo-tiers li.big.hit .tier-tel a { color: #000; }
+        .promo-tiers li.big { grid-column: 1 / -1; gap: 10px; padding: 18px; border-color: rgba(225,29,42,.6); background: linear-gradient(135deg, rgba(225,29,42,.18), rgba(225,29,42,.04)); }
+        .promo-tiers li.big b { font-size: 34px; }
+        .promo-tiers li.big > span:not(.tier-tel) { font-size: 14px; color: #fff; }
+        .tier-tel { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 4px; }
+        .tier-tel a { display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 999px; background: #e11d2a; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; letter-spacing: .01em; }
+        .tier-tel a svg { width: 16px; height: 16px; flex: none; }
+        .promo-tiers li.big.hit { background: #fff; } .promo-tiers li.big.hit > span:not(.tier-tel) { color: #000; }
         .promo-state { font-size: 13.5px; color: #9ff0c0; min-height: 1.2em; margin: 0; }
         .promo-actions { display: flex; gap: 8px; flex-wrap: wrap; }
         .promo-actions :global(.btn-ghost) { height: 44px; }
