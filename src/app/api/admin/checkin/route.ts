@@ -74,7 +74,19 @@ export async function POST(req: Request) {
   const done: string[] = [];
   const refused: { code: string; reason: string }[] = [];
   for (const b of list) {
-    if (p.data.action === "confirm") {
+    const onsiteDue = b.status === "PENDING" && b.paymentMethod === "ONSITE";
+    if (p.data.action === "confirm" && onsiteDue) {
+      // Telefoniczna z płatnością w salonie: przyszedł = zapłacił na miejscu.
+      if (zoned(b.start).dateStr > todayWarsaw()) { refused.push({ code: b.code, reason: "to rezerwacja na inny dzień, zaznacz w dniu jazdy" }); continue; }
+      await prisma.booking.update({ where: { id: b.id }, data: { status: b.end < now ? "COMPLETED" : "PAID", paidAt: now, paymentProvider: "onsite", holdExpiresAt: null, checkedInAt: now, checkedInBy: me.email } });
+      await audit(me.email, "Przyszedł i zapłacił na miejscu", { bookingId: b.id, details: `${b.code} ${b.name}, ${(b.priceGross / 100).toFixed(2)} zł` });
+      done.push(b.code);
+    } else if (p.data.action === "noshow" && onsiteDue) {
+      // Nie przyszedł i nie zapłacił: zwalniamy termin, bez maili i bez zwrotu.
+      await prisma.booking.update({ where: { id: b.id }, data: { status: "CANCELLED", holdExpiresAt: null, note: `${b.note ? `${b.note}. ` : ""}Nie przyszedł (płatność na miejscu)` } });
+      await audit(me.email, "Nie przyszedł (płatność na miejscu)", { bookingId: b.id, details: `${b.code} ${b.name}` });
+      done.push(b.code);
+    } else if (p.data.action === "confirm") {
       if (!["PAID", "NO_SHOW", "COMPLETED"].includes(b.status)) { refused.push({ code: b.code, reason: b.status === "PENDING" ? "nieopłacona" : "odwołana" }); continue; }
       // Przyjście można zaznaczyć w dniu jazdy (i wstecz), ale nie na kolejne dni.
       if (zoned(b.start).dateStr > todayWarsaw()) { refused.push({ code: b.code, reason: "to rezerwacja na inny dzień, zaznacz w dniu jazdy" }); continue; }

@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 type Day = { date: string; label: string; open: number; close: number };
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
-// Rezerwacja telefoniczna (też cały salon). Płatność tylko przez stronę: klient dostaje link SMS-em i mailem.
+// Rezerwacja telefoniczna (też cały salon). Płatność linkiem przez stronę (SMS + mail) albo na miejscu w salonie.
 export default function PhoneBooking({ days, step, durations, sims }: { days: Day[]; step: number; durations: number[]; sims: { id: string; name: string }[] }) {
   const [f, setF] = useState({ date: days[0]?.date ?? "", time: "", duration: 60, first: "", last: "", phone: "", email: "", code: "", sims: [] as string[] });
+  const [pay, setPay] = useState<"link" | "onsite">("link");
+  const clearClient = () => setF((x) => ({ ...x, first: "", last: "", phone: "", email: "", code: "" }));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -68,11 +70,14 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
     const r = await fetch("/api/admin/bookings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "create", simulatorIds: f.sims, date: f.date, time, durationMin: f.duration, firstName: f.first, lastName: f.last, email: f.email, phone: f.phone, discountCode: q?.codeApplied ? f.code.trim() : null }),
+      body: JSON.stringify({ action: "create", simulatorIds: f.sims, date: f.date, time, durationMin: f.duration, firstName: f.first, lastName: f.last, email: f.email, phone: f.phone, discountCode: q?.codeApplied ? f.code.trim() : null, payment: pay }),
     });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
-    if (r.ok) {
+    if (r.ok && d.onsite) {
+      setMsg({ ok: true, text: `Zablokowano (${d.codes.join(", ")}). Płatność na miejscu: ${zl(d.total)}. ${d.mailed ? "Klient dostał mail z potwierdzeniem." : "Bez maila (nie podano)."} W kalendarzu kliknij „Przyszedł i zapłacił”, kiedy przyjdzie.` });
+      setF({ ...f, first: "", last: "", phone: "", email: "", code: "", sims: [] });
+    } else if (r.ok) {
       const until = new Date(d.holdExpiresAt).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
       setMsg({ ok: true, text: `Zablokowano (${d.codes.join(", ")}). ${d.sms ? "Klient dostał SMS i mail" : "Klient dostał mail (SMS nie poszedł, wyślij mu link sam)"} z linkiem do zapłaty, ważnym do ${until}. Link: ${d.payUrl}` });
       setF({ ...f, first: "", last: "", phone: "", email: "", sims: [] });
@@ -83,6 +88,7 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
           d.error === "slot_taken" ? "Któreś z wybranych stanowisk jest wtedy zajęte. Wybierz inną godzinę albo inne stanowiska. Nic nie zostało zapisane."
           : d.error === "too_soon" ? "Za mało czasu na zapłatę: termin musi być co najmniej 30 min od teraz."
           : d.error === "closed" ? "Ta godzina wychodzi poza godziny otwarcia."
+          : d.error === "need_email" ? "Do linku płatności potrzebny jest e-mail. Albo wybierz „Na miejscu”."
           : "Sprawdź dane: imię i nazwisko, telefon (9 cyfr) i e-mail.",
       });
   };
@@ -127,7 +133,7 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
         <div className="field"><label htmlFor="pb-first">Imię</label><input id="pb-first" className="input" autoComplete="off" value={f.first} onChange={(e) => setF({ ...f, first: e.target.value })} /></div>
         <div className="field"><label htmlFor="pb-last">Nazwisko</label><input id="pb-last" className="input" autoComplete="off" value={f.last} onChange={(e) => setF({ ...f, last: e.target.value })} /></div>
         <div className="field"><label htmlFor="pb-phone">Telefon</label><input id="pb-phone" className="input" type="tel" inputMode="tel" autoComplete="off" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="np. 600 100 200" /></div>
-        <div className="field"><label htmlFor="pb-email">E-mail</label><input id="pb-email" className="input" type="email" autoComplete="off" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
+        <div className="field"><label htmlFor="pb-email">E-mail{pay === "onsite" ? " (opcjonalnie)" : ""}</label><input id="pb-email" className="input" type="email" autoComplete="off" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
         <div className="field">
           <label htmlFor="pb-code">Kod rabatowy (opcjonalnie)</label>
           <input id="pb-code" className="input" autoComplete="off" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} />
@@ -167,7 +173,11 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
       )}
       <div className="field">
         <label>Płatność</label>
-        <p style={{ margin: 0 }}>Przez stronę: link do zapłaty SMS-em i mailem (BLIK albo szybki przelew).</p>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, width: "100%" }}>
+          <button type="button" className={pay === "link" ? "btn-white" : "btn-ghost"} aria-pressed={pay === "link"} onClick={() => setPay("link")}>Link do płatności</button>
+          <button type="button" className={pay === "onsite" ? "btn-white" : "btn-ghost"} aria-pressed={pay === "onsite"} onClick={() => setPay("onsite")}>Na miejscu</button>
+        </div>
+        <small className="muted">{pay === "link" ? "Klient dostaje link SMS-em i mailem (BLIK, przelew, karta). Termin czeka na zapłatę." : "Klient płaci w salonie przed jazdą. Termin jest zablokowany do końca jazdy."}</small>
       </div>
       {q && (
         <div className="field" role="status">
@@ -179,10 +189,11 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
           {q.discount > 0 && <small style={{ color: "#9ff0c0" }}>{[q.groupPercent ? `${q.promo ? "Otwarcie" : all ? "Cały salon" : "Rabat grupowy"} −${q.groupPercent}%` : "", q.codeApplied ? `kod${q.codePercent ? ` −${q.codePercent}%` : ""}` : ""].filter(Boolean).join(" + ")} (−{zl(q.discount)})</small>}
         </div>
       )}
-      <div>
-        <button className="btn-white" type="submit" disabled={busy || !f.sims.length || !time || f.first.trim().length < 2 || f.last.trim().length < 2 || !f.phone || !f.email}>
-          {busy ? "Zapisuję…" : "Zablokuj termin i wyślij link do zapłaty"}
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 8 }}>
+        <button className="btn-white" type="submit" disabled={busy || !f.sims.length || !time || f.first.trim().length < 2 || f.last.trim().length < 2 || !f.phone || (pay === "link" && !f.email)}>
+          {busy ? "Zapisuję…" : pay === "link" ? "Zablokuj termin i wyślij link" : "Zablokuj termin"}
         </button>
+        <button className="btn-ghost" type="button" onClick={() => { clearClient(); setMsg(null); }} disabled={busy}>Skasuj klienta</button>
       </div>
       {msg && <p className={msg.ok ? "ok" : "err"} role="status" style={{ wordBreak: "break-word" }}>{msg.text}</p>}
     </form>
