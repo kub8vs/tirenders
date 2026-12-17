@@ -4,8 +4,8 @@ import type { Lang } from "@/content/dict";
 
 export default function VoucherBand({ lang }: { lang: Lang }) {
   const t = tr(lang, {
-    pl: { kicker: "Nowość", title: "Vouchery są już do kupienia", lead: "Idealny prezent na święta, urodziny, imieniny albo dla firmy. Kupujesz online, a imienny voucher z życzeniami przychodzi od razu mailem jako PDF do wydruku.", cta: "Kup voucher", note: "Na wybrany symulator albo na dowolną kwotę · ważny 12 miesięcy", alt: "Voucher podarunkowy 2Real Simracing" },
-    en: { kicker: "New", title: "Gift vouchers are here", lead: "The perfect gift for Christmas, birthdays or your team. Buy online and get a personalised voucher with your wishes by email, ready to print.", cta: "Buy a voucher", note: "For a chosen rig or any amount · valid 12 months", alt: "2Real Simracing gift voucher" },
+    pl: { kicker: "Nowość", title: "Vouchery są już do kupienia", lead: "Idealny prezent na święta, urodziny, imieniny albo dla firmy. Kupujesz online, a imienny voucher z życzeniami przychodzi od razu mailem jako PDF do wydruku. Voucher fizyczny kupisz też na miejscu w naszym salonie.", cta: "Kup voucher", note: "Na wybrany symulator albo na dowolną kwotę · ważny 12 miesięcy", alt: "Voucher podarunkowy 2Real Simracing" },
+    en: { kicker: "New", title: "Gift vouchers are here", lead: "The perfect gift for Christmas, birthdays or your team. Buy online and get a personalised voucher with your wishes by email, ready to print. A physical voucher is also available at our venue.", cta: "Buy a voucher", note: "For a chosen rig or any amount · valid 12 months", alt: "2Real Simracing gift voucher" },
   });
   return (
     <section className="vband">
