@@ -80,7 +80,7 @@ const btn = (href: string, label: string) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0"><tr><td style="background:#fff;border-radius:999px">
 <a href="${href}" style="display:inline-block;padding:15px 12px 15px 26px;color:#000;text-decoration:none;font-size:15px;font-weight:600;font-family:${FONT}">${label}&nbsp;&nbsp;<span style="display:inline-block;width:30px;height:30px;line-height:30px;border-radius:50%;background:#000;color:#fff;text-align:center;font-size:15px;vertical-align:middle">&rarr;</span></a></td></tr></table>`;
 
-export function confirmationEmail(b: Booking) {
+export function confirmationEmail(b: Booking, payOnSite = false) {
   const l = lang(b);
   const pl = {
     subject: `Pole position zajęte · ${fmtDate(b.start, l, { day: "numeric", month: "long" })}, ${fmtTime(b.start)}`,
@@ -88,7 +88,7 @@ export function confirmationEmail(b: Booking) {
     body: `Cześć ${b.name.split(" ")[0]}, Twoje stanowisko czeka.${rows(b, l, false)}
 ${ticket(b.code, l === "pl" ? "Twój kod na recepcji" : "Your code at the desk")}
 <p style="margin:0 0 16px">Na recepcji podaj ten kod albo swoje imię i nazwisko. Prosimy o przybycie do salonu <b style="color:#fff">${BOOKING.arriveEarlyMin} minut przed godziną rezerwacji</b>: ustawimy fotel, pedały i powiemy, gdzie hamować.</p>
-<p style="margin:0 0 22px">Odwołanie z pełnym zwrotem co najmniej ${BOOKING.freeCancelHours} h przed startem. Później możesz już tylko przełożyć termin (aż do startu). Regulamin w załączniku.${b.invoiceBuyer ? " Fakturę na firmę wyślemy osobnym mailem." : ""}</p>
+<p style="margin:0 0 22px">${payOnSite ? `Płatność na miejscu w salonie, przed jazdą: ${(b.priceGross / 100).toFixed(2).replace(".", ",")} zł. Jeśli nie możesz przyjść, zadzwoń do nas.` : `Odwołanie z pełnym zwrotem co najmniej ${BOOKING.freeCancelHours} h przed startem. Później możesz już tylko przełożyć termin (aż do startu).`} Regulamin w załączniku.${b.invoiceBuyer ? " Fakturę na firmę wyślemy osobnym mailem." : ""}</p>
 ${btn(manageUrl(b.code), "Zarządzaj rezerwacją")}`,
   };
   const en = {

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { bufferAfter } from "@/config/site";
 
-type Bk = { id: string; code: string; simulatorId: string; start: string; end: string; name: string; phone: string; email: string; status: string; price: number; checkedIn: boolean; source: string; time: string; note: string; hold?: string | null; paid?: boolean; refunded?: number; channel?: string };
+type Bk = { id: string; code: string; simulatorId: string; start: string; end: string; name: string; phone: string; email: string; status: string; price: number; checkedIn: boolean; source: string; time: string; note: string; hold?: string | null; paid?: boolean; refunded?: number; channel?: string; onsiteDue?: boolean };
 
 const STATUS: Record<string, string> = { PAID: "Opłacona", COMPLETED: "Była", NO_SHOW: "Nie przyszedł", PENDING: "Płaci…", CANCELLED: "Odwołana", REFUNDED: "Zwrot" };
 const PX_PER_MIN = 1.6;
@@ -75,7 +75,7 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
     const ok = { confirm: "Zaznaczono: przyszedł", noshow: "Zaznaczono: nie przyszedł", undo: "Cofnięto" }[action];
     setMsg(d.ok ? ok : `Nie można: ${d.refused?.[0]?.reason ?? "błąd"}`);
     if (d.ok) {
-      setSel({ ...b, checkedIn: action === "confirm", status: action === "noshow" ? "NO_SHOW" : action === "undo" ? "PAID" : b.status === "NO_SHOW" ? "PAID" : b.status });
+      setSel(b.onsiteDue ? { ...b, onsiteDue: false, checkedIn: action === "confirm", status: action === "confirm" ? "PAID" : "CANCELLED" } : { ...b, checkedIn: action === "confirm", status: action === "noshow" ? "NO_SHOW" : action === "undo" ? "PAID" : b.status === "NO_SHOW" ? "PAID" : b.status });
       router.refresh();
     }
   };
@@ -143,7 +143,7 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
                       }}
                     >
                       <b style={{ fontWeight: 500 }}>{b.time}</b> {b.name}
-                      <small style={{ display: "block", color: "#aaa" }}>{b.checkedIn ? "Na miejscu" : b.status === "PENDING" && b.hold ? `Płaci, trzymamy do ${fmt(b.hold)}` : STATUS[b.status] ?? b.status}<span style={{ color: CHANNEL[b.channel ?? "ONLINE"]?.[1] }}> · {CHANNEL[b.channel ?? "ONLINE"]?.[0]}</span></small>
+                      <small style={{ display: "block", color: "#aaa" }}>{b.checkedIn ? "Na miejscu" : b.onsiteDue ? "Płaci na miejscu" : b.status === "PENDING" && b.hold ? `Płaci, trzymamy do ${fmt(b.hold)}` : STATUS[b.status] ?? b.status}<span style={{ color: CHANNEL[b.channel ?? "ONLINE"]?.[1] }}> · {CHANNEL[b.channel ?? "ONLINE"]?.[0]}</span></small>
                     </button>
                   );
                 })}
@@ -188,6 +188,17 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
             <span style={{ color: CHANNEL[sel.channel ?? "ONLINE"]?.[1] }}>Źródło: {CHANNEL[sel.channel ?? "ONLINE"]?.[0]}</span>
             {sel.note && <span style={{ color: "#aaa" }}>Notatka: {sel.note}</span>}
           </div>
+          {sel.onsiteDue && (
+            <div style={{ display: "grid", gap: 8 }}>
+              <span style={{ fontSize: 13, color: "var(--muted)" }}>
+                Płatność na miejscu: <b style={{ color: "#fff" }}>{(sel.price / 100).toFixed(2)} zł</b> (jeszcze nie zapłacone)
+              </span>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <button className="btn-white" type="button" onClick={() => attend("confirm", sel)}>Przyszedł i zapłacił</button>
+                <button className="btn-ghost" type="button" onClick={() => attend("noshow", sel)}>Nie przyszedł</button>
+              </div>
+            </div>
+          )}
           {["PAID", "COMPLETED", "NO_SHOW"].includes(sel.status) && (
             <div style={{ display: "grid", gap: 8 }}>
               <span style={{ fontSize: 13, color: "var(--muted)" }}>

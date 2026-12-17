@@ -63,6 +63,7 @@ export type NewBooking = {
   note?: string;
   markPaid?: boolean; // tylko panel obsługi
   payLink?: boolean; // tylko panel obsługi: klient płaci linkiem z SMS-a, termin czeka do BOOKING.payLinkHours
+  payOnSite?: boolean; // tylko panel obsługi: rezerwacja telefoniczna, klient płaci w salonie (termin trzymany do końca jazdy)
   invoice?: InvoiceBuyer | null; // dane do faktury na firmę
   method?: PayMethod; // metoda wybrana na stronie (BLIK, karta, Google Pay, Apple Pay)
 };
@@ -82,7 +83,7 @@ export async function createBooking(input: NewBooking) {
   const q = await quote(ids, input.durationMin, input.discountCode, zoned(input.start).dateStr, input.source === "ADMIN");
   if (q.voucher?.error) throw new BookingError(`voucher_${q.voucher.error}` as "voucher_used");
   const vCode = q.voucher && !q.voucher.error && q.voucher.amount > 0 ? q.voucher.code : null;
-  const holdUntil = input.payLink ? payLinkDeadline(input.start) : new Date(Date.now() + BOOKING.holdMin * MIN);
+  const holdUntil = input.payOnSite ? new Date(input.start.getTime() + input.durationMin * MIN) : input.payLink ? payLinkDeadline(input.start) : new Date(Date.now() + BOOKING.holdMin * MIN);
   // Klient musi mieć choć 15 min na zapłatę linkiem.
   if (input.payLink && holdUntil.getTime() < Date.now() + 15 * MIN) throw new BookingError("too_soon");
 
@@ -127,7 +128,7 @@ export async function createBooking(input: NewBooking) {
     status: input.markPaid ? "PAID" : "PENDING",
     paidAt: input.markPaid ? new Date() : null,
     paymentProvider: input.markPaid ? "onsite" : null,
-    paymentMethod: input.markPaid ? "ONSITE" : null,
+    paymentMethod: input.markPaid || input.payOnSite ? "ONSITE" : null,
     holdExpiresAt: input.markPaid ? null : holdUntil,
     source: input.source ?? "ONLINE",
     ...(input.invoice ? { invoiceBuyer: input.invoice } : {}),

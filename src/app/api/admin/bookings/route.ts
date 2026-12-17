@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { canSee, staffUser } from "@/lib/auth";
 import { BookingError, cancelBooking, createBooking, rescheduleBooking, restoreBooking } from "@/lib/bookings";
 import { sendEmail, sendSms } from "@/lib/notify";
-import { payLinkEmail, payLinkSms } from "@/lib/templates";
+import { confirmationEmail, payLinkEmail, payLinkSms } from "@/lib/templates";
 import { warsaw } from "@/lib/time";
 import { payUrl } from "@/lib/tokens";
 
@@ -20,9 +20,11 @@ const Create = z.object({
   durationMin: z.number().int().refine((d) => BOOKING.durations.includes(d as never)),
   firstName: z.string().trim().min(2).max(60),
   lastName: z.string().trim().min(2).max(80),
-  email: z.string().trim().email().max(160),
+  email: z.union([z.string().trim().email().max(160), z.literal("")]).optional().default(""),
   phone: z.string().trim().regex(/^[+\d][\d\s-]{8,18}$/),
   discountCode: z.string().trim().max(40).optional().nullable(),
+  // link = klient płaci przez stronę linkiem, onsite = płaci w salonie
+  payment: z.enum(["link", "onsite"]).optional().default("link"),
 });
 // Gość „z buta”: rezerwacja od ręki w salonie, zapłacona na miejscu albo z linkiem do zapłaty.
 const Walkin = z.object({
@@ -50,7 +52,17 @@ export async function POST(req: Request) {
   try {
     if (body?.action === "create") {
       const d = Create.parse(body);
-      // Rezerwacja telefoniczna, płatność tylko przez stronę: wszystkie stanowiska jako jedna grupa i jedna płatność.
+      if (d.payment === "onsite") {
+        // Telefonicznie, płatność w salonie: termin trzymany do końca jazdy; „Przyszedł” w kalendarzu = przyszedł i zapłacił.
+        const email = d.email || `tel-${Date.now().toString(36)}@brak-maila.invalid`;
+        const { bookings } = await createBooking({ simulatorIds: d.simulatorIds, start: warsaw(d.date, d.time), durationMin: d.durationMin, firstName: d.firstName, lastName: d.lastName, email, phone: d.phone, discountCode: d.discountCode || null, locale: "pl", source: "ADMIN", payOnSite: true, note: "Telefonicznie, płatność na miejscu" });
+        const lead = bookings[0];
+        await audit(me.email, "Rezerwacja telefoniczna (płatność na miejscu)", { bookingId: lead.id, details: `${bookings.map((x) => x.code).join(", ")} ${lead.name}` });
+        if (d.email) await sendEmail({ to: d.email, ...confirmationEmail({ ...lead, priceGross: bookings.reduce((a, b) => a + b.priceGross, 0) }, true), bookingId: lead.id });
+        return NextResponse.json({ ok: true, onsite: true, codes: bookings.map((b) => b.code), total: bookings.reduce((a, b) => a + b.priceGross, 0), mailed: !!d.email });
+      }
+      if (!d.email) return NextResponse.json({ error: "need_email" }, { status: 400 });
+      // Rezerwacja telefoniczna, płatność przez stronę: wszystkie stanowiska jako jedna grupa i jedna płatność.
       // Termin jest zablokowany od razu; jeśli klient nie zapłaci w czasie, wraca do sprzedaży.
       const { bookings } = await createBooking({ simulatorIds: d.simulatorIds, start: warsaw(d.date, d.time), durationMin: d.durationMin, firstName: d.firstName, lastName: d.lastName, email: d.email, phone: d.phone, discountCode: d.discountCode || null, locale: "pl", source: "ADMIN", payLink: true });
       const lead = bookings[0];
