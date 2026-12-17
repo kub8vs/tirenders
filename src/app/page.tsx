@@ -4,6 +4,7 @@ import ColorGallery from "@/components/home/ColorGallery";
 import ReelStrip from "@/components/home/ReelStrip";
 import HowTrack from "@/components/home/HowTrack";
 import RigCards from "@/components/home/RigCards";
+import VoucherBand from "@/components/home/VoucherBand";
 import Manifesto from "@/components/Manifesto";
 import Marquee from "@/components/Marquee";
 import PriceTable from "@/components/PriceTable";
@@ -28,6 +29,7 @@ export default function Home() {
   return (
     <>
       <Hero t={d.hero} />
+      <VoucherBand lang={l} />
 
       <section className="section rigs-section" id="start">
         <div className="wrap">

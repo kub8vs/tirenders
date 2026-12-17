@@ -95,7 +95,7 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
 
   return (
     <form onSubmit={submit} className="glass pb" style={{ padding: 22, display: "grid", gap: 18, maxWidth: 760, margin: "0 auto", textAlign: "center" }}>
-      <style>{`.occ { width: 100%; overflow-x: auto; display: grid; gap: 3px; padding-bottom: 6px; } .occ-row { display: grid; grid-template-columns: 120px repeat(${cells.length}, minmax(9px, 1fr)); gap: 2px; align-items: center; } .occ-row span:first-child { font-size: 12px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; } .occ-hours i { font-style: normal; font-size: 10px; color: var(--muted); text-align: left; } .occ-c { height: 22px; border: 0; border-radius: 3px; background: rgba(255,255,255,.08); cursor: pointer; padding: 0; } .occ-c:hover:not(:disabled) { background: rgba(255,255,255,.35); } .occ-c:disabled { cursor: default; } .occ-c:disabled:not(.is-booked):not(.is-pending):not(.is-off) { background: rgba(255,255,255,.03); } .is-booked { background: #ff2a2a !important; } .is-pending { background: #d9a21b !important; } .is-off { background: #555 !important; } .is-sel { background: #2fd27a !important; } .occ-legend { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; font-size: 12px; } .occ-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+      <style>{`.pb { grid-template-columns: minmax(0, 1fr); width: 100%; box-sizing: border-box; } .pb > *, .pb .field, .pb .form-grid > * { min-width: 0; } .pb .input { width: 100%; box-sizing: border-box; } .pb .chips-row { flex-wrap: wrap; justify-content: center; } .pb-pay { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; } .pb-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; } .pb-pay button, .pb-actions button { white-space: normal; line-height: 1.2; padding-inline: 14px; min-width: 0; } @media (max-width: 560px) { .pb { padding: 14px !important; } .pb .form-grid { grid-template-columns: minmax(0, 1fr); } .pb-actions { grid-template-columns: 1fr; } .occ-row { grid-template-columns: 84px repeat(${cells.length}, minmax(9px, 1fr)) !important; } } .occ { width: 100%; overflow-x: auto; display: grid; gap: 3px; padding-bottom: 6px; } .occ-row { display: grid; grid-template-columns: 120px repeat(${cells.length}, minmax(9px, 1fr)); gap: 2px; align-items: center; } .occ-row span:first-child { font-size: 12px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; } .occ-hours i { font-style: normal; font-size: 10px; color: var(--muted); text-align: left; } .occ-c { height: 22px; border: 0; border-radius: 3px; background: rgba(255,255,255,.08); cursor: pointer; padding: 0; } .occ-c:hover:not(:disabled) { background: rgba(255,255,255,.35); } .occ-c:disabled { cursor: default; } .occ-c:disabled:not(.is-booked):not(.is-pending):not(.is-off) { background: rgba(255,255,255,.03); } .is-booked { background: #ff2a2a !important; } .is-pending { background: #d9a21b !important; } .is-off { background: #555 !important; } .is-sel { background: #2fd27a !important; } .occ-legend { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; font-size: 12px; } .occ-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
 .pb .field { justify-items: center; } .pb .field .input { width: 100%; text-align: center; text-align-last: center; } .pb .chips-row { justify-content: center; }`}</style>
       <div className="field">
         <label>Stanowiska</label>
@@ -173,7 +173,7 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
       )}
       <div className="field">
         <label>Płatność</label>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, width: "100%" }}>
+        <div className="pb-pay">
           <button type="button" className={pay === "link" ? "btn-white" : "btn-ghost"} aria-pressed={pay === "link"} onClick={() => setPay("link")}>Link do płatności</button>
           <button type="button" className={pay === "onsite" ? "btn-white" : "btn-ghost"} aria-pressed={pay === "onsite"} onClick={() => setPay("onsite")}>Na miejscu</button>
         </div>
@@ -189,7 +189,7 @@ export default function PhoneBooking({ days, step, durations, sims }: { days: Da
           {q.discount > 0 && <small style={{ color: "#9ff0c0" }}>{[q.groupPercent ? `${q.promo ? "Otwarcie" : all ? "Cały salon" : "Rabat grupowy"} −${q.groupPercent}%` : "", q.codeApplied ? `kod${q.codePercent ? ` −${q.codePercent}%` : ""}` : ""].filter(Boolean).join(" + ")} (−{zl(q.discount)})</small>}
         </div>
       )}
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 8 }}>
+      <div className="pb-actions">
         <button className="btn-white" type="submit" disabled={busy || !f.sims.length || !time || f.first.trim().length < 2 || f.last.trim().length < 2 || !f.phone || (pay === "link" && !f.email)}>
           {busy ? "Zapisuję…" : pay === "link" ? "Zablokuj termin i wyślij link" : "Zablokuj termin"}
         </button>

@@ -225,8 +225,8 @@ export function voucherEmail(v: Voucher) {
     .join("")}</table>`;
   const pickup =
     v.source === "SALON"
-      ? `<p style="margin:0 0 16px">Voucher jest w załączniku (PDF, A4 poziomo). Wydrukuj go albo prześlij dalej.</p>`
-      : `<p style="margin:0 0 16px">Voucher jest w załączniku (PDF, A4 poziomo). Wydrukuj go albo po prostu prześlij dalej.</p>`;
+      ? `<p style="margin:0 0 16px">Voucher jest w załączniku (PDF, A6, przód i tył). Wydrukuj go albo prześlij dalej.</p>`
+      : `<p style="margin:0 0 16px">Voucher jest w załączniku (PDF, A6, przód i tył). Wydrukuj go albo po prostu prześlij dalej.</p>`;
   const body = `Dziękujemy ${v.buyerName.split(" ")[0]}! Voucher jest aktywny.${table}
 ${ticket(v.code, "Kod vouchera")}
 ${pickup}

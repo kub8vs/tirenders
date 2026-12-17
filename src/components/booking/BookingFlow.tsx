@@ -23,7 +23,7 @@ const T = {
     step4: "Wybierz stanowisko",
     promoTitle: "Jedziecie ekipą? Taniej.",
     promoLead: "Zaznacz kilka stanowisk na tę samą godzinę, a rabat naliczy się sam.",
-    promoTiers: [GROUP_DISCOUNTS[0].pl, GROUP_DISCOUNTS[1].pl, "Cały salon (tylko telefonicznie)"],
+    promoTiers: [GROUP_DISCOUNTS[0].pl, GROUP_DISCOUNTS[1].pl, "Cały salon, imprezy firmowe i prywatne"],
     promoNext: (n: number, p: number) => `Dobierz jeszcze ${n} ${n === 1 ? "stanowisko" : "stanowiska"}, a naliczy się rabat ${p}%.`,
     promoOn: (p: number) => `Rabat grupowy −${p}% naliczony.`,
     wholeSalon: "Cały salon na wyłączność rezerwujemy tylko telefonicznie. Zadzwoń na infolinię: obsługa zarezerwuje termin i wyśle Ci SMS-em link do płatności.",
@@ -88,7 +88,7 @@ const T = {
     step4: "Choose your rig",
     promoTitle: "Coming as a crew? It's cheaper.",
     promoLead: "Pick several rigs for the same time and the discount applies on its own.",
-    promoTiers: [GROUP_DISCOUNTS[0].en, GROUP_DISCOUNTS[1].en, "Whole venue (by phone only)"],
+    promoTiers: [GROUP_DISCOUNTS[0].en, GROUP_DISCOUNTS[1].en, "Whole venue, company and private parties"],
     promoNext: (n: number, p: number) => `Add ${n} more ${n === 1 ? "rig" : "rigs"} to get ${p}% off.`,
     promoOn: (p: number) => `Group discount −${p}% applied.`,
     wholeSalon: "The whole venue is booked by phone only. Call our hotline: our team will book it and text you a payment link.",
@@ -375,9 +375,16 @@ export default function BookingFlow({ lang, prefill, initialSim, initialCode, si
             </div>
             <ol className="promo-tiers">
               {[GROUP_DISCOUNTS[0].percent, GROUP_DISCOUNTS[1].percent, WHOLE_SALON_PERCENT].map((p, i) => (
-                <li key={p} className={pct === p ? "hit" : ""}>
+                <li key={p} className={`${pct === p ? "hit" : ""} ${i === 2 ? "big" : ""}`}>
                   <b>−{p}%</b>
                   <span>{t.promoTiers[i]}</span>
+                  {i === 2 && (
+                    <span className="tier-tel">
+                      {SITE.groupPhones.map((n) => (
+                        <a key={n} href={`tel:${n.replace(/\s/g, "")}`}>{n}</a>
+                      ))}
+                    </span>
+                  )}
                 </li>
               ))}
             </ol>
@@ -671,6 +678,13 @@ export default function BookingFlow({ lang, prefill, initialSim, initialCode, si
         .promo-tiers span { font-size: 12px; color: var(--muted); }
         .promo-tiers li.hit { background: #fff; color: #000; border-color: #fff; }
         .promo-tiers li.hit span { color: #555; }
+        .promo-tiers li.big { grid-column: 1 / -1; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; border-color: rgba(225,29,42,.55); background: rgba(225,29,42,.08); }
+        .promo-tiers li.big b { grid-row: span 2; font-size: 30px; }
+        .promo-tiers li.big > span:not(.tier-tel) { font-size: 14px; color: var(--fg, #fff); }
+        .tier-tel { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+        .tier-tel a { font-size: 17px; font-weight: 600; color: #fff; text-decoration: none; letter-spacing: .01em; }
+        .tier-tel a::before { content: "☎ "; color: #e11d2a; }
+        .promo-tiers li.big.hit .tier-tel a { color: #000; }
         .promo-state { font-size: 13.5px; color: #9ff0c0; min-height: 1.2em; margin: 0; }
         .promo-actions { display: flex; gap: 8px; flex-wrap: wrap; }
         .promo-actions :global(.btn-ghost) { height: 44px; }
