@@ -14,8 +14,8 @@ export default function Page({ searchParams }: { searchParams: { anulowano?: str
         <h1 className="sec-title">{tr(l, { pl: "Podaruj jazdę.", en: "Gift a drive." })}</h1>
         <p style={{ maxWidth: "60ch", color: "var(--muted)" }}>
           {tr(l, {
-            pl: `Voucher na konkretny symulator albo na dowolną kwotę. Kod dostajesz od razu po zapłacie, a mailem przychodzi imienny PDF do wydruku (A4). Ważny ${VOUCHER.validMonths} miesięcy. Na miejscu w salonie voucher kosztuje +10 zł.`,
-            en: `A voucher for a chosen simulator or any amount. You get the code right after payment, plus a personalised PDF (A4) by email. Valid ${VOUCHER.validMonths} months. Bought on site in the venue it costs +10 zł.`,
+            pl: `Voucher na konkretny symulator albo na dowolną kwotę. Kod dostajesz od razu po zapłacie, a mailem przychodzi imienny voucher PDF do wydruku (A6, dwustronny). Ważny ${VOUCHER.validMonths} miesięcy. Na miejscu w salonie voucher kosztuje +10 zł.`,
+            en: `A voucher for a chosen simulator or any amount. You get the code right after payment, plus a personalised PDF (A6, two-sided) by email. Valid ${VOUCHER.validMonths} months. Bought on site in the venue it costs +10 zł.`,
           })}
         </p>
       </div>
