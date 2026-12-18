@@ -153,6 +153,7 @@ export async function issueReceipt(b: Booking) {
         paid: (total / 100).toFixed(2),
         paid_date: day(paidAt),
         payment_to_kind: "off",
+        description: `Rezerwacja: ${[...new Set(list.map((x) => x.start.toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "short", timeStyle: "short" })))].join("; ")} (kod ${list.map((x) => x.code).join(", ")})`,
         oid: `P-${lead.groupId ?? lead.code}`,
         oid_unique: "yes",
         positions: list.map((x) => ({
