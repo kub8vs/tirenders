@@ -262,3 +262,11 @@ model SiteSetting {
   value     String
   updatedAt DateTime @default(now()) @updatedAt
 }
+
+/// Dni, w które salon jest zamknięty (urlop, święta, remont). Data YYYY-MM-DD czasu warszawskiego.
+model ClosedDay {
+  date      String   @id
+  note      String?
+  createdBy String?
+  createdAt DateTime @default(now())
+}
