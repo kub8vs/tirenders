@@ -69,7 +69,10 @@ export default function SalonClosure({ date, closedNote, upcoming, page = false 
         .sc-closed small { display: block; color: var(--muted); margin-top: 4px; }
         .sc-form { display: grid; grid-template-columns: 1fr 1fr 2fr auto; gap: 12px; align-items: end; padding: 16px; }
         .sc-form label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
-        .sc-form .input { width: 100%; box-sizing: border-box; height: 46px; }
+        .sc-form label { min-width: 0; }
+        .sc-form .input { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; height: 46px; display: block; }
+        .sc-form input[type="date"] { -webkit-appearance: none; appearance: none; text-align: left; line-height: 46px; padding-block: 0; }
+        .sc-form input[type="date"]::-webkit-date-and-time-value { text-align: left; }
         .sc-msg { margin: 0; color: #7ee08a; }
         .sc-clash { padding: 14px 16px; border-radius: 14px; border: 1px solid #d9a21b; background: rgba(217,162,27,.1); }
         .sc-clash ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
@@ -77,7 +80,7 @@ export default function SalonClosure({ date, closedNote, upcoming, page = false 
         .sc-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(225,29,42,.5); border-radius: 999px; padding: 4px 6px 4px 12px; color: #fff; }
         .sc-chip a { color: inherit; text-decoration: none; }
         .sc-chip button { width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
-        @media (max-width: 720px) { .sc-form { grid-template-columns: 1fr 1fr; } .sc-note, .sc-form .btn-white { grid-column: 1 / -1; } }
+        @media (max-width: 720px) { .sc-form { grid-template-columns: minmax(0, 1fr); } .sc-closed .btn-ghost { width: 100%; } .sc-chip { max-width: 100%; } .sc-chip a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
       `}</style>
     </div>
   );
