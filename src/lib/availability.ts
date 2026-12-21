@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { BOOKING, HOURS, SIMULATORS, bufferAfter } from "@/config/site";
 import { prisma } from "./db";
+import { closedDays, isClosedDay } from "./closures";
 import { serviceBlocks, services } from "./sims";
 import { addDays, dowOf, MIN, todayWarsaw, warsaw, zoned } from "./time";
 
@@ -32,6 +33,13 @@ export function bookableDates() {
   return out;
 }
 
+/** Jak bookableDates, ale z dniami zamkniętymi w panelu (Kalendarz → Zamknij salon). */
+export async function bookableDatesLive() {
+  const list = bookableDates();
+  const closed = await closedDays(list[0].date, list[list.length - 1].date);
+  return list.map((d) => (closed.has(d.date) ? { ...d, open: false, closed: true } : d));
+}
+
 export function isDateBookable(dateStr: string) {
   return bookableDates().some((d) => d.date === dateStr && d.open);
 }
@@ -45,7 +53,7 @@ export type DayAvailability = {
 export async function dayAvailability(dateStr: string, duration: number, now = new Date()): Promise<DayAvailability> {
   const win = dayWindow(dateStr);
   const result: DayAvailability = { date: dateStr, duration, slots: [] };
-  if (!win || !isDateBookable(dateStr)) return result;
+  if (!win || !isDateBookable(dateStr) || (await isClosedDay(dateStr))) return result;
 
   const active = SIMULATORS.filter((s) => s.status === "ACTIVE").map((s) => s.id);
   const service = await services(now);

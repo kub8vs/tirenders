@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import DayCalendar from "@/components/panel/DayCalendar";
+import SalonClosure from "@/components/panel/SalonClosure";
+import { closedDays } from "@/lib/closures";
 import { HOURS, SIMULATORS } from "@/config/site";
 import { canSee, staffUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -22,6 +24,10 @@ export default async function Page({ searchParams }: { searchParams: { d?: strin
   const channel = (b: (typeof bookings)[number]) =>
     b.paymentProvider === "voucher" || vUsed.has(b.id) ? "VOUCHER" : b.source === "ADMIN" ? ((b.note ?? "").startsWith("Z buta") ? "SALON" : "PHONE") : "ONLINE";
   const h = HOURS[dowOf(date)];
+  const today = todayWarsaw();
+  const closures = await closedDays(today < date ? today : date, addDays(date > today ? date : today, 120));
+  const closedNote = closures.has(date) ? closures.get(date) ?? "" : null;
+  const upcoming = [...closures].filter(([d]) => d >= today).slice(0, 12).map(([d, note]) => ({ date: d, note }));
   const active = bookings.filter((b) => ["PAID", "COMPLETED", "NO_SHOW"].includes(b.status));
   const revenue = active.reduce((s, b) => s + b.priceGross - b.refundAmount, 0);
   return (
@@ -40,6 +46,7 @@ export default async function Page({ searchParams }: { searchParams: { d?: strin
         <div className="kpi glass"><span>Minuty jazdy</span><b>{active.reduce((s, b) => s + b.durationMin, 0)}</b></div>
         {owner && <div className="kpi glass"><span>Przychód brutto</span><b>{pln(revenue)}</b></div>}
       </div>
+      <SalonClosure date={date} closedNote={closedNote} upcoming={upcoming} />
       {h ? (
         <DayCalendar
           canRefund={owner}

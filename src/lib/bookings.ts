@@ -1,6 +1,7 @@
 import { Prisma, type Booking } from "@prisma/client";
 import { BOOKING, SITE, simById } from "@/config/site";
 import { isFree, validStart } from "./availability";
+import { isClosedDay } from "./closures";
 import { prisma } from "./db";
 import { returnToVoucher, takeFromVoucher } from "./vouchers";
 import { sendEmail } from "./notify";
@@ -79,6 +80,7 @@ export async function createBooking(input: NewBooking) {
   if (!sims.length || sims.some((s) => !s || s.status !== "ACTIVE")) throw new BookingError("invalid");
   const admin = input.source === "ADMIN";
   if (!validStart(input.start, input.durationMin, new Date(), admin)) throw new BookingError("closed");
+  if (!admin && (await isClosedDay(zoned(input.start).dateStr))) throw new BookingError("closed");
   const end = new Date(input.start.getTime() + input.durationMin * MIN);
   const q = await quote(ids, input.durationMin, input.discountCode, zoned(input.start).dateStr, input.source === "ADMIN");
   if (q.voucher?.error) throw new BookingError(`voucher_${q.voucher.error}` as "voucher_used");
@@ -332,6 +334,7 @@ export async function rescheduleBooking(id: string, newStart: Date, newSimId: st
   if (!b) throw new BookingError("invalid");
   if (by === "customer" && !refundPolicy(b).canReschedule) throw new BookingError("not_allowed");
   if (!validStart(newStart, b.durationMin, new Date(), by === "admin")) throw new BookingError("closed");
+  if (by !== "admin" && (await isClosedDay(zoned(newStart).dateStr))) throw new BookingError("closed");
   const simulatorId = newSimId ?? b.simulatorId;
   const sim = simById(simulatorId);
   if (!sim || sim.status !== "ACTIVE") throw new BookingError("invalid");
