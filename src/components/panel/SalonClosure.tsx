@@ -6,9 +6,9 @@ type Clash = { code: string; name: string; phone: string; start: string };
 const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("pl-PL", { weekday: "short", day: "2-digit", month: "2-digit" });
 
 /** Kalendarz: zamknięcie salonu na wybrane dni + lista najbliższych zamkniętych dni. */
-export default function SalonClosure({ date, closedNote, upcoming }: { date: string; closedNote: string | null; upcoming: { date: string; note: string }[] }) {
+export default function SalonClosure({ date, closedNote, upcoming, page = false }: { date: string; closedNote: string | null; upcoming: { date: string; note: string }[]; page?: boolean }) {
   const r = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(page);
   const [f, setF] = useState({ from: date, to: date, note: "" });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -23,20 +23,18 @@ export default function SalonClosure({ date, closedNote, upcoming }: { date: str
     if (!res.ok) return setMsg("Nie udało się. Sprawdź daty i spróbuj jeszcze raz.");
     setClash(d.clash ?? []);
     setMsg(action === "close" ? `Salon zamknięty (${d.days} ${d.days === 1 ? "dzień" : "dni"}).` : "Salon znowu otwarty.");
-    setOpen(false);
+    if (!page) setOpen(false);
     r.refresh();
   }
 
   return (
     <div className="sc">
-      {closedNote !== null ? (
+      {page ? null : closedNote !== null ? (
         <div className="sc-closed">
           <div><b>Salon zamknięty tego dnia</b>{closedNote && <span> · {closedNote}</span>}<small>Klienci nie mogą rezerwować na stronie. Rezerwację telefoniczną nadal możesz dodać.</small></div>
           <button className="btn-ghost" disabled={busy} onClick={() => send("open", date, date)}>Otwórz salon tego dnia</button>
         </div>
-      ) : (
-        <button className="btn-ghost sc-toggle" onClick={() => setOpen(!open)}>{open ? "Anuluj" : "Zamknij salon (dzień lub kilka dni)"}</button>
-      )}
+      ) : null}
       {open && (
         <div className="sc-form glass">
           <label>Od<input className="input" type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value, to: e.target.value > f.to ? e.target.value : f.to })} /></label>
@@ -52,9 +50,10 @@ export default function SalonClosure({ date, closedNote, upcoming }: { date: str
           <ul>{clash.map((c) => <li key={c.code}>{new Date(c.start).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "short", timeStyle: "short" })} · {c.name} · <a href={`tel:${c.phone}`}>{c.phone}</a> · {c.code}</li>)}</ul>
         </div>
       )}
+      {page && upcoming.length === 0 && <p style={{ color: "var(--muted)", margin: 0 }}>Na razie salon nie ma zaplanowanych zamkniętych dni.</p>}
       {upcoming.length > 0 && (
         <div className="sc-list">
-          <span>Najbliższe zamknięte dni:</span>
+          <span>{page ? "Zamknięte dni (× otwiera salon z powrotem):" : "Najbliższe zamknięte dni:"}</span>
           {upcoming.map((u) => (
             <span key={u.date} className="sc-chip">
               <a href={`/panel/kalendarz?d=${u.date}`}>{fmtDay(u.date)}{u.note ? ` · ${u.note}` : ""}</a>

@@ -46,7 +46,7 @@ export default async function Page({ searchParams }: { searchParams: { d?: strin
         <div className="kpi glass"><span>Minuty jazdy</span><b>{active.reduce((s, b) => s + b.durationMin, 0)}</b></div>
         {owner && <div className="kpi glass"><span>Przychód brutto</span><b>{pln(revenue)}</b></div>}
       </div>
-      <SalonClosure date={date} closedNote={closedNote} upcoming={upcoming} />
+      {(closedNote !== null || upcoming.length > 0) && <SalonClosure date={date} closedNote={closedNote} upcoming={upcoming} />}
       {h ? (
         <DayCalendar
           canRefund={owner}

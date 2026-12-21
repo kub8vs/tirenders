@@ -14,6 +14,7 @@ const NAV: { title: string; items: [string, string, Area][] }[] = [
       ["/panel/recepcja", "Recepcja: dziś", "reception"],
       ["/panel/kalendarz", "Kalendarz", "calendar"],
       ["/panel/telefon", "Rezerwacja telefoniczna", "calendar"],
+      ["/panel/zamkniecie", "Zamknięcie salonu", "calendar"],
       ["/panel/sprzedaz", "Sprzedaż sklep", "sales"],
       ["/panel/wydruk", "Wydruk dnia", "reception"],
     ],
