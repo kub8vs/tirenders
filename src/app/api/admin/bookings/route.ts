@@ -4,7 +4,7 @@ import { BOOKING } from "@/config/site";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { canSee, staffUser } from "@/lib/auth";
-import { BookingError, cancelBooking, createBooking, rescheduleBooking, restoreBooking } from "@/lib/bookings";
+import { BookingError, cancelBooking, cancelGroup, createBooking, rescheduleBooking, restoreBooking } from "@/lib/bookings";
 import { sendEmail, sendSms } from "@/lib/notify";
 import { confirmationEmail, payLinkEmail, payLinkSms } from "@/lib/templates";
 import { warsaw } from "@/lib/time";
@@ -117,6 +117,14 @@ export async function POST(req: Request) {
       const b = await cancelBooking(d.id, "admin", d.refund);
       await audit(me.email, "Odwołanie i zwrot", { bookingId: b.id, details: `${b.code} ${b.name}, zwrot ${(b.refundAmount / 100).toFixed(2)} zł` });
       return NextResponse.json({ ok: true, status: b.status });
+    }
+    if (body?.action === "cancel-group") {
+      const d = Cancel.extend({ action: z.literal("cancel-group") }).parse(body);
+      if (!canSee(me, "refunds")) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+      const list = await cancelGroup(d.id, d.refund);
+      const sum = list.reduce((s, b) => s + b.refundAmount, 0);
+      await audit(me.email, "Odwołanie całej rezerwacji i zwrot", { bookingId: d.id, details: `${list.map((b) => b.code).join(", ")} ${list[0]?.name ?? ""}, zwrot ${(sum / 100).toFixed(2)} zł` });
+      return NextResponse.json({ ok: true, count: list.length });
     }
     if (body?.action === "restore") {
       const id = z.string().parse(body.id);
