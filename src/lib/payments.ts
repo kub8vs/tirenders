@@ -131,8 +131,17 @@ export async function expireCheckout(ref: string) {
 export async function refund(b: Booking, amount: number) {
   if (amount <= 0) return true;
   if (!paymentsLive() || b.paymentProvider !== "tpay" || !b.paymentRef) return true;
-  await tpay(`/transactions/${b.paymentRef}/refunds`, { amount: zl(amount) });
-  return true;
+  // Tpay przyjmuje najwyżej jeden zwrot na minutę dla tej samej płatności. Przy kilku stanowiskach z jednej płatności
+  // (albo podwójnym kliknięciu) czekamy minutę i próbujemy jeszcze raz, zamiast od razu zgłaszać błąd.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await tpay(`/transactions/${b.paymentRef}/refunds`, { amount: zl(amount) });
+      return true;
+    } catch (e) {
+      if (attempt >= 2 || !String((e as Error)?.message ?? e).includes("within the last 60 seconds")) throw e;
+      await new Promise((r) => setTimeout(r, 62_000));
+    }
+  }
 }
 
 /** Podpis powiadomienia Tpay: md5(id + tr_id + tr_amount + tr_crc + kod bezpieczeństwa). */

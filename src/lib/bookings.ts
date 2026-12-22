@@ -314,6 +314,45 @@ export async function cancelBooking(id: string, by: "customer" | "admin", refund
   return updated;
 }
 
+/** Odwołanie całej rezerwacji grupowej (kilka stanowisk, jedna płatność): JEDEN zwrot w Tpay na całą kwotę
+ *  (Tpay przyjmuje najwyżej jeden zwrot na minutę dla tej samej płatności) i jeden mail do klienta. */
+export async function cancelGroup(id: string, refundOverride?: number) {
+  const b = await prisma.booking.findUnique({ where: { id } });
+  if (!b) throw new BookingError("invalid");
+  if (!b.groupId) return [await cancelBooking(id, "admin", refundOverride)];
+  const group = await prisma.booking.findMany({ where: { groupId: b.groupId, status: { in: ["PAID", "PENDING"] } }, orderBy: { createdAt: "asc" } });
+  if (!group.length) throw new BookingError("not_allowed");
+  const out: Booking[] = [];
+  for (const g of group.filter((x) => x.status === "PENDING")) out.push(await cancelBooking(g.id, "admin"));
+  const paid = group.filter((x) => x.status === "PAID");
+  if (!paid.length) return out;
+  // Różne płatności w jednej grupie (wyjątek): każde stanowisko osobno, po kolei.
+  if (new Set(paid.map((x) => `${x.paymentProvider}|${x.paymentRef}`)).size > 1) {
+    for (const g of paid) out.push(await cancelBooking(g.id, "admin", refundOverride === undefined ? undefined : 0));
+    return out;
+  }
+  const total = paid.reduce((s, x) => s + x.priceGross, 0);
+  const amount = Math.min(refundOverride ?? total, total);
+  try {
+    await refund(paid[0], amount);
+  } catch (e) {
+    await alarm(`zwrot ${b.groupId}`, e);
+    throw new BookingError(String((e as Error)?.message ?? e).includes("no_sufficient_funds") ? "refund_no_funds" : "refund_failed");
+  }
+  // Kwota zwrotu rozpisana na stanowiska proporcjonalnie do ceny (reszta z zaokrągleń na ostatnie).
+  let left = amount;
+  for (const [i, g] of paid.entries()) {
+    const share = i === paid.length - 1 ? left : total > 0 ? Math.round((amount * g.priceGross) / total) : 0;
+    left -= share;
+    const u = await prisma.booking.update({ where: { id: g.id }, data: { status: share > 0 ? "REFUNDED" : "CANCELLED", refundAmount: share, cancelledAt: new Date() } });
+    if (g.voucherAmount > 0 && (refundOverride === undefined || refundOverride > 0 || g.priceGross === 0)) await returnToVoucher(g, "Rezerwacja odwołana");
+    out.push(u);
+  }
+  const lead = out.find((x) => x.code === b.groupId) ?? out[out.length - 1];
+  await sendEmail({ to: lead.email, ...cancelledEmail(lead, amount, "admin"), bookingId: lead.id }).catch(() => {});
+  return out;
+}
+
 /** Przywrócenie odwołanej (bez zwrotu) opłaconej rezerwacji, gdy termin nadal jest wolny. Klient dostaje ponownie potwierdzenie. */
 export async function restoreBooking(id: string) {
   const b = await prisma.booking.findUnique({ where: { id } });
