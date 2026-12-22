@@ -135,9 +135,21 @@ export function reviewEmail(b: Booking) {
     : { subject: "How was the track?", html: shell("How was the track?", `Thanks for coming by. If it was a blast, leave us a Google review: it's fuel for us.<div style="margin:24px 0">${btn(url, "Leave a review")}</div>Next session? <a href="${appUrl()}/rezerwacja" style="color:#fff">Book another stint</a>.`, { hero: true, kicker: "After the race" }) };
 }
 
-export function cancelledEmail(b: Booking, refund: number, reason: "customer" | "conflict" | "admin") {
+export function cancelledEmail(b: Booking, refund: number, reason: "customer" | "conflict" | "admin" | "closure", closureNote = "") {
   const l = lang(b);
-  const money = refund > 0 ? (l === "pl" ? `Zwrot ${pln(refund, l)} wróci na Twoje konto w ciągu kilku dni roboczych.` : `A refund of ${pln(refund, l)} will reach your account within a few business days.`) : l === "pl" ? "Ta rezerwacja nie kwalifikuje się do zwrotu." : "This booking is not eligible for a refund.";
+  const money =
+    refund > 0
+      ? l === "pl" ? `Zwrot ${pln(refund, l)} wróci na Twoje konto w ciągu kilku dni roboczych.` : `A refund of ${pln(refund, l)} will reach your account within a few business days.`
+      : reason === "closure" ? "" : l === "pl" ? "Ta rezerwacja nie kwalifikuje się do zwrotu." : "This booking is not eligible for a refund.";
+  const tel = SITE.phone ? (l === "pl" ? ` Zadzwoń do nas (${SITE.phone}), a pomożemy wybrać inny termin.` : ` Call us (${SITE.phone}) and we'll help you pick another slot.`) : "";
+  if (reason === "closure") {
+    const why = l === "pl"
+      ? `Bardzo przepraszamy, ale w tym czasie salon będzie zamknięty${closureNote ? ` (${closureNote})` : ""}, więc musimy odwołać Twoją rezerwację.${tel}`
+      : `We're very sorry, but the venue will be closed at that time${closureNote ? ` (${closureNote})` : ""}, so we have to cancel your booking.${tel}`;
+    return l === "pl"
+      ? { subject: `Przepraszamy, rezerwacja ${b.code} odwołana`, html: shell("Przepraszamy.", `<p>${why}</p>${rows(b, l)}${money ? `<p>${money}</p>` : ""}${btn(`${appUrl()}/rezerwacja`, "Wybierz nowy termin")}`, { kicker: "Odwołanie" }) }
+      : { subject: `Sorry, booking ${b.code} cancelled`, html: shell("We're sorry.", `<p>${why}</p>${rows(b, l)}${money ? `<p>${money}</p>` : ""}${btn(`${appUrl()}/rezerwacja`, "Pick a new slot")}`, { kicker: "Cancellation" }) };
+  }
   const why =
     reason === "conflict"
       ? l === "pl" ? "Płatność dotarła po czasie, a ktoś zdążył zająć ten termin. Przepraszamy, zwracamy całą kwotę." : "Your payment arrived after the hold expired and someone took the slot. Sorry, we're refunding the full amount."

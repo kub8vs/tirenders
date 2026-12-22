@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import DayCalendar from "@/components/panel/DayCalendar";
 import SalonClosure from "@/components/panel/SalonClosure";
-import { closedDays } from "@/lib/closures";
+import { closedDays, dayPlan } from "@/lib/closures";
 import { HOURS, SIMULATORS } from "@/config/site";
 import { canSee, staffUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -23,7 +23,10 @@ export default async function Page({ searchParams }: { searchParams: { d?: strin
   const vUsed = new Set((await prisma.voucherUse.findMany({ where: { bookingId: { in: bookings.map((b) => b.id) }, amount: { gt: 0 } }, select: { bookingId: true } })).map((u) => u.bookingId));
   const channel = (b: (typeof bookings)[number]) =>
     b.paymentProvider === "voucher" || vUsed.has(b.id) ? "VOUCHER" : b.source === "ADMIN" ? ((b.note ?? "").startsWith("Z buta") ? "SALON" : "PHONE") : "ONLINE";
-  const h = HOURS[dowOf(date)];
+  const plan = await dayPlan(date);
+  const base = HOURS[dowOf(date)];
+  // Siatka: szerzej z godzin zwykłych i z panelu (Zamknięcie salonu), żeby było widać też jazdy poza nowymi godzinami.
+  const h = base || plan.open ? { open: [plan.open, base?.open].filter(Boolean).sort()[0]!, close: [plan.close, base?.close].filter(Boolean).sort().reverse()[0]! } : null;
   const today = todayWarsaw();
   const closures = await closedDays(today < date ? today : date, addDays(date > today ? date : today, 120));
   const closedNote = closures.has(date) ? closures.get(date) ?? "" : null;
@@ -47,6 +50,13 @@ export default async function Page({ searchParams }: { searchParams: { d?: strin
         {owner && <div className="kpi glass"><span>Przychód brutto</span><b>{pln(revenue)}</b></div>}
       </div>
       {(closedNote !== null || upcoming.length > 0) && <SalonClosure date={date} closedNote={closedNote} upcoming={upcoming} />}
+      {!plan.closed && plan.changed && (
+        <p className="notice" style={{ marginBottom: 18 }}>
+          Ten dzień ma inne godziny: <b>{plan.open}–{plan.close}</b>
+          {plan.breaks.length > 0 && <> · przerwa {plan.breaks.map((b) => `${b.from}–${b.to}`).join(", ")}</>}
+          {plan.notes.length > 0 && <> · {plan.notes.join(", ")}</>} · <a href="/panel/zamkniecie">zmień</a>
+        </p>
+      )}
       {h ? (
         <DayCalendar
           canRefund={owner}

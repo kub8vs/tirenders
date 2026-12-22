@@ -832,3 +832,10 @@ html[data-intro="on"] .book-fab { opacity: 0; pointer-events: none; }
 .v-main .opt.on { background: #fff; color: #000; border-color: #fff; }
 .v-main .opt.on b { color: #000; }
 @media (max-width: 520px) { .v-main .opt { height: 46px; padding: 0 16px; } }
+
+/* Komunikat z panelu → Zamknięcie salonu */
+.salon-notice { display: flex; gap: 12px; align-items: flex-start; padding: 14px 18px; border-radius: 14px; border: 1px solid rgba(225, 29, 42, 0.6); background: rgba(225, 29, 42, 0.12); color: #fff; font-weight: 600; max-width: 100%; box-sizing: border-box; }
+.salon-notice svg { flex: none; margin-top: 2px; color: #ff5a64; }
+.salon-notice p { margin: 0; overflow-wrap: anywhere; }
+.salon-notice p + p { margin-top: 6px; }
+.salon-band { padding: 18px 0 0; }

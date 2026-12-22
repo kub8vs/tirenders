@@ -4,12 +4,17 @@ import { staffUser } from "@/lib/auth";
 import { blockingWhere, dayWindow } from "@/lib/availability";
 import { prisma } from "@/lib/db";
 import { services } from "@/lib/sims";
+import { dayPlan, liveWindow } from "@/lib/closures";
 
 /** Zajętość stanowisk w danym dniu (rezerwacje, serwis, eventy) do kalendarza przy rezerwacji telefonicznej. */
 export async function GET(req: Request) {
   if (!(await staffUser("calendar"))) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const date = new URL(req.url).searchParams.get("date") ?? "";
-  const win = /^\d{4}-\d{2}-\d{2}$/.test(date) ? dayWindow(date) : null;
+  const ok = /^\d{4}-\d{2}-\d{2}$/.test(date);
+  const live = ok ? await liveWindow(date) : null;
+  const base = ok ? dayWindow(date) : null;
+  // Zamknięty dzień: siatka w zwykłych godzinach, cała na szaro (obsługa nadal może dodać wyjątek).
+  const win = live ? { open: live.open < (base?.open ?? live.open) ? live.open : base?.open ?? live.open, close: live.close > (base?.close ?? live.close) ? live.close : base?.close ?? live.close } : base;
   if (!win) return NextResponse.json({ busy: [] });
   const now = new Date();
   const ids = SIMULATORS.filter((s) => s.status === "ACTIVE").map((s) => s.id);
@@ -28,5 +33,16 @@ export async function GET(req: Request) {
     const until = s.until ?? win.close;
     if (from < win.close && until > win.open) busy.push({ sim: s.id, start: (from > win.open ? from : win.open).toISOString(), end: (until < win.close ? until : win.close).toISOString(), label: s.note || (s.from ? "Event" : "Serwis"), kind: "off" });
   }
+  // Reguły z panelu → Zamknięcie salonu: poza godzinami i w przerwach siatka jest zajęta na wszystkich stanowiskach.
+  const plan = await dayPlan(date);
+  const off: { start: Date; end: Date; label: string }[] = [];
+  const why = plan.notes.join(", ");
+  if (!live) off.push({ start: win.open, end: win.close, label: `Salon zamknięty${why ? ` · ${why}` : ""}` });
+  else {
+    if (live.open > win.open) off.push({ start: win.open, end: live.open, label: "Salon jeszcze zamknięty" });
+    if (live.close < win.close) off.push({ start: live.close, end: win.close, label: "Salon już zamknięty" });
+    for (const br of live.breaks) off.push({ start: br.start, end: br.end, label: `Przerwa${br.note ? ` · ${br.note}` : ""}` });
+  }
+  for (const o of off) for (const sim of ids) busy.push({ sim, start: o.start.toISOString(), end: o.end.toISOString(), label: o.label, kind: "off" });
   return NextResponse.json({ open: win.open.toISOString(), close: win.close.toISOString(), busy });
 }

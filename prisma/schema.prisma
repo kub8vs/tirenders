@@ -264,9 +264,22 @@ model SiteSetting {
 }
 
 /// Dni, w które salon jest zamknięty (urlop, święta, remont). Data YYYY-MM-DD czasu warszawskiego.
-model ClosedDay {
-  date      String   @id
-  note      String?
-  createdBy String?
-  createdAt DateTime @default(now())
+// Panel → Zamknięcie salonu. Reguła na dzień albo zakres dni (opcjonalnie tylko wybrane dni tygodnia):
+// CLOSED = cały dzień zamknięty; HOURS = inne godziny (open/close, puste pole = zwykła godzina);
+// BREAK = salon zamknięty od open do close w ciągu dnia. message = komunikat dla klientów na stronie.
+model SalonRule {
+  id          String   @id @default(cuid())
+  kind        String
+  dateFrom    String
+  dateTo      String
+  weekdays    Int[]    @default([])
+  open        String?
+  close       String?
+  note        String?
+  message     String?
+  messageDays Int      @default(7)
+  createdBy   String?
+  createdAt   DateTime @default(now())
+
+  @@index([dateTo])
 }
