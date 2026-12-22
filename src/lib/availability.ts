@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { BOOKING, HOURS, SIMULATORS, bufferAfter } from "@/config/site";
 import { prisma } from "./db";
-import { closedDays, isClosedDay } from "./closures";
+import { dayPlans, liveWindow } from "./closures";
 import { serviceBlocks, services } from "./sims";
 import { addDays, dowOf, MIN, todayWarsaw, warsaw, zoned } from "./time";
 
@@ -33,11 +33,19 @@ export function bookableDates() {
   return out;
 }
 
-/** Jak bookableDates, ale z dniami zamkniętymi w panelu (Kalendarz → Zamknij salon). */
+/** Jak bookableDates, ale z regułami z panelu (Zamknięcie salonu): zamknięte dni i inne godziny. */
 export async function bookableDatesLive() {
   const list = bookableDates();
-  const closed = await closedDays(list[0].date, list[list.length - 1].date);
-  return list.map((d) => (closed.has(d.date) ? { ...d, open: false, closed: true } : d));
+  const plans = await dayPlans(list[0].date, list[list.length - 1].date);
+  return list.map((d) => {
+    const p = plans.get(d.date);
+    if (!p) return d;
+    if (p.ruleClosed || p.closed) return { ...d, open: false, closed: true };
+    if (!p.changed) return d;
+    const short = (t: string) => t.replace(/:00$/, "");
+    const moved = p.open !== p.base?.open || p.close !== p.base?.close;
+    return { ...d, hours: moved ? `${p.open}–${p.close}` : `przerwa ${p.breaks.map((b) => `${short(b.from)}–${short(b.to)}`).join(", ")}` };
+  });
 }
 
 export function isDateBookable(dateStr: string) {
@@ -51,9 +59,9 @@ export type DayAvailability = {
 };
 
 export async function dayAvailability(dateStr: string, duration: number, now = new Date()): Promise<DayAvailability> {
-  const win = dayWindow(dateStr);
+  const win = await liveWindow(dateStr);
   const result: DayAvailability = { date: dateStr, duration, slots: [] };
-  if (!win || !isDateBookable(dateStr) || (await isClosedDay(dateStr))) return result;
+  if (!win || !isDateBookable(dateStr)) return result;
 
   const active = SIMULATORS.filter((s) => s.status === "ACTIVE").map((s) => s.id);
   const service = await services(now);
@@ -74,10 +82,16 @@ export async function dayAvailability(dateStr: string, duration: number, now = n
     const t = b.end.getTime() + bufferAfter((b.end.getTime() - b.start.getTime()) / MIN) * MIN;
     if (t > win.open.getTime() && t + duration * MIN <= win.close.getTime() && (t - win.open.getTime()) % (BOOKING.alignMin * MIN) === 0) starts.add(t);
   }
+  // Po przerwie w ciągu dnia (panel → Zamknięcie salonu) pierwsza jazda może ruszyć od razu.
+  for (const br of win.breaks) {
+    const t = br.end.getTime();
+    if (t > win.open.getTime() && t + duration * MIN <= win.close.getTime() && (t - win.open.getTime()) % (BOOKING.alignMin * MIN) === 0) starts.add(t);
+  }
   for (const t of [...starts].sort((a, b) => a - b)) {
     if (t < earliest) continue;
     const s = t;
     const e = t + duration * MIN;
+    if (win.breaks.some((br) => s < br.end.getTime() && e > br.start.getTime())) continue;
     const own = bufferAfter(duration) * MIN;
     const free = active.filter(
       (sim) => !serviceBlocks(service, sim, new Date(s), new Date(e)) && !existing.some((b) => b.simulatorId === sim && clashes(b.start.getTime(), b.end.getTime(), s, e, own)),
@@ -110,19 +124,25 @@ export async function isFree(tx: Tx, simulatorId: string, start: Date, end: Date
   return !near.some((b) => clashes(b.start.getTime(), b.end.getTime(), start.getTime(), end.getTime(), own));
 }
 
-/** Czy start mieści się w godzinach otwarcia i regułach wyprzedzenia. */
-export function validStart(start: Date, duration: number, now = new Date(), ignoreLead = false) {
+/** Czy start mieści się w godzinach otwarcia (z regułami z panelu) i regułach wyprzedzenia.
+ *  Obsługa (ignoreLead) może dodać jazdę także w zamknięty dzień albo w przerwie: liczą się wtedy zwykłe godziny. */
+export async function validStart(start: Date, duration: number, now = new Date(), ignoreLead = false) {
   if (!BOOKING.durations.includes(duration as never)) return false;
   if (!ignoreLead && start.getTime() < now.getTime() + BOOKING.minLeadMin * MIN) return false;
   const { dateStr } = zonedDate(start);
-  const win = dayWindow(dateStr);
+  const live = await liveWindow(dateStr);
+  const base = dayWindow(dateStr);
+  const win = live ?? (ignoreLead ? base : null);
   if (!win) return false;
-  if (start < win.open || start.getTime() + duration * MIN > win.close.getTime()) return false;
-  if ((start.getTime() - win.open.getTime()) % (BOOKING.alignMin * MIN) !== 0) return false;
-  return ignoreLead || isDateBookable(dateStr);
+  const e = start.getTime() + duration * MIN;
+  const inside = (w: { open: Date; close: Date } | null) => !!w && start >= w.open && e <= w.close.getTime() && (start.getTime() - w.open.getTime()) % (BOOKING.alignMin * MIN) === 0;
+  if (ignoreLead) return inside(win) || inside(base);
+  if (!inside(win)) return false;
+  if (live?.breaks.some((br) => start < br.end && e > br.start.getTime())) return false;
+  return isDateBookable(dateStr);
 }
 
-function zonedDate(d: Date) {
+export function zonedDate(d: Date) {
   // sesja zaczynająca się po północy (np. 00:00 przy zamknięciu 24:00) należy do poprzedniego dnia otwarcia
   const z = zoned(d);
   if (z.hh < 6) return { dateStr: addDays(z.dateStr, -1) };

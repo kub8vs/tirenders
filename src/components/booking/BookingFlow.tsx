@@ -164,7 +164,7 @@ function nipOk(raw: string) {
 export default function BookingFlow({ lang, prefill, initialSim, initialCode, signedIn }: { lang: "pl" | "en"; prefill: Prefill; initialSim?: string; initialCode?: string; signedIn: boolean }) {
   const t = T[lang];
   const [duration, setDuration] = useState<number>(30);
-  const [dates, setDates] = useState<{ date: string; open: boolean }[]>([]);
+  const [dates, setDates] = useState<{ date: string; open: boolean; hours?: string }[]>([]);
   const [date, setDate] = useState<string | null>(null);
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [start, setStart] = useState<string | null>(null);
@@ -422,6 +422,7 @@ export default function BookingFlow({ lang, prefill, initialSim, initialCode, si
                   <small>{f.wd}</small>
                   <b>{f.day}</b>
                   <small>{d.open ? f.mon : t.closed}</small>
+                  {d.open && d.hours && <small className="day-hours">{d.hours}</small>}
                 </button>
               );
             })}
@@ -653,6 +654,7 @@ export default function BookingFlow({ lang, prefill, initialSim, initialCode, si
         .whole p { margin: 0; color: #eee; line-height: 1.5; }
         .whole .btn-white { display: inline-flex; align-items: center; justify-content: center; white-space: normal; text-align: center; }
         .day small { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+        .day .day-hours { font-size: 9px; letter-spacing: 0; color: #ffcf6b; text-transform: none; white-space: nowrap; }
         .day.on { background: #fff; color: #000; border-color: #fff; }
         .day.on small { color: #555; }
         .day:disabled { opacity: .3; cursor: not-allowed; }

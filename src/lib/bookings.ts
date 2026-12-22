@@ -1,7 +1,6 @@
 import { Prisma, type Booking } from "@prisma/client";
 import { BOOKING, SITE, simById } from "@/config/site";
 import { isFree, validStart } from "./availability";
-import { isClosedDay } from "./closures";
 import { prisma } from "./db";
 import { returnToVoucher, takeFromVoucher } from "./vouchers";
 import { sendEmail } from "./notify";
@@ -79,8 +78,7 @@ export async function createBooking(input: NewBooking) {
   const sims = ids.map((id) => simById(id));
   if (!sims.length || sims.some((s) => !s || s.status !== "ACTIVE")) throw new BookingError("invalid");
   const admin = input.source === "ADMIN";
-  if (!validStart(input.start, input.durationMin, new Date(), admin)) throw new BookingError("closed");
-  if (!admin && (await isClosedDay(zoned(input.start).dateStr))) throw new BookingError("closed");
+  if (!(await validStart(input.start, input.durationMin, new Date(), admin))) throw new BookingError("closed");
   const end = new Date(input.start.getTime() + input.durationMin * MIN);
   const q = await quote(ids, input.durationMin, input.discountCode, zoned(input.start).dateStr, input.source === "ADMIN");
   if (q.voucher?.error) throw new BookingError(`voucher_${q.voucher.error}` as "voucher_used");
@@ -283,13 +281,15 @@ export function refundPolicy(b: Booking, now = new Date()) {
   };
 }
 
-export async function cancelBooking(id: string, by: "customer" | "admin", refundOverride?: number) {
+/** opts.closure: odwołanie, bo salon będzie zamknięty (panel → Zamknięcie salonu): pełny zwrot i mail z przeprosinami. */
+export async function cancelBooking(id: string, by: "customer" | "admin", refundOverride?: number, opts: { closure?: string } = {}) {
   const b = await prisma.booking.findUnique({ where: { id } });
   if (!b) throw new BookingError("invalid");
   if (b.status === "PENDING") {
     if (b.paymentRef) await expireCheckout(b.paymentRef);
     const c = await prisma.booking.update({ where: { id }, data: { status: "CANCELLED", cancelledAt: new Date() } });
     await returnToVoucher(c, "Rezerwacja odwołana przed płatnością");
+    if (opts.closure !== undefined) await sendEmail({ to: c.email, ...cancelledEmail(c, 0, "closure", opts.closure), bookingId: c.id }).catch(() => {});
     return c;
   }
   const policy = refundPolicy(b);
@@ -309,7 +309,7 @@ export async function cancelBooking(id: string, by: "customer" | "admin", refund
   });
   // Część opłacona voucherem wraca na voucher, gdy przysługuje zwrot (wg regulaminu albo decyzją obsługi).
   if (b.voucherAmount > 0 && (by === "admin" ? refundOverride === undefined || refundOverride > 0 || b.priceGross === 0 : policy.canCancel)) await returnToVoucher(b, "Rezerwacja odwołana");
-  const m = cancelledEmail(updated, amount, by === "admin" ? "admin" : "customer");
+  const m = opts.closure !== undefined ? cancelledEmail(updated, amount, "closure", opts.closure) : cancelledEmail(updated, amount, by === "admin" ? "admin" : "customer");
   await sendEmail({ to: updated.email, ...m, bookingId: updated.id });
   return updated;
 }
@@ -333,8 +333,7 @@ export async function rescheduleBooking(id: string, newStart: Date, newSimId: st
   const b = await prisma.booking.findUnique({ where: { id } });
   if (!b) throw new BookingError("invalid");
   if (by === "customer" && !refundPolicy(b).canReschedule) throw new BookingError("not_allowed");
-  if (!validStart(newStart, b.durationMin, new Date(), by === "admin")) throw new BookingError("closed");
-  if (by !== "admin" && (await isClosedDay(zoned(newStart).dateStr))) throw new BookingError("closed");
+  if (!(await validStart(newStart, b.durationMin, new Date(), by === "admin"))) throw new BookingError("closed");
   const simulatorId = newSimId ?? b.simulatorId;
   const sim = simById(simulatorId);
   if (!sim || sim.status !== "ACTIVE") throw new BookingError("invalid");

@@ -1,4 +1,5 @@
 import BookingFlow from "@/components/booking/BookingFlow";
+import SalonNotice from "@/components/SalonNotice";
 import { currentUser } from "@/lib/auth";
 import { BOOKING, OPENING_PROMO } from "@/config/site";
 import { getLang, tr } from "@/lib/i18n";
@@ -29,6 +30,7 @@ export default async function Page({ searchParams }: { searchParams: { sim?: str
             })}
           </span>
         </p>
+        <SalonNotice style={{ margin: "0 auto 18px", maxWidth: 760, textAlign: "left" }} />
         <p className="sec-lead">
           {tr(l, {
             pl: promoWindow ? "Wybierz, ile jedziesz, potem stanowisko i godzinę. Jedziecie w kilka osób? Zaznacz kilka stanowisk: jedna płatność." : "Wybierz, ile jedziesz, potem stanowisko i godzinę. Jedziecie w kilka osób? Zaznacz kilka stanowisk: jedna płatność, a od 2 stanowisk taniej.",
