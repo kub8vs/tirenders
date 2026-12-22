@@ -52,7 +52,11 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
   const live = bookings.filter(blocks);
   const gone = bookings.filter((b) => !blocks(b));
 
+  const [busy, setBusy] = useState(false);
   const act = async (body: object) => {
+    if (busy) return;
+    setBusy(true);
+    setMsg("Zapisuję… (zwrot w Tpay może potrwać do minuty, nie klikaj ponownie)");
     const r = await fetch("/api/admin/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
     const ERR: Record<string, string> = {
@@ -62,6 +66,7 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
       slot_taken: "Ten termin jest zajęty.",
       forbidden: "Brak uprawnień.",
     };
+    setBusy(false);
     setMsg(r.ok ? "Zapisano" : `Błąd: ${ERR[d.error] ?? d.error ?? "coś poszło nie tak, spróbuj ponownie"}`);
     if (r.ok) {
       setSel(null);
@@ -217,7 +222,7 @@ export default function DayCalendar({ open, close, sims, bookings, canRefund }: 
             <div style={{ display: "grid", gap: 8, borderTop: "1px solid var(--line)", paddingTop: 12 }}>
               <label style={{ fontSize: 13, color: "var(--muted)" }} htmlFor="refund">Zwrot (zł), puste = cała kwota</label>
               <input id="refund" className="input" inputMode="decimal" value={refund} onChange={(e) => setRefund(e.target.value)} style={{ height: 44 }} />
-              <button className="btn-ghost" type="button" onClick={() => act({ action: "cancel", id: sel.id, refund: refund ? Math.round(parseFloat(refund.replace(",", ".")) * 100) : undefined })}>
+              <button className="btn-ghost" type="button" disabled={busy} onClick={() => act({ action: "cancel", id: sel.id, refund: refund ? Math.round(parseFloat(refund.replace(",", ".")) * 100) : undefined })}>
                 Odwołaj i zwróć
               </button>
             </div>

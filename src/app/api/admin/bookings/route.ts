@@ -10,6 +10,9 @@ import { confirmationEmail, payLinkEmail, payLinkSms } from "@/lib/templates";
 import { warsaw } from "@/lib/time";
 import { payUrl } from "@/lib/tokens";
 
+// Zwrot w Tpay może czekać minutę (limit: jeden zwrot na minutę dla jednej płatności).
+export const maxDuration = 300;
+
 
 const Create = z.object({
   action: z.literal("create"),

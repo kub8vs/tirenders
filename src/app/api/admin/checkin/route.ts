@@ -7,6 +7,9 @@ import { prisma } from "@/lib/db";
 import { deskRow } from "@/lib/reception";
 import { addDays, todayWarsaw, warsaw, zoned } from "@/lib/time";
 
+// Zwrot w Tpay może czekać minutę (limit: jeden zwrot na minutę dla jednej płatności).
+export const maxDuration = 300;
+
 const Find = z.object({ action: z.literal("find"), q: z.string().trim().min(2).max(80) });
 const Ids = z.object({ action: z.enum(["confirm", "noshow", "undo", "cancel"]), ids: z.array(z.string()).min(1).max(10) });
 // Korekta ceny na miejscu: nowa cena końcowa w groszach i powód.
